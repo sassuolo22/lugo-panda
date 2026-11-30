@@ -283,6 +283,21 @@ function label(text, x, z, y, bg, fg){
 }
 
 /* ---------- la Panda ---------- */
+let MERID = null;
+function makeMeridiana(x, z){
+  const g = new THREE.Group(), y0 = groundH(x, z);
+  const c = document.createElement('canvas'); c.width = 64; c.height = 512; const k = c.getContext('2d');
+  k.fillStyle = '#5b5550'; k.fillRect(0, 0, 64, 512);
+  for (let i = 0; i < 4000; i++){ k.fillStyle = `rgba(${90 + Math.random() * 60},${70 + Math.random() * 40},${55 + Math.random() * 30},0.25)`; k.fillRect(Math.random() * 64, Math.random() * 512, 2, 2); }
+  k.fillStyle = 'rgba(30,26,24,.55)'; for (let r = 120; r < 470; r += 14) k.fillRect(10, r, 18 + Math.random() * 30, 3); // righe incise
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const steel = new THREE.MeshPhongMaterial({ map: tex, shininess: 35, specular: '#6a6560' });
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(4, 21, 0.6), steel); slab.position.y = 10.5; g.add(slab);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.4, 1.8), new THREE.MeshLambertMaterial({ color: '#b9b2a6' })); base.position.y = 0.2; g.add(base);
+  g.position.set(x, y0, z); scene.add(g);
+  walls.add(x - 2.1, z, x + 2.1, z, [x - 2.1, z - 0.4, x + 2.1, z - 0.4]); walls.add(x - 2.1, z, x + 2.1, z, [x - 2.1, z + 0.4, x + 2.1, z + 0.4]);
+  return g;
+}
 function makePanda(){ // Fiat Panda 169 (2003–2012): 3,54 m × 1,58 m × 1,54 m, passo 2,30 m
   const g = new THREE.Group(), S = THREE.DoubleSide;
   const paint = new THREE.MeshPhongMaterial({ color: '#0b0c10', shininess: 110, specular: '#8a8f99' });
@@ -562,7 +577,8 @@ async function startGoogle(token){
   const cal = setInterval(() => { if (!G.on){ clearInterval(cal); return; } G.root.updateMatrixWorld(true);
     G.ray.set(new THREE.Vector3(car.x, 3000, car.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000;
     const h = G.ray.intersectObject(t.group, true)[0];
-    if (h){ G.root.position.y -= h.point.y; car.y = 0; G.ready = true; world.visible = false; clearInterval(cal); camMode = 1; toast('Città Google 3D caricata · camera alta', 2); } }, 400);
+    if (h){ G.root.position.y -= h.point.y; car.y = 0; G.ready = true; world.visible = false; clearInterval(cal); camMode = 1; toast('Città Google 3D caricata · camera alta', 2);
+      if (MERID){ G.ray.set(new THREE.Vector3(MERID.position.x, 3000, MERID.position.z), new THREE.Vector3(0, -1, 0)); const m = G.ray.intersectObject(t.group, true)[0]; if (m) MERID.position.y = m.point.y; } } }, 400);
 }
 function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.dispose(); Object.assign(G, { on: false, ready: false, tiles: null }); GM.ok = false; world.visible = true; }
 
@@ -591,7 +607,8 @@ function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.di
       else if (p.k === 'place') label(p.n, p.x, p.z, 26, '#c4502f', '#fff');
       else if (p.k === 'bar') label(p.n, p.x, p.z, 9, '#231a14', '#f3e6cf');
       else if (p.k === 'chiesa') label(p.n.replace('Chiesa Cattolica di ', 'Chiesa di '), p.x, p.z, 20, '#f3e6cf', '#231a14');
-      else if (p.k === 'storia') label(p.n, p.x, p.z, 13, 'rgba(243,230,207,.85)', '#231a14');
+      else if (p.k === 'storia') label(p.n, p.x, p.z, p.n === 'Meridiana dei Popoli' ? 24 : 13, 'rgba(243,230,207,.85)', '#231a14');
+      if (p.n === 'Meridiana dei Popoli') MERID = makeMeridiana(p.x, p.z);
     }
     { let best = null, bd = 1e9; for (const r of D.roads){ if (!DRIVE.has(r.t) || r.w < 7) continue; for (let i = 0; i < r.p.length - 1; i++){ const m = [(r.p[i][0] + r.p[i + 1][0]) / 2, (r.p[i][1] + r.p[i + 1][1]) / 2], d = Math.hypot(m[0] - SANPO.x, m[1] - SANPO.z); if (d < bd && Math.hypot(r.p[i + 1][0] - r.p[i][0], r.p[i + 1][1] - r.p[i][1]) > 25){ bd = d; best = [m, r.p[i], r.p[i + 1]]; } } }
       car.x = best[0][0]; car.z = best[0][1]; car.h = Math.atan2(best[2][0] - best[1][0], best[2][1] - best[1][1]) + Math.PI;
