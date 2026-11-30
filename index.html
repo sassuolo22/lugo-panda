@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Panda a metano: Lugo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: scanzonato, da bar di paese; il gioco è la cosa, HUD da cruscotto di Panda.
+IDEA: il cruscotto e la cartina stradale di una vecchia Panda a metano.
+PICTURE: la città 3D a schermo pieno, la Panda nera al centro.
+COLOUR and TYPE: intonaco crema #f3e6cf, inchiostro #231a14, terracotta #c4502f, verde metano #2f8f7a; Rubik.
+LAYOUT: missione in alto a sinistra, cartina in alto a destra, cruscotto in basso al centro, pedali e sterzo ai lati.
+*/
+:root{color-scheme:light;--paper:#f3e6cf;--ink:#231a14;--terra:#c4502f;--gas:#2f8f7a;--benz:#d79a2b;--shade:rgba(35,26,20,.18)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#a9cfe6;color:var(--ink);font:16px/1.4 Rubik,system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.card{background:var(--paper);border-radius:14px;box-shadow:0 3px 0 var(--shade),0 8px 24px rgba(0,0,0,.18)}
+#hudL{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;display:grid;gap:8px;justify-items:start;max-width:min(46vw,340px)}
+#mission{padding:10px 12px}
+#mission b{display:block;font-weight:800;font-size:13px;color:var(--terra)}
+#mission p{margin:2px 0 0;font-size:14px;font-weight:500}
+#mission .dist{font-weight:800;font-size:15px;white-space:nowrap}
+#tools{display:flex;flex-wrap:wrap;gap:8px}
+.btn{font:700 14px Rubik,sans-serif;color:var(--ink);background:var(--paper);border:0;border-radius:12px;min-height:44px;padding:0 14px;box-shadow:0 3px 0 var(--shade);cursor:pointer}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shade)}
+.btn:focus-visible{outline:3px solid var(--terra);outline-offset:2px}
+#mapWrap{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;padding:6px;cursor:pointer}
+#mini{display:block;width:clamp(110px,24vw,170px);height:clamp(110px,24vw,170px);border-radius:10px;background:#cfd4a4}
+#dash{position:fixed;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));padding:8px 14px;display:grid;grid-template-columns:auto auto;gap:2px 16px;align-items:center;width:min(360px,52vw)}
+#speed{font-weight:800;font-size:32px;line-height:1;white-space:nowrap}
+#speed small{font-size:13px;font-weight:700;margin-left:3px}
+#street{grid-column:1/-1;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--terra)}
+.gauges{display:grid;gap:4px}
+.g{display:grid;grid-template-columns:4.6em 1fr;align-items:center;gap:6px;font-size:12px;font-weight:700}
+.bar{height:9px;border-radius:5px;background:rgba(35,26,20,.15);overflow:hidden}
+.bar i{display:block;height:100%;width:50%;border-radius:5px;background:var(--gas);transition:width .2s}
+#benz i{background:var(--benz)}
+.pad{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:10px}
+#padL{left:12px}#padR{right:12px}
+.pb{width:clamp(62px,15vw,84px);height:clamp(62px,15vw,84px);border-radius:50%;border:0;background:rgba(243,230,207,.82);box-shadow:0 4px 0 var(--shade);font:800 26px Rubik,sans-serif;color:var(--ink);display:grid;place-items:center;touch-action:none}
+.pb.on{background:var(--terra);color:#fff;transform:translateY(3px);box-shadow:0 1px 0 var(--shade)}
+#padR{flex-direction:column-reverse}
+#gasBtn{background:rgba(47,143,122,.88);color:#fff}
+#toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);padding:10px 16px;font-weight:800;font-size:18px;text-align:center;max-width:80vw;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+#start{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:linear-gradient(#a9cfe6cc,#e9c99acc);z-index:5;overflow:auto}
+#start .card{max-width:520px;padding:clamp(18px,4vw,30px)}
+#start h1{margin:0 0 6px;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;text-wrap:balance}
+#start h1 span{color:var(--terra)}
+#start p{margin:6px 0;font-size:16px}
+#start ul{margin:8px 0 14px;padding-left:18px;font-size:15px}
+#go{font-size:18px;background:var(--terra);color:#fff;width:100%;min-height:52px}
+#go:disabled{background:#9a8b7a}
+#credit{position:fixed;right:8px;bottom:2px;font-size:10px;color:rgba(35,26,20,.7);pointer-events:none}
+#err{color:var(--terra);font-weight:700}
+@media (max-width:600px) and (orientation:portrait){#dash{width:min(330px,94vw);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 84px)}#hudL{max-width:58vw}#padR{flex-direction:row}#mission p{font-size:13px}}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hudL"><div id="mission" class="card" aria-live="polite"><b id="mTitle">Missione</b><p id="mText">…</p><p class="dist" id="mDist"></p></div>
+<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button></div></div>
+<div id="mapWrap" class="card" title="Tocca per ingrandire"><canvas id="mini" width="340" height="340"></canvas></div>
+
+<div id="dash" class="card">
+  <div id="speed">0<small>km/h</small></div>
+  <div class="gauges">
+    <div class="g" id="gas"><span>Metano</span><div class="bar"><i></i></div></div>
+    <div class="g" id="benz"><span>Benzina</span><div class="bar"><i></i></div></div>
+  </div>
+  <div id="street">San Potito</div>
+</div>
+
+<div class="pad" id="padL"><button class="pb" data-k="left" aria-label="Sterza a sinistra">◀</button><button class="pb" data-k="right" aria-label="Sterza a destra">▶</button></div>
+<div class="pad" id="padR"><button class="pb" data-k="brake" aria-label="Freno e retromarcia">▼</button><button class="pb" id="gasBtn" data-k="gas" aria-label="Acceleratore">▲</button></div>
+
+<div id="toast" class="card"></div>
+<div id="credit">Mappa © contributori OpenStreetMap</div>
+
+<div id="start"><div class="card">
+  <h1>Panda a metano: <span>Lugo &amp; San Potito</span></h1>
+  <p>Una Panda nera del 2011, il metano in riserva e tutta Lugo da girare.</p>
+  <ul>
+    <li>Telefono: ◀ ▶ per sterzare, ▲ gas, ▼ freno e retro.</li>
+    <li>Tastiera: frecce o WASD, spazio freno, C camera, R rimettiti in strada.</li>
+    <li>Tocca la cartina per vederla tutta.</li>
+  </ul>
+  <p style="font-size:13px">Versione 0.1: mappa e Panda. Gli amici arrivano nella prossima.</p>
+  <label for="tok" style="display:block;font-size:14px;font-weight:700;margin:4px 0">Città Google 3D (facoltativo)</label>
+  <input id="tok" type="password" autocomplete="off" placeholder="Token Cesium ion" style="width:100%;min-height:44px;font:16px Rubik,sans-serif;border-radius:10px;border:2px solid #d9c9ad;padding:0 10px;margin-bottom:10px;background:#fffaf0;color:#231a14">
+  <button class="btn" id="go" disabled>Carico Lugo…</button>
+  <p id="err"></p>
+</div></div>
+
+<script>window.CESIUM_TOKEN = window.CESIUM_TOKEN || '';</script>
+<script src="config.js"></script>
+<script type="importmap">{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "3d-tiles-renderer":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.js",
+  "3d-tiles-renderer/plugins":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.plugins.js",
+  "3d-tiles-renderer/core":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.core.js",
+  "3d-tiles-renderer/three":"https://cdn.jsdelivr.net/npm/3d-tiles-renderer@0.5.4/build/index.three.js"
+}}</script>
+<script type="module">
+import * as THREE from 'three';
+{
+const $ = s => document.querySelector(s);
+const errOut = m => { $('#err').textContent = m; $('#go').textContent = 'Errore'; };
+window.addEventListener('error', e => errOut('Errore: ' + e.message));
+
+/* ---------- utilità ---------- */
+const rnd = (i, s = 1) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
+const col = h => new THREE.Color(h);
+function area(p){ let a = 0; for (let i = 0; i < p.length; i++){ const q = p[i], r = p[(i + 1) % p.length]; a += q[0] * r[1] - r[0] * q[1]; } return a / 2; }
+function inPoly(x, z, p){ let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++){ const a = p[i], b = p[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+function segDist(px, pz, ax, az, bx, bz){ const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz || 1; let t = ((px - ax) * dx + (pz - az) * dz) / l; t = Math.max(0, Math.min(1, t)); const qx = ax + t * dx, qz = az + t * dz; return [Math.hypot(px - qx, pz - qz), qx, qz]; }
+class Grid { constructor(c){ this.c = c; this.m = new Map(); }
+  add(ax, az, bx, bz, v){ const c = this.c; for (let i = Math.floor(Math.min(ax, bx) / c); i <= Math.floor(Math.max(ax, bx) / c); i++) for (let j = Math.floor(Math.min(az, bz) / c); j <= Math.floor(Math.max(az, bz) / c); j++){ const k = i + ',' + j; (this.m.get(k) || this.m.set(k, []).get(k)).push(v); } }
+  near(x, z){ const c = this.c, i0 = Math.floor(x / c), j0 = Math.floor(z / c), out = []; for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++){ const a = this.m.get(i + ',' + j); if (a) for (const v of a) out.push(v); } return out; } }
+
+/* ---------- costruttore di mesh ---------- */
+class Builder { constructor(){ this.p = []; this.c = []; this.n = []; }
+  tri(a, b, c, color, up){ if (up && (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) < 0){ const t = b; b = c; c = t; } this.p.push(...a, ...b, ...c); for (let i = 0; i < 3; i++){ this.c.push(color.r, color.g, color.b); if (up) this.n.push(0, 1, 0); } }
+  flat(poly, y, color){ const pts = poly.map(q => new THREE.Vector2(q[0], q[1])); let f; try { f = THREE.ShapeUtils.triangulateShape(pts, []); } catch(e){ return; }
+    for (const t of f){ const [a, b, c] = t.map(i => [poly[i][0], y, poly[i][1]]); this.tri(a, b, c, color, true); } }
+  ribbon(line, w, y, color, hf){ const h = w / 2;
+    if (hf && !line.some(q => riverD(q[0], q[1]) < 200)) hf = null;
+    if (hf){ const L = []; for (let i = 0; i < line.length - 1; i++){ const [ax, az] = line[i], [bx, bz] = line[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 6)); for (let k = 0; k < n; k++) L.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]); } L.push(line[line.length - 1]); line = L; }
+    const Y = (x, z) => hf ? hf(x, z) + y : y;
+    for (let i = 0; i < line.length - 1; i++){ const [ax, az] = line[i], [bx, bz] = line[i + 1]; const ya = Y(ax, az), yb = Y(bx, bz); const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, nx = -dz / l * h, nz = dx / l * h, ex = dx / l * h * .5, ez = dz / l * h * .5;
+      const A = [ax + nx - ex, ya, az + nz - ez], B = [ax - nx - ex, ya, az - nz - ez], C = [bx - nx + ex, yb, bz - nz + ez], E = [bx + nx + ex, yb, bz + nz + ez];
+      this.tri(A, B, C, color, true); this.tri(A, C, E, color, true); } }
+  mesh(mat){ const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
+    if (this.n.length === this.p.length) g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); else g.computeVertexNormals();
+    return new THREE.Mesh(g, mat); } }
+
+/* ---------- scena ---------- */
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+const scene = new THREE.Scene();
+const SKY = col('#a9cfe6'); scene.background = SKY; scene.fog = new THREE.Fog(SKY, 260, 950);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 1400);
+scene.add(new THREE.HemisphereLight('#e4f0ff', '#8d7b5a', 1.5));
+const sun = new THREE.DirectionalLight('#fff1d6', 2.1); sun.position.set(-0.6, 1, 0.35); scene.add(sun);
+const world = new THREE.Group(); scene.add(world);
+function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 75 : 62; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+const flatMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const walls = new Grid(16), roadsG = new Grid(30);
+let D, spawn, ESSO, SANPO;
+
+/* ---------- Senio: argini stilizzati e ponti ---------- */
+const riverG = new Grid(60), bridgeG = new Grid(40);
+const W_HALF = 11, CREST = 7, DECK = 7.4;
+// sezione: acqua |d|<11, scarpata interna fino a 30, sommità 30–34, scarpata esterna fino a 56
+function prof(d){ return d < W_HALF ? 0.6 : d < 30 ? 0.6 + (d - W_HALF) / (30 - W_HALF) * (CREST - 0.6) : d < 34 ? CREST : d < 56 ? CREST * (1 - (d - 34) / 22) : 0; }
+function riverD(x, z){ let b = 1e9; for (const s of riverG.near(x, z)){ const d = segDist(x, z, s[0], s[1], s[2], s[3])[0]; if (d < b) b = d; } return b; }
+function bridgeInfo(x, z){ let b = 1e9, w = 0; for (const s of bridgeG.near(x, z)){ const d = segDist(x, z, s[0], s[1], s[2], s[3])[0]; if (d < b){ b = d; w = s[4]; } } return [b, w]; }
+const deck = d => d <= 50 ? DECK : Math.max(0, DECK - (d - 50) * 0.12);
+function groundH(x, z){ const d = riverD(x, z); return d > 60 ? 0 : prof(d); }
+function roadH(x, z){ const d = riverD(x, z); if (d > 130) return 0; const [bd] = bridgeInfo(x, z); const f = Math.max(0, 1 - bd / 40); return Math.max(d > 60 ? 0 : prof(d), deck(d) * f); }
+function surfaceH(x, z, onDriveRoad){ return onDriveRoad ? roadH(x, z) : groundH(x, z); }
+
+const WALL = ['#e9cba3', '#dcae80', '#f0dfc4', '#cf927a', '#e5bd90', '#f2e7d4', '#d8b48e', '#e8b9a0'].map(col);
+const ROOF = ['#a8553b', '#b5663f', '#93503a', '#a0603f'].map(col);
+const RC = { primary: '#5d5a58', primary_link: '#5d5a58', secondary: '#64605c', secondary_link: '#64605c', tertiary: '#6b6762', tertiary_link: '#6b6762', unclassified: '#77726b', residential: '#77726b', living_street: '#857f77', service: '#8a847b', pedestrian: '#b9a78c', track: '#a8946f', footway: '#c9b799', cycleway: '#b36a55', path: '#b8a07a' };
+const DRIVE = new Set(['primary', 'primary_link', 'secondary', 'secondary_link', 'tertiary', 'tertiary_link', 'unclassified', 'residential', 'living_street', 'service', 'track']);
+
+function buildWorld(){
+  const [x0, z0, x1, z1] = D.bounds, M = 300;
+  const ground = new Builder();
+  ground.flat([[x0 - M, z0 - M], [x1 + M, z0 - M], [x1 + M, z1 + M], [x0 - M, z1 + M]], 0, col('#a6b26e'));
+  const FARM = { farmland: col('#c2b878'), orchard: col('#8faa5c'), vineyard: col('#a9a964') };
+  D.farmland.forEach(f => ground.flat(f.p, 0.03, FARM[f.k] || FARM.farmland));
+  D.green.forEach(g => ground.flat(g.p, 0.06, col(g.k === 'pitch' ? '#6fa452' : g.k === 'cemetery' ? '#8c9a72' : '#7fae5a')));
+  const WAT = col('#4f86a8');
+  const RIV = D.water.filter(w => w.l && w.w === 10).map(w => w.l);
+  RIV.forEach(l => { for (let i = 0; i < l.length - 1; i++) riverG.add(l[i][0], l[i][1], l[i + 1][0], l[i + 1][1], [l[i][0], l[i][1], l[i + 1][0], l[i + 1][1]]); });
+  D.roads.filter(r => r.b).forEach(r => { for (let i = 0; i < r.p.length - 1; i++) bridgeG.add(r.p[i][0], r.p[i][1], r.p[i + 1][0], r.p[i + 1][1], [r.p[i][0], r.p[i][1], r.p[i + 1][0], r.p[i + 1][1], r.w]); });
+  D.water.forEach(w => w.p ? ground.flat(w.p, 0.08, WAT) : w.w !== 10 && ground.ribbon(w.l, w.w, 0.08, WAT));
+  // argini: sezioni trasversali lungo l'asse del fiume
+  const lev = new Builder(), OFF = [-56, -34, -30, -W_HALF, W_HALF, 30, 34, 56], CS = ['#93ad62', '#b5a27f', '#7fa457', '#6d6650', '#7fa457', '#b5a27f', '#93ad62'].map(col);
+  RIV.forEach(l => {
+    const nrm = l.map((q, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; return [-dz / L, dx / L]; });
+    const sec = l.map((q, i) => OFF.map(o => [q[0] + nrm[i][0] * o, Math.abs(o) === W_HALF ? -0.8 : prof(Math.abs(o)), q[1] + nrm[i][1] * o]));
+    for (let i = 0; i < l.length - 1; i++) for (let j = 0; j < OFF.length - 1; j++){
+      const a = sec[i][j], b = sec[i][j + 1], c = sec[i + 1][j + 1], e = sec[i + 1][j], cc = CS[j];
+      const bed = j === 3, A = bed ? [a[0], -0.8, a[2]] : a, B = bed ? [b[0], -0.8, b[2]] : b, C = bed ? [c[0], -0.8, c[2]] : c, E = bed ? [e[0], -0.8, e[2]] : e;
+      lev.tri(A, B, C, cc); lev.tri(A, C, E, cc); }
+    ground.ribbon(l, W_HALF * 2 + 1.5, 0.6, col('#5b8fa8'));
+  });
+  world.add(lev.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+  D.rail.forEach(l => ground.ribbon(l, 3.2, 0.09, col('#6b5e55')));
+  const bridgeSide = new Builder();
+  D.roads.forEach(r => { const main = DRIVE.has(r.t) && r.w >= 7, hf = DRIVE.has(r.t) || r.b ? roadH : groundH;
+    ground.ribbon(r.p, r.w, main ? 0.3 : DRIVE.has(r.t) ? 0.26 : 0.22, col(RC[r.t] || '#77726b'), hf);
+    if (r.t === 'primary' || r.t === 'secondary') ground.ribbon(r.p, 0.25, 0.34, col('#e8e2d2'), hf);
+    if (r.b && DRIVE.has(r.t)){ const L = r.p, h = r.w / 2 + 0.3; // parapetti e impalcato
+      for (let i = 0; i < L.length - 1; i++){ const [ax, az] = L[i], [bx, bz] = L[i + 1], dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, nx = -dz / l * h, nz = dx / l * h;
+        for (const sgn of [1, -1]){ const pa = [ax + nx * sgn, az + nz * sgn], pb = [bx + nx * sgn, bz + nz * sgn];
+          const ya = roadH(...pa), yb = roadH(...pb), wc = col('#d8d2c4');
+          bridgeSide.tri([pa[0], ya - 1.2, pa[1]], [pb[0], yb - 1.2, pb[1]], [pb[0], yb + 1.1, pb[1]], wc); bridgeSide.tri([pa[0], ya - 1.2, pa[1]], [pb[0], yb + 1.1, pb[1]], [pa[0], ya + 1.1, pa[1]], wc); } } }
+    for (let i = 0; i < r.p.length - 1; i++){ const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1]; roadsG.add(ax, az, bx, bz, [ax, az, bx, bz, r.n, r.w, DRIVE.has(r.t)]); } });
+  world.add(ground.mesh(flatMat)); world.add(bridgeSide.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+
+  // facciate: texture procedurale (finestra con persiane) ripetuta per campata 3.2 m × piano 3.1 m
+  const fc = document.createElement('canvas'); fc.width = fc.height = 128; const fg = fc.getContext('2d');
+  fg.fillStyle = '#ffffff'; fg.fillRect(0, 0, 128, 128);
+  fg.fillStyle = '#ece6dc'; fg.fillRect(0, 118, 128, 10);                  // marcapiano
+  fg.fillStyle = '#5f7458'; fg.fillRect(20, 26, 20, 74); fg.fillRect(88, 26, 20, 74); // persiane aperte
+  fg.fillStyle = '#4c5e47'; for (let y = 30; y < 98; y += 6){ fg.fillRect(22, y, 16, 2); fg.fillRect(90, y, 16, 2); }
+  fg.fillStyle = '#f7f4ee'; fg.fillRect(38, 22, 52, 82);                   // cornice
+  fg.fillStyle = '#39424a'; fg.fillRect(43, 27, 42, 72);                   // vetro
+  fg.fillStyle = '#f7f4ee'; fg.fillRect(62, 27, 4, 72); fg.fillRect(43, 58, 42, 3);
+  fg.fillStyle = '#dcd6ca'; fg.fillRect(36, 104, 56, 5);                   // davanzale
+  const ftex = new THREE.CanvasTexture(fc); ftex.colorSpace = THREE.SRGBColorSpace; ftex.wrapS = ftex.wrapT = THREE.RepeatWrapping; ftex.anisotropy = 4;
+  const WB = new Builder(), PB = new Builder(), RB = new Builder(); WB.uv = []; const BAY = 3.2, FLOOR = 3.1;
+  const simplify = p => { let q = p.slice(), ch = true; while (ch && q.length > 4){ ch = false; for (let k = 0; k < q.length; k++){ const a = q[(k + q.length - 1) % q.length], b = q[k], c = q[(k + 1) % q.length];
+      const a1 = Math.atan2(b[1] - a[1], b[0] - a[0]), a2 = Math.atan2(c[1] - b[1], c[0] - b[0]); let d = Math.abs(a2 - a1); if (d > Math.PI) d = 2 * Math.PI - d;
+      if (d < 0.2 || Math.hypot(c[0] - b[0], c[1] - b[1]) < 0.8){ q.splice(k, 1); ch = true; break; } } } return q; };
+  D.buildings.forEach((b, i) => {
+    let p = b.p; if (area(p) < 0) p = p.slice().reverse();
+    const ind = ['industrial', 'warehouse', 'service'].includes(b.k), small = ['garage', 'garages', 'shed', 'carport', 'roof', 'hut'].includes(b.k), church = b.k === 'church' || b.k === 'chapel';
+    let h = b.h || (small ? 3 : ind ? 7 + rnd(i) * 3 : 6.2 + Math.floor(rnd(i) * 3) * 3); if (!small && !ind && !church && !b.h) h = Math.round(h / FLOOR) * FLOOR;
+    const wc = church ? col('#b9694a') : ind ? col('#c9c7bf') : WALL[Math.floor(rnd(i, 2) * WALL.length)];
+    const rc = ind ? col('#8d9094') : ROOF[Math.floor(rnd(i, 3) * ROOF.length)];
+    const windows = !small && !ind && !church;
+    let u = 0;
+    for (let k = 0; k < p.length; k++){ const [ax, az] = p[k], [bx, bz] = p[(k + 1) % p.length], L = Math.hypot(bx - ax, bz - az);
+      const sh = 0.86 + 0.14 * Math.abs(Math.sin(Math.atan2(bz - az, bx - ax))), c = wc.clone().multiplyScalar(sh);
+      if (windows && L > 2.2){ const u0 = Math.round(u), u1 = u0 + Math.max(1, Math.round(L / BAY)), v1 = h / FLOOR;
+        WB.tri([ax, 0, az], [bx, 0, bz], [bx, h, bz], c); WB.tri([ax, 0, az], [bx, h, bz], [ax, h, az], c);
+        WB.uv.push(u0, 0, u1, 0, u1, v1, u0, 0, u1, v1, u0, v1); u = u1; }
+      else { PB.tri([ax, 0, az], [bx, 0, bz], [bx, h, bz], c); PB.tri([ax, 0, az], [bx, h, bz], [ax, h, az], c); }
+      if (!small){ const lc = c.clone().multiplyScalar(0.72); PB.tri([ax, 0, az], [bx, 0, bz], [bx, 0.8, bz], lc); PB.tri([ax, 0, az], [bx, 0.8, bz], [ax, 0.8, az], lc); }
+      walls.add(ax, az, bx, bz, [ax, az, bx, bz]); }
+    // tetto: a padiglione se la pianta è (quasi) un rettangolo, altrimenti piano
+    const q = simplify(p);
+    if (q.length === 4 && !ind && Math.abs(area(q)) < 900){
+      let o = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) >= Math.hypot(q[2][0] - q[1][0], q[2][1] - q[1][1]) ? 0 : 1;
+      const P = [0, 1, 2, 3].map(k => q[(k + o) % 4]), L = Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]), W = Math.hypot(P[2][0] - P[1][0], P[2][1] - P[1][1]);
+      const cx = (P[0][0] + P[1][0] + P[2][0] + P[3][0]) / 4, cz = (P[0][1] + P[1][1] + P[2][1] + P[3][1]) / 4, ux = (P[1][0] - P[0][0]) / L, uz = (P[1][1] - P[0][1]) / L, e = Math.max(0, L / 2 - W / 2), rh = Math.min(3.2, W * 0.32);
+      const r0 = [cx - ux * e, h + rh, cz - uz * e], r1 = [cx + ux * e, h + rh, cz + uz * e], V = P.map(v => [v[0], h, v[1]]);
+      RB.tri(V[0], V[1], r1, rc); RB.tri(V[0], r1, r0, rc); RB.tri(V[1], V[2], r1, rc.clone().multiplyScalar(0.92));
+      RB.tri(V[2], V[3], r0, rc); RB.tri(V[2], r0, r1, rc); RB.tri(V[3], V[0], r0, rc.clone().multiplyScalar(0.92));
+    } else { const roof = new Builder(); roof.flat(p, h, rc.clone().multiplyScalar(ind ? 1 : 0.95)); RB.p.push(...roof.p); RB.c.push(...roof.c); }
+  });
+  const wm = WB.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, map: ftex, side: THREE.DoubleSide })); wm.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(WB.uv, 2));
+  world.add(wm, PB.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), RB.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
+
+  // alberi nei parchi e nei frutteti
+  const spots = [];
+  const sow = (p, per, cap, kind) => { const a = Math.abs(area(p)); let n = Math.min(cap, Math.floor(a / per)); let xs = p.map(q => q[0]), zs = p.map(q => q[1]); const mx = Math.min(...xs), Mx = Math.max(...xs), mz = Math.min(...zs), Mz = Math.max(...zs);
+    for (let t = 0; t < n * 4 && n > 0; t++){ const x = mx + rnd(t + spots.length, 7) * (Mx - mx), z = mz + rnd(t + spots.length, 9) * (Mz - mz); if (inPoly(x, z, p)){ spots.push([x, z, kind]); n--; } } };
+  D.green.filter(g => g.k === 'park' || g.k === 'garden' || g.k === 'wood').forEach(g => sow(g.p, 220, 50, 0));
+  D.farmland.filter(f => f.k === 'orchard').forEach(f => sow(f.p, 90, 70, 1));
+  const N = Math.min(spots.length, 4000), dummy = new THREE.Object3D();
+  const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.25, 2.2, 5), new THREE.MeshLambertMaterial({ color: '#6b4f3a' }), N);
+  const crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.9, 0), new THREE.MeshLambertMaterial({ color: '#5f8f45', flatShading: true }), N);
+  for (let i = 0; i < N; i++){ const [x, z, k] = spots[i], s = k ? 0.7 : 0.8 + rnd(i, 4) * 0.7;
+    dummy.position.set(x, 1.1 * s, z); dummy.scale.set(s, s, s); dummy.rotation.set(0, rnd(i) * 6, 0); dummy.updateMatrix(); trunk.setMatrixAt(i, dummy.matrix);
+    dummy.position.y = 2.9 * s; dummy.updateMatrix(); crown.setMatrixAt(i, dummy.matrix); crown.setColorAt(i, col(k ? '#79a04b' : rnd(i, 5) > .5 ? '#5f8f45' : '#4d7d3d')); }
+  world.add(trunk, crown);
+}
+
+/* ---------- etichette ---------- */
+const labels = [];
+function label(text, x, z, y, bg, fg){
+  const c = document.createElement('canvas'), g = c.getContext('2d'), f = '700 44px Rubik, sans-serif'; g.font = f;
+  const w = Math.ceil(g.measureText(text).width) + 40; c.width = w; c.height = 72; g.font = f;
+  g.fillStyle = bg; g.beginPath(); g.roundRect(0, 0, w, 72, 20); g.fill(); g.fillStyle = fg; g.textBaseline = 'middle'; g.fillText(text, 20, 38);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.scale.set(w / 72 * 3.2, 3.2, 1); s.position.set(x, y, z); s.renderOrder = 10; scene.add(s); labels.push(s); return s;
+}
+
+/* ---------- la Panda ---------- */
+function makePanda(){
+  const g = new THREE.Group(), black = new THREE.MeshPhongMaterial({ color: '#0c0c0e', shininess: 90, specular: '#666' }), trim = new THREE.MeshLambertMaterial({ color: '#2a2a2c' }), glass = new THREE.MeshPhongMaterial({ color: '#1c2a33', shininess: 120, specular: '#9ab' }), chrome = new THREE.MeshLambertMaterial({ color: '#b8bcc0' });
+  const box = (w, h, l, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m); b.position.set(x, y, z); g.add(b); return b; };
+  box(1.6, 0.62, 3.55, 0, 0.66, 0, black);            // scocca
+  box(1.5, 0.66, 2.35, 0, 1.3, -0.3, glass);           // abitacolo vetrato
+  box(1.38, 0.66, 0.5, 0, 1.3, -0.3, black);           // montante centrale (dentro il vetro)
+  box(1.53, 0.1, 2.3, 0, 1.66, -0.32, black);          // tetto
+  box(0.06, 0.06, 2.0, 0.58, 1.75, -0.32, chrome); box(0.06, 0.06, 2.0, -0.58, 1.75, -0.32, chrome); // barre portatutto
+  box(1.62, 0.3, 0.22, 0, 0.45, 1.82, trim); box(1.62, 0.3, 0.22, 0, 0.45, -1.82, trim); // paraurti
+  box(1.64, 0.14, 2.2, 0, 0.5, -0.1, trim);            // fascia laterale
+  const head = new THREE.MeshBasicMaterial({ color: '#fff6d8' }), tail = new THREE.MeshBasicMaterial({ color: '#c81e1e' });
+  box(0.34, 0.2, 0.06, 0.56, 0.86, 1.79, head); box(0.34, 0.2, 0.06, -0.56, 0.86, 1.79, head);
+  box(0.16, 0.5, 0.06, 0.68, 1.05, -1.79, tail); box(0.16, 0.5, 0.06, -0.68, 1.05, -1.79, tail); // fanali verticali
+  box(0.12, 0.12, 0.2, 0.86, 1.15, 0.75, black); box(0.12, 0.12, 0.2, -0.86, 1.15, 0.75, black); // specchietti
+  const wheels = [];
+  const wg = new THREE.CylinderGeometry(0.33, 0.33, 0.22, 14); wg.rotateZ(Math.PI / 2);
+  const hub = new THREE.CylinderGeometry(0.17, 0.17, 0.235, 8); hub.rotateZ(Math.PI / 2);
+  for (const [x, z] of [[0.74, 1.17], [-0.74, 1.17], [0.74, -1.17], [-0.74, -1.17]]){
+    const piv = new THREE.Group(); piv.position.set(x, 0.33, z); const w = new THREE.Group();
+    w.add(new THREE.Mesh(wg, new THREE.MeshLambertMaterial({ color: '#151515' })), new THREE.Mesh(hub, chrome)); piv.add(w); g.add(piv); wheels.push({ piv, w, front: z > 0 }); }
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 4.1), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.32, depthWrite: false }));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.2; g.add(sh);
+  return { g, wheels };
+}
+const panda = makePanda(); scene.add(panda.g);
+const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.5, 4), new THREE.MeshBasicMaterial({ color: '#c4502f' })); arrow.geometry.rotateX(Math.PI / 2); scene.add(arrow);
+const ring = new THREE.Mesh(new THREE.RingGeometry(9, 11, 40), new THREE.MeshBasicMaterial({ color: '#2f8f7a', transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }));
+ring.rotation.x = -Math.PI / 2; ring.position.y = 0.3; scene.add(ring);
+
+/* ---------- stato ---------- */
+const car = { x: 0, y: 0, pitch: 0, z: 0, h: 0, v: 0, steer: 0, gas: 0.22, benz: 0.35, bumps: 0 };
+const GAS_RANGE = 9000, BENZ_RANGE = 3500, VMAX = 41, VOFF = 14;
+const keys = { gas: 0, brake: 0, left: 0, right: 0 };
+let LAKES = [];
+const safe = { x: 0, z: 0, h: 0, y: 0 }; let safeT = 0;
+let camMode = 0, bigMap = false, started = false, missionIdx = 0, refuel = 0, lastBumpMsg = 0;
+
+function nearestRoad(x, z, onlyDrive){ let best = null, bd = 1e9;
+  for (const s of roadsG.near(x, z)){ if (onlyDrive && !s[6]) continue; const [d, qx, qz] = segDist(x, z, s[0], s[1], s[2], s[3]); if (d < bd){ bd = d; best = { d, qx, qz, s }; } }
+  return best; }
+function nearestDriveFar(x, z){ // ricerca allargata
+  let best = null, bd = 1e9; for (const r of D.roads){ if (!DRIVE.has(r.t)) continue; for (let i = 0; i < r.p.length - 1; i++){ const [d, qx, qz] = segDist(x, z, r.p[i][0], r.p[i][1], r.p[i + 1][0], r.p[i + 1][1]); if (d < bd){ bd = d; best = { qx, qz, h: Math.atan2(r.p[i + 1][0] - r.p[i][0], r.p[i + 1][1] - r.p[i][1]) }; } } }
+  return best; }
+function placeOnRoad(x, z){ const r = nearestDriveFar(x, z); car.x = r.qx; car.z = r.qz; car.h = r.h; car.v = 0; car.steer = 0; }
+
+const MISSIONS = [
+  { t: 'Missione 1 · Riserva', d: 'La Panda è quasi a secco di metano. Vai all’Esso e fermati nel cerchio verde.', target: () => ESSO, r: 11, refuel: true },
+  { t: 'Missione 2 · Ritorno', d: 'Pieno fatto. Torna davanti alla chiesa di San Potito.', target: () => SANPO, r: 14 },
+  { t: 'Giro libero', d: 'Lugo è tua. Gli amici arrivano nella prossima versione: mandameli in chat!', target: () => null }
+];
+function setMission(i){ missionIdx = i; const m = MISSIONS[i]; $('#mTitle').textContent = m.t; $('#mText').textContent = m.d; const t = m.target(); ring.visible = !!t; arrow.visible = !!t; if (t) ring.position.set(t.x, 0.3, t.z); }
+let toastT = 0; function toast(m, s = 2.4){ const e = $('#toast'); e.textContent = m; e.classList.add('show'); toastT = s; }
+
+/* ---------- input ---------- */
+const KM = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', Space: 'brake', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+addEventListener('keydown', e => { if (G.root && e.shiftKey){ const r = G.root, d = { KeyJ: [-1, 0, 0], KeyL: [1, 0, 0], KeyI: [0, -1, 0], KeyK: [0, 1, 0], KeyU: [0, 0, 0.5], KeyO: [0, 0, -0.5] }[e.code];
+    if (d){ r.position.x += d[0]; r.position.z += d[1]; r.rotation.y += d[2] * Math.PI / 180; console.log('allineamento Google 3D', r.position.x, r.position.z, (r.rotation.y * 180 / Math.PI).toFixed(1)); return; } }
+  if (KM[e.code]){ keys[KM[e.code]] = 1; e.preventDefault(); } if (e.code === 'KeyC') toggleCam(); if (e.code === 'KeyR') resetCar(); });
+addEventListener('keyup', e => { if (KM[e.code]) keys[KM[e.code]] = 0; });
+document.querySelectorAll('.pb').forEach(b => { const k = b.dataset.k, ids = new Set();
+  const upd = () => { keys[k] = ids.size ? 1 : 0; b.classList.toggle('on', ids.size > 0); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); ids.add(e.pointerId); try { b.setPointerCapture(e.pointerId); } catch(_){} upd(); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, e => { ids.delete(e.pointerId); upd(); });
+  b.addEventListener('contextmenu', e => e.preventDefault()); });
+function toggleCam(){ camMode = (camMode + 1) % 3; toast(['Camera dietro', 'Camera alta', 'Vista dall’alto'][camMode], 1.2); }
+function resetCar(){ placeOnRoad(car.x, car.z); Object.assign(safe, { x: car.x, z: car.z, h: car.h }); toast('Di nuovo in strada', 1.2); }
+$('#camBtn').onclick = toggleCam; $('#resetBtn').onclick = () => { if (car.gas + car.benz <= 0){ placeOnRoad(ESSO.x, ESSO.z); car.benz = 0.1; toast('Carro attrezzi: ti ha lasciato all’Esso', 2.5); } else resetCar(); };
+$('#mapWrap').onclick = () => { bigMap = !bigMap; };
+
+/* ---------- cartina ---------- */
+const mini = $('#mini'), mg = mini.getContext('2d'); let mapImg, MS;
+function buildMap(){ const [x0, z0, x1, z1] = D.bounds; MS = 0.45; const c = document.createElement('canvas'); c.width = Math.ceil((x1 - x0) * MS); c.height = Math.ceil((z1 - z0) * MS); const g = c.getContext('2d');
+  g.fillStyle = '#cfd4a4'; g.fillRect(0, 0, c.width, c.height);
+  const poly = (p, f) => { g.beginPath(); p.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo']((x - x0) * MS, (z - z0) * MS)); g.closePath(); g.fillStyle = f; g.fill(); };
+  const line = (p, w, s) => { g.beginPath(); p.forEach(([x, z], i) => g[i ? 'lineTo' : 'moveTo']((x - x0) * MS, (z - z0) * MS)); g.lineWidth = w; g.strokeStyle = s; g.lineCap = g.lineJoin = 'round'; g.stroke(); };
+  D.farmland.forEach(f => poly(f.p, '#d9d29a')); D.green.forEach(p => poly(p.p, '#9cc477'));
+  D.water.forEach(w => w.p ? poly(w.p, '#7fb0cf') : w.w === 10 ? (line(w.l, 68 * MS, '#b9c98e'), line(w.l, 22 * MS, '#7fb0cf')) : line(w.l, Math.max(1, w.w * MS), '#7fb0cf'));
+  D.buildings.forEach(b => poly(b.p, '#c9b49a'));
+  D.roads.filter(r => DRIVE.has(r.t)).forEach(r => line(r.p, Math.max(1.4, r.w * MS * 1.1), r.w >= 7 ? '#fffaf0' : '#f4ecdc'));
+  mapImg = c; }
+function drawMap(){ const W = mini.width, [x0, z0, x1, z1] = D.bounds; mg.clearRect(0, 0, W, W); mg.save();
+  let s, ox, oz; if (bigMap){ s = W / Math.max(x1 - x0, z1 - z0); ox = x0; oz = z0; mg.drawImage(mapImg, 0, 0, mapImg.width, mapImg.height, 0, 0, (x1 - x0) * s, (z1 - z0) * s); }
+  else { s = W / 650; ox = car.x - 325; oz = car.z - 325; const k = MS; mg.drawImage(mapImg, (ox - x0) * k, (oz - z0) * k, 650 * k, 650 * k, 0, 0, W, W); }
+  const P = (x, z) => [(x - ox) * s, (z - oz) * s];
+  for (const p of D.pois){ if (p.k !== 'metano' && p.k !== 'place') continue; const [u, v] = P(p.x, p.z); mg.fillStyle = p.k === 'metano' ? '#2f8f7a' : '#231a14'; mg.beginPath(); mg.arc(u, v, p.k === 'metano' ? 9 : 5, 0, 7); mg.fill(); if (p.k === 'metano'){ mg.fillStyle = '#fff'; mg.font = '800 11px Rubik'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('M', u, v + 1); } }
+  const t = MISSIONS[missionIdx].target(); if (t){ let [u, v] = P(t.x, t.z); u = Math.max(8, Math.min(W - 8, u)); v = Math.max(8, Math.min(W - 8, v)); mg.fillStyle = '#c4502f'; mg.beginPath(); mg.arc(u, v, 8, 0, 7); mg.fill(); }
+  const [u, v] = P(car.x, car.z); mg.translate(u, v); mg.rotate(-car.h + Math.PI); mg.fillStyle = '#231a14'; mg.strokeStyle = '#fff'; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(0, -11); mg.lineTo(8, 9); mg.lineTo(0, 4); mg.lineTo(-8, 9); mg.closePath(); mg.fill(); mg.stroke(); mg.restore(); }
+
+/* ---------- simulazione ---------- */
+function step(dt){
+  const near = nearestRoad(car.x, car.z, false), onRoad = near && near.d < near.s[5] / 2 + 1.5;
+  const empty = car.gas <= 0 && car.benz <= 0, vmax = onRoad ? VMAX : VOFF;
+  if (keys.gas && !empty) car.v += (car.v < 0 ? 9 : 3.6 * Math.max(0, 1 - car.v / vmax)) * dt;
+  if (keys.brake) car.v -= (car.v > 0.3 ? 10 : 2.6) * dt;
+  if (car.v < -6) car.v = -6;
+  if (!keys.gas && !keys.brake || empty) car.v -= Math.sign(car.v) * Math.min(Math.abs(car.v), (1.1 + 0.012 * car.v * car.v) * dt);
+  if (!onRoad && car.v > VOFF) car.v -= 6 * dt;
+  const target = (keys.left - keys.right) * 0.62 / (1 + Math.abs(car.v) / 11);
+  car.steer += (target - car.steer) * Math.min(1, dt * 8);
+  car.h += car.v * Math.tan(car.steer) / 2.3 * dt;
+  const dx = Math.sin(car.h) * car.v * dt, dz = Math.cos(car.h) * car.v * dt; car.x += dx; car.z += dz;
+  // quota, pendenza e acqua
+  const [bd, bw] = bridgeInfo(car.x, car.z), onDrive = near && near.s[6] && near.d < near.s[5] / 2 + 1.5;
+  const hNow = surfaceH(car.x, car.z, onDrive || bd < bw / 2 + 1.5);
+  const hF = surfaceH(car.x + Math.sin(car.h) * 1.2, car.z + Math.cos(car.h) * 1.2, onDrive || bd < bw / 2 + 1.5), hB = surfaceH(car.x - Math.sin(car.h) * 1.2, car.z - Math.cos(car.h) * 1.2, onDrive || bd < bw / 2 + 1.5);
+  let hN = hNow, hFF = hF, hBB = hB;
+  if (G.on && G.ready){ const g0 = gH(car.x, car.z, car.y), gf = gH(car.x + Math.sin(car.h) * 1.4, car.z + Math.cos(car.h) * 1.4, car.y), gb = gH(car.x - Math.sin(car.h) * 1.4, car.z - Math.cos(car.h) * 1.4, car.y);
+    if (g0 !== null) hN = g0; hFF = gf ?? hN; hBB = gb ?? hN;
+    if (gf !== null && gf - car.y > 1.3 && car.v > 0){ car.v *= -0.25; car.x -= dx; car.z -= dz; } }
+  const k = Math.min(1, dt * 12); car.y += (hN - car.y) * k; car.pitch += (Math.atan2(hFF - hBB, 2.8) - car.pitch) * k; car.v -= 9.8 * Math.sin(car.pitch) * 0.7 * dt;
+  const inRiver = riverD(car.x, car.z) < W_HALF - 1 && bd > bw / 2 + 1.5, inLake = LAKES.some(w => car.x > w.b[0] && car.x < w.b[2] && car.z > w.b[1] && car.z < w.b[3] && inPoly(car.x, car.z, w.p));
+  if (inRiver || inLake){ toast('Splash! La Panda non galleggia', 2.4); car.x = safe.x; car.z = safe.z; car.h = safe.h; car.v = 0; car.y = safe.y; }
+  else if ((safeT += dt) > 1 && riverD(car.x, car.z) > W_HALF + 8){ safeT = 0; Object.assign(safe, { x: car.x, z: car.z, h: car.h, y: car.y }); }
+  // carburante
+  const dist = Math.hypot(dx, dz);
+  if (car.gas > 0){ car.gas = Math.max(0, car.gas - dist / GAS_RANGE); if (car.gas === 0) toast('Finito il metano: si va a benzina', 3); }
+  else if (car.benz > 0){ car.benz = Math.max(0, car.benz - dist / BENZ_RANGE); if (car.benz === 0) toast('Panda a secco! Premi “Carro attrezzi”', 4); }
+  $('#resetBtn').textContent = empty ? 'Carro attrezzi' : 'Rimettimi in strada';
+  // urti con gli edifici
+  const R = 1.7;
+  for (let it = 0; it < 2; it++) for (const s of walls.near(car.x, car.z)){ const [d, qx, qz] = segDist(car.x, car.z, s[0], s[1], s[2], s[3]);
+    if (d < R && d > 1e-4){ const nx = (car.x - qx) / d, nz = (car.z - qz) / d; car.x += nx * (R - d); car.z += nz * (R - d);
+      const imp = -(Math.sin(car.h) * nx + Math.cos(car.h) * nz) * car.v; if (imp > 3){ car.bumps++; if (performance.now() - lastBumpMsg > 2500){ toast(['Ahia la carrozzeria!', 'Questa la paga l’assicurazione', 'Chi l’ha messo lì quel muro?'][car.bumps % 3], 1.6); lastBumpMsg = performance.now(); } }
+      car.v *= imp > 3 ? 0.35 : 0.92; } }
+  const [x0, z0, x1, z1] = D.bounds; car.x = Math.max(x0 - 250, Math.min(x1 + 250, car.x)); car.z = Math.max(z0 - 250, Math.min(z1 + 250, car.z));
+  // missioni
+  const m = MISSIONS[missionIdx], t = m.target();
+  if (t){ const d = Math.hypot(t.x - car.x, t.z - car.z); $('#mDist').textContent = d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m';
+    if (d < m.r && Math.abs(car.v) < 1.2){
+      if (m.refuel){ refuel += dt; car.gas = Math.min(1, car.gas + dt * 0.25); $('#mDist').textContent = 'Rifornimento… ' + Math.round(car.gas * 100) + '%'; if (car.gas >= 1){ refuel = 0; toast('Pieno di metano fatto', 2); setMission(missionIdx + 1); } }
+      else { toast('Arrivato!', 1.8); setMission(missionIdx + 1); } } }
+  else { $('#mDist').textContent = ''; if (Math.hypot(ESSO.x - car.x, ESSO.z - car.z) < 11 && Math.abs(car.v) < 1.2 && car.gas < 1){ car.gas = Math.min(1, car.gas + dt * 0.25); } }
+  for (const p of D.pois) if (p.k === 'fuel' && Math.hypot(p.x - car.x, p.z - car.z) < 12 && Math.abs(car.v) < 1 && !p._t){ p._t = 1; toast(p.n + ': qui il metano non c’è', 2.2); setTimeout(() => p._t = 0, 6000); }
+  // HUD
+  $('#speed').firstChild.nodeValue = Math.round(Math.abs(car.v) * 3.6);
+  $('#gas i').style.width = (car.gas * 100).toFixed(1) + '%'; $('#benz i').style.width = (car.benz * 100).toFixed(1) + '%';
+  $('#gas i').style.background = car.gas < 0.15 ? '#c4502f' : '';
+  const nm = (() => { let best = null, bd = 25; for (const s of roadsG.near(car.x, car.z)){ if (!s[4]) continue; const d = segDist(car.x, car.z, s[0], s[1], s[2], s[3])[0]; if (d < bd){ bd = d; best = s[4]; } } return best; })();
+  $('#street').textContent = nm || (Math.hypot(car.x - SANPO.x, car.z - SANPO.z) < 500 ? 'San Potito' : onRoad ? 'Lugo' : 'Fuori strada');
+}
+
+const camPos = new THREE.Vector3(), look = new THREE.Vector3();
+function render(dt, time){
+  panda.g.position.set(car.x, car.y, car.z); panda.g.rotation.order = 'YXZ'; panda.g.rotation.y = car.h; panda.g.rotation.x += (-car.pitch - panda.g.rotation.x) * Math.min(1, dt * 10);
+  for (const w of panda.wheels){ w.w.rotation.x += car.v * dt / 0.33; if (w.front) w.piv.rotation.y = car.steer; }
+  const fx = Math.sin(car.h), fz = Math.cos(car.h);
+  const D_ = [[9, 4.2], [15, 9], [0, 120]][camMode];
+  const want = camMode === 2 ? new THREE.Vector3(car.x, D_[1], car.z + 30) : new THREE.Vector3(car.x - fx * D_[0], D_[1] + car.y, car.z - fz * D_[0]);
+  if (!camPos.lengthSq()) camPos.copy(want); camPos.lerp(want, 1 - Math.exp(-dt * (camMode === 2 ? 3 : 5)));
+  // la camera non entra nei muri: accorcia il braccio fino al primo muro
+  if (camMode !== 2){ let tmin = 1; const ax = car.x, az = car.z, bx = camPos.x, bz = camPos.z, seen = new Set();
+    for (const P of [[ax, az], [(ax + bx) / 2, (az + bz) / 2], [bx, bz]]) for (const s of walls.near(P[0], P[1])){ if (seen.has(s)) continue; seen.add(s);
+      const rx = bx - ax, rz = bz - az, sx = s[2] - s[0], sz = s[3] - s[1], den = rx * sz - rz * sx; if (Math.abs(den) < 1e-9) continue;
+      const t = ((s[0] - ax) * sz - (s[1] - az) * sx) / den, w = ((s[0] - ax) * rz - (s[1] - az) * rx) / den; if (t > 0 && t < tmin && w >= 0 && w <= 1) tmin = t; }
+    if (tmin < 1){ const f = Math.max(0.18, tmin - 0.06); camPos.x = ax + (camPos.x - ax) * f; camPos.z = az + (camPos.z - az) * f; camPos.y = Math.max(camPos.y, car.y + 2.6 + (1 - f) * 2.5); } }
+  camera.position.copy(camPos); look.set(car.x + fx * 4, 1.2 + car.y, car.z + fz * 4); camera.lookAt(look);
+  const t = MISSIONS[missionIdx].target();
+  if (t){ arrow.position.set(car.x, 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
+  for (const s of labels) s.visible = Math.hypot(s.position.x - car.x, s.position.z - car.z) < 320;
+  if (G.tiles){ camera.updateMatrixWorld(); G.tiles.update(); }
+  renderer.render(scene, camera);
+}
+
+let last = performance.now(), mapT = 0;
+function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (started) step(dt);
+  if (G.tiles && (G.attrT += dt) > 2){ G.attrT = 0; const a = G.tiles.getAttributions().map(x => typeof x.value === 'string' ? x.value : '').filter(Boolean).join(' · ');
+    $('#credit').textContent = 'Google · ' + (a || 'Dati mappa ©2026 Google') + ' · OSM'; }
+  if (toastT > 0 && (toastT -= dt) <= 0) $('#toast').classList.remove('show');
+  render(dt, now / 1000); if ((mapT += dt) > 0.1){ mapT = 0; drawMap(); }
+  requestAnimationFrame(loop); }
+
+/* ---------- città Google 3D via Cesium ion (facoltativa) ---------- */
+const G = { on: false, ready: false, tiles: null, root: null, ray: new THREE.Raycaster(), attrT: 0 };
+G.ray.firstHitOnly = true;
+function gH(x, z, y){ // quota del terreno della mesh sotto (x,z), cercando poco sopra la Panda
+  G.ray.set(new THREE.Vector3(x, y + 3, z), new THREE.Vector3(0, -1, 0)); G.ray.far = 25;
+  const h = G.ray.intersectObject(G.tiles.group, true)[0]; return h ? h.point.y : null; }
+async function startGoogle(token){
+  const [{ TilesRenderer }, P, { DRACOLoader }] = await Promise.all([import('3d-tiles-renderer'), import('3d-tiles-renderer/plugins'), import('three/addons/loaders/DRACOLoader.js')]);
+  const draco = new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+  const t = new TilesRenderer();
+  t.registerPlugin(new P.CesiumIonAuthPlugin({ apiToken: token, assetId: '2275207', autoRefreshToken: true }));
+  t.registerPlugin(new P.GLTFExtensionsPlugin({ dracoLoader: draco }));
+  t.registerPlugin(new P.TileCompressionPlugin());
+  t.registerPlugin(new P.UnloadTilesPlugin());
+  t.registerPlugin(new P.ReorientationPlugin({ lat: D.origin[0] * Math.PI / 180, lon: D.origin[1] * Math.PI / 180, height: 0, recenter: true }));
+  t.errorTarget = matchMedia('(pointer:coarse)').matches ? 24 : 12;
+  t.addEventListener('load-model', e => e.scene.traverse(o => { if (o.material){ const m = o.material; o.material = new THREE.MeshBasicMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color }); m.dispose(); } }));
+  t.addEventListener('load-error', e => { if (!e.tile){ toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); } });
+  // il plugin mette X verso ovest e Z verso nord: ruoto di 180° per avere X est, Z sud come la mappa OSM
+  G.root = new THREE.Group(); G.root.rotation.y = Math.PI; G.root.add(t.group); scene.add(G.root);
+  t.setCamera(camera); t.setResolutionFromRenderer(camera, renderer); addEventListener('resize', () => t.setResolutionFromRenderer(camera, renderer));
+  G.tiles = t; G.on = true;
+  // calibrazione della quota: porto il suolo sotto la Panda a y = 0 appena la mesh è caricata
+  const cal = setInterval(() => { if (!G.on){ clearInterval(cal); return; } G.root.updateMatrixWorld(true);
+    G.ray.set(new THREE.Vector3(car.x, 3000, car.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000;
+    const h = G.ray.intersectObject(t.group, true)[0];
+    if (h){ G.root.position.y -= h.point.y; car.y = 0; G.ready = true; world.visible = false; clearInterval(cal); toast('Città Google 3D caricata', 2); } }, 400);
+}
+function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.dispose(); Object.assign(G, { on: false, ready: false, tiles: null }); world.visible = true; }
+
+/* ---------- avvio ---------- */
+(async () => {
+  try {
+    D = await fetch('lugo.json').then(r => { if (!r.ok) throw new Error('lugo.json ' + r.status); return r.json(); });
+    try { await document.fonts.ready; } catch(_){}
+    buildWorld(); buildMap();
+    LAKES = D.water.filter(w => w.p).map(w => ({ p: w.p, b: [Math.min(...w.p.map(q => q[0])), Math.min(...w.p.map(q => q[1])), Math.max(...w.p.map(q => q[0])), Math.max(...w.p.map(q => q[1]))] }));
+    window.__tris = () => { let n = 0; scene.traverse(o => { if (o.isMesh && o.geometry.attributes.position) n += o.geometry.attributes.position.count / 3 * (o.isInstancedMesh ? o.count : 1); }); return Math.round(n); };
+    const esso = D.pois.find(p => p.k === 'metano'), sp = D.pois.find(p => p.k === 'chiesa' && /Potito/.test(p.n)) || D.pois.find(p => p.n === 'San Potito');
+    const essoR = nearestDriveFar(esso.x, esso.z); ESSO = { x: (esso.x + essoR.qx) / 2, z: (esso.z + essoR.qz) / 2 };
+    const spR = nearestDriveFar(sp.x, sp.z); SANPO = { x: spR.qx, z: spR.qz };
+    for (const p of D.pois){ if (p.k !== 'metano' && p.k !== 'fuel') continue;
+      const st = new THREE.Group(), m = (c) => new THREE.MeshLambertMaterial({ color: c });
+      const add = (w, h, l, x, y, z, c) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), m(c)); o.position.set(x, y, z); st.add(o); };
+      add(14, 0.7, 9, 0, 5.2, 0, '#f4f1ea'); add(14.1, 0.25, 9.1, 0, 4.8, 0, p.k === 'metano' ? '#2f8f7a' : '#c4502f');
+      for (const [x, z] of [[-5.5, -3], [5.5, -3], [-5.5, 3], [5.5, 3]]) add(0.4, 4.8, 0.4, x, 2.4, z, '#d9d4c8');
+      add(1, 1.6, 0.6, -2.5, 0.8, 0, '#e8e3d8'); add(1, 1.6, 0.6, 2.5, 0.8, 0, '#e8e3d8');
+      add(0.5, 7, 0.5, 8.5, 3.5, 5.5, '#bdb6a8'); add(2.4, 2.4, 0.4, 8.5, 7.6, 5.5, p.k === 'metano' ? '#2f8f7a' : '#7a746b');
+      const r = nearestDriveFar(p.x, p.z); st.position.set(p.x, 0, p.z); st.rotation.y = r ? r.h : 0; world.add(st); }
+    for (const p of D.pois){
+      if (p.k === 'metano') label('Esso · METANO', p.x, p.z, 11, '#2f8f7a', '#fff');
+      else if (p.k === 'fuel') label(p.n + ' · niente metano', p.x, p.z, 9, '#f3e6cf', '#231a14');
+      else if (p.k === 'place') label(p.n, p.x, p.z, 26, '#c4502f', '#fff');
+      else if (p.k === 'bar') label(p.n, p.x, p.z, 9, '#231a14', '#f3e6cf');
+      else if (p.k === 'chiesa') label(p.n.replace('Chiesa Cattolica di ', 'Chiesa di '), p.x, p.z, 20, '#f3e6cf', '#231a14');
+      else if (p.k === 'storia') label(p.n, p.x, p.z, 13, 'rgba(243,230,207,.85)', '#231a14');
+    }
+    { let best = null, bd = 1e9; for (const r of D.roads){ if (!DRIVE.has(r.t) || r.w < 7) continue; for (let i = 0; i < r.p.length - 1; i++){ const m = [(r.p[i][0] + r.p[i + 1][0]) / 2, (r.p[i][1] + r.p[i + 1][1]) / 2], d = Math.hypot(m[0] - SANPO.x, m[1] - SANPO.z); if (d < bd && Math.hypot(r.p[i + 1][0] - r.p[i][0], r.p[i + 1][1] - r.p[i][1]) > 25){ bd = d; best = [m, r.p[i], r.p[i + 1]]; } } }
+      car.x = best[0][0]; car.z = best[0][1]; car.h = Math.atan2(best[2][0] - best[1][0], best[2][1] - best[1][1]);
+      if (Math.sin(car.h) * (ESSO.x - car.x) + Math.cos(car.h) * (ESSO.z - car.z) < 0) car.h += Math.PI; }
+    setMission(0); Object.assign(safe, { x: car.x, z: car.z, h: car.h, y: 0 });
+    $('#go').disabled = false; $('#go').textContent = 'Accendi la Panda';
+    let saved = ''; try { saved = localStorage.getItem('cesiumToken') || ''; } catch(_){}
+    $('#tok').value = window.CESIUM_TOKEN || saved;
+    $('#go').onclick = () => { const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true;
+      if (tk){ try { localStorage.setItem('cesiumToken', tk); } catch(_){} toast('Carico la città Google 3D…', 3); startGoogle(tk).catch(e => { toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); }); }
+      else toast('Brum brum. Metano in riserva!', 2.2); };
+    window.__game = { car, keys, D, roadH, riverD, G };
+  } catch (e){ errOut('Non riesco a caricare: ' + e.message); }
+  requestAnimationFrame(loop);
+})();
+}
+</script>
+</body>
+</html>
