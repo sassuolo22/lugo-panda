@@ -391,7 +391,9 @@ function step(dt){
   let hN = hNow, hFF = hF, hBB = hB;
   if (G.on && G.ready){ const g0 = gH(car.x, car.z, car.y), gf = gH(car.x + Math.sin(car.h) * 1.4, car.z + Math.cos(car.h) * 1.4, car.y), gb = gH(car.x - Math.sin(car.h) * 1.4, car.z - Math.cos(car.h) * 1.4, car.y);
     if (g0 !== null) hN = g0; hFF = gf ?? hN; hBB = gb ?? hN;
-    if (gf !== null && gf - car.y > 1.3 && car.v > 0){ car.v *= -0.25; car.x -= dx; car.z -= dz; } }
+    const dir = Math.sign(car.v) || 1, hit = gWall(car.x, car.z, car.y, car.h, dir);
+    if (hit && Math.abs(car.v) > 0.3){ car.x -= dx; car.z -= dz; const hard = Math.abs(car.v) > 6; car.v *= -0.2;
+      if (hard){ car.bumps++; if (performance.now() - lastBumpMsg > 2500){ toast(['Ahia la carrozzeria!', 'Questa la paga l’assicurazione', 'Chi l’ha messo lì quel muro?'][car.bumps % 3], 1.6); lastBumpMsg = performance.now(); } } } }
   const k = Math.min(1, dt * 12); car.y += (hN - car.y) * k; car.pitch += (Math.atan2(hFF - hBB, 2.8) - car.pitch) * k; car.v -= 9.8 * Math.sin(car.pitch) * 0.7 * dt;
   const inRiver = riverD(car.x, car.z) < W_HALF - 1 && bd > bw / 2 + 1.5, inLake = LAKES.some(w => car.x > w.b[0] && car.x < w.b[2] && car.z > w.b[1] && car.z < w.b[3] && inPoly(car.x, car.z, w.p));
   if (inRiver || inLake){ toast('Splash! La Panda non galleggia', 2.4); car.x = safe.x; car.z = safe.z; car.h = safe.h; car.v = 0; car.y = safe.y; }
@@ -403,7 +405,7 @@ function step(dt){
   $('#resetBtn').textContent = empty ? 'Carro attrezzi' : 'Rimettimi in strada';
   // urti con gli edifici
   const R = 1.7;
-  for (let it = 0; it < 2; it++) for (const s of walls.near(car.x, car.z)){ const [d, qx, qz] = segDist(car.x, car.z, s[0], s[1], s[2], s[3]);
+  if (!(G.on && G.ready)) for (let it = 0; it < 2; it++) for (const s of walls.near(car.x, car.z)){ const [d, qx, qz] = segDist(car.x, car.z, s[0], s[1], s[2], s[3]);
     if (d < R && d > 1e-4){ const nx = (car.x - qx) / d, nz = (car.z - qz) / d; car.x += nx * (R - d); car.z += nz * (R - d);
       const imp = -(Math.sin(car.h) * nx + Math.cos(car.h) * nz) * car.v; if (imp > 3){ car.bumps++; if (performance.now() - lastBumpMsg > 2500){ toast(['Ahia la carrozzeria!', 'Questa la paga l’assicurazione', 'Chi l’ha messo lì quel muro?'][car.bumps % 3], 1.6); lastBumpMsg = performance.now(); } }
       car.v *= imp > 3 ? 0.35 : 0.92; } }
@@ -429,11 +431,14 @@ function render(dt, time){
   panda.g.position.set(car.x, car.y, car.z); panda.g.rotation.order = 'YXZ'; panda.g.rotation.y = car.h; panda.g.rotation.x += (-car.pitch - panda.g.rotation.x) * Math.min(1, dt * 10);
   for (const w of panda.wheels){ w.w.rotation.x += car.v * dt / 0.33; if (w.front) w.piv.rotation.y = car.steer; }
   const fx = Math.sin(car.h), fz = Math.cos(car.h);
-  const D_ = [[9, 4.2], [15, 9], [0, 120]][camMode];
+  const D_ = (G.on && G.ready ? [[11, 6], [24, 17], [0, 140]] : [[9, 4.2], [15, 9], [0, 120]])[camMode];
   const want = camMode === 2 ? new THREE.Vector3(car.x, D_[1], car.z + 30) : new THREE.Vector3(car.x - fx * D_[0], D_[1] + car.y, car.z - fz * D_[0]);
   if (!camPos.lengthSq()) camPos.copy(want); camPos.lerp(want, 1 - Math.exp(-dt * (camMode === 2 ? 3 : 5)));
   // la camera non entra nei muri: accorcia il braccio fino al primo muro
-  if (camMode !== 2){ let tmin = 1; const ax = car.x, az = car.z, bx = camPos.x, bz = camPos.z, seen = new Set();
+  if (camMode !== 2 && G.on && G.ready){ const o = new THREE.Vector3(car.x, car.y + 2, car.z), v = camPos.clone().sub(o), L = v.length(); v.normalize();
+    G.hray.set(o, v); G.hray.far = L; const h = G.hray.intersectObject(G.tiles.group, true)[0];
+    if (h){ const f = Math.max(0.2, (h.distance - 0.8) / L); camPos.copy(o).addScaledVector(v, L * f); camPos.y = Math.max(camPos.y, car.y + 3 + (1 - f) * 4); } }
+  else if (camMode !== 2){ let tmin = 1; const ax = car.x, az = car.z, bx = camPos.x, bz = camPos.z, seen = new Set();
     for (const P of [[ax, az], [(ax + bx) / 2, (az + bz) / 2], [bx, bz]]) for (const s of walls.near(P[0], P[1])){ if (seen.has(s)) continue; seen.add(s);
       const rx = bx - ax, rz = bz - az, sx = s[2] - s[0], sz = s[3] - s[1], den = rx * sz - rz * sx; if (Math.abs(den) < 1e-9) continue;
       const t = ((s[0] - ax) * sz - (s[1] - az) * sx) / den, w = ((s[0] - ax) * rz - (s[1] - az) * rx) / den; if (t > 0 && t < tmin && w >= 0 && w <= 1) tmin = t; }
@@ -457,7 +462,10 @@ function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now;
 
 /* ---------- città Google 3D via Cesium ion (facoltativa) ---------- */
 const G = { on: false, ready: false, tiles: null, root: null, ray: new THREE.Raycaster(), attrT: 0 };
-G.ray.firstHitOnly = true;
+G.ray.firstHitOnly = true; G.hray = new THREE.Raycaster(); G.hray.firstHitOnly = true;
+function gWall(x, z, y, h, dir){ const d = new THREE.Vector3(Math.sin(h) * dir, 0, Math.cos(h) * dir); let n = 0;
+  for (const up of [1.6, 3.2]){ G.hray.set(new THREE.Vector3(x, y + up, z), d); G.hray.far = 2.6; if (G.hray.intersectObject(G.tiles.group, true).length) n++; }
+  return n === 2; }
 function gH(x, z, y){ // quota del terreno della mesh sotto (x,z), cercando poco sopra la Panda
   G.ray.set(new THREE.Vector3(x, y + 3, z), new THREE.Vector3(0, -1, 0)); G.ray.far = 25;
   const h = G.ray.intersectObject(G.tiles.group, true)[0]; return h ? h.point.y : null; }
@@ -470,7 +478,7 @@ async function startGoogle(token){
   t.registerPlugin(new P.TileCompressionPlugin());
   t.registerPlugin(new P.UnloadTilesPlugin());
   t.registerPlugin(new P.ReorientationPlugin({ lat: D.origin[0] * Math.PI / 180, lon: D.origin[1] * Math.PI / 180, height: 0, recenter: true }));
-  t.errorTarget = matchMedia('(pointer:coarse)').matches ? 24 : 12;
+  const mob = matchMedia('(pointer:coarse)').matches; t.errorTarget = mob ? 12 : 4;
   t.addEventListener('load-model', e => e.scene.traverse(o => { if (o.material){ const m = o.material; o.material = new THREE.MeshBasicMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color }); m.dispose(); } }));
   t.addEventListener('load-error', e => { if (!e.tile){ toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); } });
   // il plugin mette X verso ovest e Z verso nord: ruoto di 180° per avere X est, Z sud come la mappa OSM
@@ -481,7 +489,7 @@ async function startGoogle(token){
   const cal = setInterval(() => { if (!G.on){ clearInterval(cal); return; } G.root.updateMatrixWorld(true);
     G.ray.set(new THREE.Vector3(car.x, 3000, car.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000;
     const h = G.ray.intersectObject(t.group, true)[0];
-    if (h){ G.root.position.y -= h.point.y; car.y = 0; G.ready = true; world.visible = false; clearInterval(cal); toast('Città Google 3D caricata', 2); } }, 400);
+    if (h){ G.root.position.y -= h.point.y; car.y = 0; G.ready = true; world.visible = false; clearInterval(cal); camMode = 1; toast('Città Google 3D caricata · camera alta', 2); } }, 400);
 }
 function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.dispose(); Object.assign(G, { on: false, ready: false, tiles: null }); world.visible = true; }
 
