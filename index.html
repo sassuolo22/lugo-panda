@@ -594,7 +594,7 @@ function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.di
       else if (p.k === 'storia') label(p.n, p.x, p.z, 13, 'rgba(243,230,207,.85)', '#231a14');
     }
     { let best = null, bd = 1e9; for (const r of D.roads){ if (!DRIVE.has(r.t) || r.w < 7) continue; for (let i = 0; i < r.p.length - 1; i++){ const m = [(r.p[i][0] + r.p[i + 1][0]) / 2, (r.p[i][1] + r.p[i + 1][1]) / 2], d = Math.hypot(m[0] - SANPO.x, m[1] - SANPO.z); if (d < bd && Math.hypot(r.p[i + 1][0] - r.p[i][0], r.p[i + 1][1] - r.p[i][1]) > 25){ bd = d; best = [m, r.p[i], r.p[i + 1]]; } } }
-      car.x = best[0][0]; car.z = best[0][1]; car.h = Math.atan2(best[2][0] - best[1][0], best[2][1] - best[1][1]);
+      car.x = best[0][0]; car.z = best[0][1]; car.h = Math.atan2(best[2][0] - best[1][0], best[2][1] - best[1][1]) + Math.PI;
       if (Math.sin(car.h) * (ESSO.x - car.x) + Math.cos(car.h) * (ESSO.z - car.z) < 0) car.h += Math.PI; }
     setMission(0); Object.assign(safe, { x: car.x, z: car.z, h: car.h, y: 0 });
     $('#go').disabled = false; $('#go').textContent = 'Accendi la Panda';
