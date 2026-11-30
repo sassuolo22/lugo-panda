@@ -345,7 +345,9 @@ function makePanda(){ // Fiat Panda 169 (2003–2012): 3,54 m × 1,58 m × 1,54 
 const panda = makePanda(); scene.add(panda.g);
 const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.5, 4), new THREE.MeshBasicMaterial({ color: '#c4502f' })); arrow.geometry.rotateX(Math.PI / 2); scene.add(arrow);
 const ring = new THREE.Mesh(new THREE.RingGeometry(9, 11, 40), new THREE.MeshBasicMaterial({ color: '#2f8f7a', transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }));
-ring.rotation.x = -Math.PI / 2; ring.position.y = 0.3; scene.add(ring);
+ring.rotation.x = -Math.PI / 2; ring.position.y = 0.3; ring.material.depthTest = false; ring.renderOrder = 10; scene.add(ring);
+const beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 60, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#3fbf9f', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+beacon.position.y = 30; ring.add(beacon); beacon.rotation.x = Math.PI / 2; beacon.position.set(0, 0, 30);
 
 /* ---------- stato ---------- */
 const car = { x: 0, y: 0, pitch: 0, z: 0, h: 0, v: 0, steer: 0, gas: 0.22, benz: 0.35, bumps: 0 };
@@ -368,7 +370,7 @@ const MISSIONS = [
   { t: 'Missione 2 · Ritorno', d: 'Pieno fatto. Torna davanti alla chiesa di San Potito.', target: () => SANPO, r: 14 },
   { t: 'Giro libero', d: 'Lugo è tua. Gli amici arrivano nella prossima versione: mandameli in chat!', target: () => null }
 ];
-function setMission(i){ missionIdx = i; const m = MISSIONS[i]; $('#mTitle').textContent = m.t; $('#mText').textContent = m.d; const t = m.target(); ring.visible = !!t; arrow.visible = !!t; if (t) ring.position.set(t.x, 0.3, t.z); }
+function setMission(i){ missionIdx = i; const m = MISSIONS[i]; $('#mTitle').textContent = m.t; $('#mText').textContent = m.d; const t = m.target(); ring.visible = !!t; arrow.visible = !!t; if (t) ring.position.set(t.x, 0.3, t.z); ringT = 0; }
 let toastT = 0; function toast(m, s = 2.4){ const e = $('#toast'); e.textContent = m; e.classList.add('show'); toastT = s; }
 
 /* ---------- input ---------- */
@@ -402,10 +404,42 @@ function buildMap(){ const [x0, z0, x1, z1] = D.bounds; MS = 0.45; const c = doc
 function drawMap(){ const W = mini.width, [x0, z0, x1, z1] = D.bounds; mg.clearRect(0, 0, W, W); mg.save();
   let s, ox, oz; if (bigMap){ s = W / Math.max(x1 - x0, z1 - z0); ox = x0; oz = z0; mg.drawImage(mapImg, 0, 0, mapImg.width, mapImg.height, 0, 0, (x1 - x0) * s, (z1 - z0) * s); }
   else { s = W / 650; ox = car.x - 325; oz = car.z - 325; const k = MS; mg.drawImage(mapImg, (ox - x0) * k, (oz - z0) * k, 650 * k, 650 * k, 0, 0, W, W); }
+  if (GM.ok) drawGMap(ox, oz, s, W);
   const P = (x, z) => [(x - ox) * s, (z - oz) * s];
   for (const p of D.pois){ if (p.k !== 'metano' && p.k !== 'place') continue; const [u, v] = P(p.x, p.z); mg.fillStyle = p.k === 'metano' ? '#2f8f7a' : '#231a14'; mg.beginPath(); mg.arc(u, v, p.k === 'metano' ? 9 : 5, 0, 7); mg.fill(); if (p.k === 'metano'){ mg.fillStyle = '#fff'; mg.font = '800 11px Rubik'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('M', u, v + 1); } }
   const t = MISSIONS[missionIdx].target(); if (t){ let [u, v] = P(t.x, t.z); u = Math.max(8, Math.min(W - 8, u)); v = Math.max(8, Math.min(W - 8, v)); mg.fillStyle = '#c4502f'; mg.beginPath(); mg.arc(u, v, 8, 0, 7); mg.fill(); }
   const [u, v] = P(car.x, car.z); mg.translate(u, v); mg.rotate(-car.h + Math.PI); mg.fillStyle = '#231a14'; mg.strokeStyle = '#fff'; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(0, -11); mg.lineTo(8, 9); mg.lineTo(0, 4); mg.lineTo(-8, 9); mg.closePath(); mg.fill(); mg.stroke(); mg.restore(); }
+
+/* ---------- minimappa Google Maps 2D via Cesium ion ---------- */
+const GM = { ok: false, url: '', q: '', tiles: new Map(), busy: 0 };
+const KX = 111320 * Math.cos(44.4162 * Math.PI / 180), KY = 110540; // stessa proiezione di convert.py
+const toLL = (x, z) => [D.origin[0] - z / KY, D.origin[1] + x / KX];
+const toXZ = (la, lo) => [(lo - D.origin[1]) * KX, -(la - D.origin[0]) * KY];
+const tileLL = (tx, ty, zm) => { const n = 2 ** zm, lo = tx / n * 360 - 180, la = Math.atan(Math.sinh(Math.PI * (1 - 2 * ty / n))) * 180 / Math.PI; return [la, lo]; };
+const llTile = (la, lo, zm) => { const n = 2 ** zm, r = la * Math.PI / 180; return [(lo + 180) / 360 * n, (1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n]; };
+async function startGMap(token){
+  const opt = encodeURIComponent(JSON.stringify({ mapType: 'roadmap', overlay: false, language: 'it', region: 'IT' }));
+  const r = await fetch(`https://api.cesium.com/v1/assets/3830184/endpoint?access_token=${encodeURIComponent(token)}&options=${opt}`);
+  if (!r.ok) throw new Error('endpoint 2D ' + r.status);
+  const e = await r.json(), o = e.options || {}; if (!o.url) throw new Error('endpoint 2D senza url');
+  GM.url = o.url.replace(/\/?$/, '/') + 'v1/2dtiles/'; const q = [];
+  if (o.session) q.push('session=' + encodeURIComponent(o.session)); if (o.key) q.push('key=' + encodeURIComponent(o.key));
+  GM.q = q.length ? '?' + q.join('&') : ''; GM.auth = /googleapis\.com/.test(o.url) ? null : e.accessToken; GM.ok = true;
+  console.log('minimappa Google 2D pronta', o.url);
+}
+function gTile(zm, tx, ty){ const k = zm + '/' + tx + '/' + ty; let t = GM.tiles.get(k); if (t) return t.img;
+  if (GM.busy > 6) return null; GM.busy++; t = { img: null }; GM.tiles.set(k, t);
+  fetch(GM.url + k + GM.q, GM.auth ? { headers: { Authorization: 'Bearer ' + GM.auth } } : {}).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+    .then(b => createImageBitmap(b)).then(im => { t.img = im; }).catch(err => { console.warn('tile Google 2D', k, err.message); }).finally(() => GM.busy--);
+  return null; }
+function drawGMap(ox, oz, s, W){ // s = pixel di canvas per metro
+  const [la0, lo0] = toLL(ox, oz), [la1, lo1] = toLL(ox + W / s, oz + W / s);
+  const mpp = 1 / s, zm = Math.max(12, Math.min(19, Math.round(Math.log2(156543 * Math.cos(la0 * Math.PI / 180) / mpp) - 0.3)));
+  const [ax, ay] = llTile(la0, lo0, zm), [bx, by] = llTile(la1, lo1, zm);
+  for (let ty = Math.floor(ay); ty <= Math.floor(by); ty++) for (let tx = Math.floor(ax); tx <= Math.floor(bx); tx++){
+    const im = gTile(zm, tx, ty); if (!im) continue;
+    const [nla, nlo] = tileLL(tx, ty, zm), [sla, slo] = tileLL(tx + 1, ty + 1, zm), [u0x, u0z] = toXZ(nla, nlo), [u1x, u1z] = toXZ(sla, slo);
+    const u = (u0x - ox) * s, v = (u0z - oz) * s; mg.drawImage(im, u, v, (u1x - u0x) * s + 0.5, (u1z - u0z) * s + 0.5); } }
 
 /* ---------- simulazione ---------- */
 function step(dt){
@@ -450,7 +484,7 @@ function step(dt){
   // missioni
   const m = MISSIONS[missionIdx], t = m.target();
   if (t){ const d = Math.hypot(t.x - car.x, t.z - car.z); $('#mDist').textContent = d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m';
-    if (d < m.r && Math.abs(car.v) < 1.2){
+    if (d < m.r + (G.on && G.ready ? 5 : 0) && Math.abs(car.v) < 1.2){
       if (m.refuel){ refuel += dt; car.gas = Math.min(1, car.gas + dt * 0.25); $('#mDist').textContent = 'Rifornimento… ' + Math.round(car.gas * 100) + '%'; if (car.gas >= 1){ refuel = 0; toast('Pieno di metano fatto', 2); setMission(missionIdx + 1); } }
       else { toast('Arrivato!', 1.8); setMission(missionIdx + 1); } } }
   else { $('#mDist').textContent = ''; if (Math.hypot(ESSO.x - car.x, ESSO.z - car.z) < 11 && Math.abs(car.v) < 1.2 && car.gas < 1){ car.gas = Math.min(1, car.gas + dt * 0.25); } }
@@ -463,7 +497,7 @@ function step(dt){
   $('#street').textContent = nm || (Math.hypot(car.x - SANPO.x, car.z - SANPO.z) < 500 ? 'San Potito' : onRoad ? 'Lugo' : 'Fuori strada');
 }
 
-const camPos = new THREE.Vector3(), look = new THREE.Vector3();
+const camPos = new THREE.Vector3(), look = new THREE.Vector3(); let ringT = 0;
 function render(dt, time){
   panda.g.position.set(car.x, car.y, car.z); panda.g.rotation.order = 'YXZ'; panda.g.rotation.y = car.h; panda.g.rotation.x += (-car.pitch - panda.g.rotation.x) * Math.min(1, dt * 10);
   for (const w of panda.wheels){ w.w.rotation.x += car.v * dt / 0.33; if (w.front) w.piv.rotation.y = car.steer; }
@@ -482,7 +516,8 @@ function render(dt, time){
     if (tmin < 1){ const f = Math.max(0.18, tmin - 0.06); camPos.x = ax + (camPos.x - ax) * f; camPos.z = az + (camPos.z - az) * f; camPos.y = Math.max(camPos.y, car.y + 2.6 + (1 - f) * 2.5); } }
   camera.position.copy(camPos); look.set(car.x + fx * 4, 1.2 + car.y, car.z + fz * 4); camera.lookAt(look);
   const t = MISSIONS[missionIdx].target();
-  if (t){ arrow.position.set(car.x, 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
+  if (t && G.on && G.ready && (ringT -= dt) <= 0){ ringT = 0.5; G.ray.set(new THREE.Vector3(t.x, 3000, t.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000; const h = G.ray.intersectObject(G.tiles.group, true)[0]; if (h) ring.position.y = h.point.y + 0.4; }
+  if (t){ arrow.position.set(car.x, car.y + 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, car.y + 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
   for (const s of labels) s.visible = Math.hypot(s.position.x - car.x, s.position.z - car.z) < 320;
   if (G.tiles){ camera.updateMatrixWorld(); G.tiles.update(); }
   renderer.render(scene, camera);
@@ -522,13 +557,14 @@ async function startGoogle(token){
   G.root = new THREE.Group(); G.root.rotation.y = Math.PI; G.root.add(t.group); scene.add(G.root);
   t.setCamera(camera); t.setResolutionFromRenderer(camera, renderer); addEventListener('resize', () => t.setResolutionFromRenderer(camera, renderer));
   G.tiles = t; G.on = true;
+  startGMap(token).catch(e => { console.warn('minimappa Google 2D non disponibile:', e.message); toast('Minimappa Google: aggiungi “Google Maps 2D Roadmap” in My Assets', 4); });
   // calibrazione della quota: porto il suolo sotto la Panda a y = 0 appena la mesh è caricata
   const cal = setInterval(() => { if (!G.on){ clearInterval(cal); return; } G.root.updateMatrixWorld(true);
     G.ray.set(new THREE.Vector3(car.x, 3000, car.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000;
     const h = G.ray.intersectObject(t.group, true)[0];
     if (h){ G.root.position.y -= h.point.y; car.y = 0; G.ready = true; world.visible = false; clearInterval(cal); camMode = 1; toast('Città Google 3D caricata · camera alta', 2); } }, 400);
 }
-function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.dispose(); Object.assign(G, { on: false, ready: false, tiles: null }); world.visible = true; }
+function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.dispose(); Object.assign(G, { on: false, ready: false, tiles: null }); GM.ok = false; world.visible = true; }
 
 /* ---------- avvio ---------- */
 (async () => {
