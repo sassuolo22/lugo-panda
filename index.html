@@ -65,7 +65,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 <canvas id="gl"></canvas>
 
 <div id="hudL"><div id="mission" class="card" aria-live="polite"><b id="mTitle">Missione</b><p id="mText">…</p><p class="dist" id="mDist"></p></div>
-<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="treeBtn" style="display:none">Alberi</button></div></div>
+<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button></div></div>
 <div id="mapWrap" class="card" title="Tocca per ingrandire"><canvas id="mini" width="340" height="340"></canvas></div>
 
 <div id="dash" class="card">
@@ -501,7 +501,7 @@ function step(dt){
   $('#resetBtn').textContent = empty ? 'Carro attrezzi' : 'Rimettimi in strada';
   // urti con gli edifici
   const R = 1.7;
-  if (!(G.on && G.ready) || G.aligned) for (let it = 0; it < 2; it++) for (const s of walls.near(car.x, car.z)){ const [d, qx, qz] = segDist(car.x, car.z, s[0], s[1], s[2], s[3]);
+  if (!(G.on && G.ready)) for (let it = 0; it < 2; it++) for (const s of walls.near(car.x, car.z)){ const [d, qx, qz] = segDist(car.x, car.z, s[0], s[1], s[2], s[3]);
     if (d < R && d > 1e-4){ const nx = (car.x - qx) / d, nz = (car.z - qz) / d; car.x += nx * (R - d); car.z += nz * (R - d);
       const imp = -(Math.sin(car.h) * nx + Math.cos(car.h) * nz) * car.v; if (imp > 3){ car.bumps++; if (performance.now() - lastBumpMsg > 2500){ toast(['Ahia la carrozzeria!', 'Questa la paga l’assicurazione', 'Chi l’ha messo lì quel muro?'][car.bumps % 3], 1.6); lastBumpMsg = performance.now(); } }
       car.v *= imp > 3 ? 0.35 : 0.92; } }
@@ -563,41 +563,15 @@ G.ray.firstHitOnly = true; G.hray = new THREE.Raycaster(); G.hray.firstHitOnly =
 function gWall(x, z, y, h, dir){ const d = new THREE.Vector3(Math.sin(h) * dir, 0, Math.cos(h) * dir); let n = 0;
   for (const up of [1.6, 3.2]){ G.hray.set(new THREE.Vector3(x, y + up, z), d); G.hray.far = 2.6; if (G.hray.intersectObject(G.tiles.group, true).length) n++; }
   return n === 2; }
-const TREE = { car: { value: new THREE.Vector3() }, on: { value: 1 } };
+const TREE = { car: { value: new THREE.Vector3() }, on: { value: 0 } };
 try { if (localStorage.getItem('treeCut') === '0') TREE.on.value = 0; } catch(_){}
 function treeCut(mat){ // scarta i pixel verdi sopra 2,5 m dalla Panda entro 70 m: chiome via, facciate e strade restano
   mat.onBeforeCompile = sh => { sh.uniforms.uCar = TREE.car; sh.uniforms.uTree = TREE.on;
     sh.vertexShader = 'varying vec3 vWG;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWG = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = 'varying vec3 vWG;\nuniform vec3 uCar;\nuniform float uTree;\n' + sh.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\nif (uTree > 0.5 && vWG.y - uCar.y > 2.5 && distance(vWG.xz, uCar.xz) < 70.0){ vec3 c = diffuseColor.rgb; if (c.g > c.r * 1.02 && c.g >= c.b && c.g - min(c.r, c.b) > 0.012) discard; }'); };
+      '#include <map_fragment>\nif (uTree > 0.5 && vWG.y - uCar.y > 2.5 && distance(vWG.xz, uCar.xz) < 70.0){ vec3 c = diffuseColor.rgb; if (c.g > c.r * 1.08 && c.g > c.b * 1.02) discard; }'); };
   mat.customProgramCacheKey = () => 'treecut'; return mat; }
-function toggleTrees(){ TREE.on.value = 1 - TREE.on.value; try { localStorage.setItem('treeCut', String(TREE.on.value)); } catch(_){} toast(TREE.on.value ? 'Alberi vicini nascosti' : 'Alberi visibili', 1.5); }
-addEventListener('keydown', e => { if (e.shiftKey && e.code === 'KeyT'){ e.preventDefault(); toggleTrees(); } });
-document.getElementById('treeBtn').onclick = toggleTrees;
-/* allineamento automatico Google ↔ OSM: cerca lo spostamento orizzontale per cui
-   i centri dei palazzi OSM cadono sui tetti Google e le strade OSM sul suolo Google */
-async function alignGoogle(){
-  if (!G.ready || G.aligning) return; G.aligning = true;
-  const base = car.y, R = 260, S = [], inPoly = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++){ const a = p[i], b = p[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
-  for (const b of D.buildings){ const p = b.p; let x = 0, z = 0; for (const q of p){ x += q[0]; z += q[1]; } x /= p.length; z /= p.length;
-    if (Math.hypot(x - car.x, z - car.z) > R || (b.h || 7) < 5 || !inPoly(p, x, z)) continue; let a = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += p[j][0] * p[i][1] - p[i][0] * p[j][1]; if (Math.abs(a) / 2 < 90) continue; S.push([x, z, 1]); }
-  for (const r of D.roads){ if (!DRIVE.has(r.t) || r.w < 6 || r.b) continue; for (let i = 0; i < r.p.length - 1; i++){ const x = (r.p[i][0] + r.p[i + 1][0]) / 2, z = (r.p[i][1] + r.p[i + 1][1]) / 2; if (Math.hypot(x - car.x, z - car.z) < R) S.push([x, z, 0]); } }
-  const pick = (a, n) => { const o = []; for (let i = 0; i < n && a.length; i++) o.push(a.splice(Math.floor(Math.random() * a.length), 1)[0]); return o; };
-  const smp = [...pick(S.filter(s => s[2]), 50), ...pick(S.filter(s => !s[2]), 50)];
-  if (smp.length < 60){ console.log('allineamento: pochi punti', smp.length); G.aligning = false; return; }
-  const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), o = new THREE.Vector3(); let n = 0;
-  const score = async (dx, dz) => { let sc = 0; for (const [x, z, roof] of smp){ o.set(x + dx, base + 80, z + dz); ray.set(o, down); ray.far = 160;
-      const hs = ray.intersectObject(G.tiles.group, true); if (hs.length){ const top = hs[0].point.y - base, low = hs[hs.length - 1].point.y - base; if (roof ? top > 3 : low < 1.2) sc++; }
-      if (++n % 60 === 0) await new Promise(r => setTimeout(r, 0)); } return sc; };
-  const s0 = await score(0, 0); let best = [0, 0, s0];
-  for (let dx = -8; dx <= 8; dx += 2) for (let dz = -8; dz <= 8; dz += 2){ const v = await score(dx, dz); if (v > best[2]) best = [dx, dz, v]; }
-  const [cx, cz] = best, fine = []; for (let dx = cx - 2; dx <= cx + 2; dx++) for (let dz = cz - 2; dz <= cz + 2; dz++) fine.push([dx, dz, await score(dx, dz)]);
-  const top = Math.max(...fine.map(f => f[2])); if (top >= best[2]){ const T = fine.filter(f => f[2] === top); best = [Math.round(T.reduce((a, f) => a + f[0], 0) / T.length), Math.round(T.reduce((a, f) => a + f[1], 0) / T.length), top]; } // centro delle soluzioni migliori
-  console.log('allineamento Google/OSM: spostamento', best[0], best[1], 'm · corrispondenze', best[2], '/', smp.length, '(prima', s0 + ')');
-  if (best[2] >= smp.length * 0.5 && best[2] >= s0){ G.root.position.x -= best[0]; G.root.position.z -= best[1]; G.aligned = true;
-    toast(best[0] || best[1] ? `Città allineata alla mappa (${best[0]} m, ${best[1]} m)` : 'Città già allineata alla mappa', 2.5); }
-  else console.log('allineamento non affidabile: muri OSM restano spenti');
-  G.aligning = false; }
+addEventListener('keydown', e => { if (e.shiftKey && e.code === 'KeyT'){ TREE.on.value = 1 - TREE.on.value; try { localStorage.setItem('treeCut', String(TREE.on.value)); } catch(_){} toast(TREE.on.value ? 'Alberi vicini nascosti' : 'Alberi visibili', 1.5); } });
 function gH(x, z, y, step = 0.9){ // quota del terreno della mesh sotto (x,z), cercando poco sopra la Panda
   G.dray.set(new THREE.Vector3(x, y + 6, z), new THREE.Vector3(0, -1, 0)); G.dray.far = 30;
   const hs = G.dray.intersectObject(G.tiles.group, true); if (!hs.length) return null;
@@ -624,10 +598,10 @@ async function startGoogle(token){
   const cal = setInterval(() => { if (!G.on){ clearInterval(cal); return; } G.root.updateMatrixWorld(true);
     G.ray.set(new THREE.Vector3(car.x, 3000, car.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000;
     const h = G.ray.intersectObject(t.group, true)[0];
-    if (h){ G.root.position.y -= h.point.y; car.y = 0; G.ready = true; world.visible = false; clearInterval(cal); camMode = 1; toast('Città Google 3D caricata · camera alta', 2); $('#treeBtn').style.display = ''; setTimeout(alignGoogle, 5000);
+    if (h){ G.root.position.y -= h.point.y; car.y = 0; G.ready = true; world.visible = false; clearInterval(cal); camMode = 1; toast('Città Google 3D caricata · camera alta', 2);
       if (MERID){ G.ray.set(new THREE.Vector3(MERID.position.x, 3000, MERID.position.z), new THREE.Vector3(0, -1, 0)); const m = G.ray.intersectObject(t.group, true)[0]; if (m) MERID.position.y = m.point.y; } } }, 400);
 }
-function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.dispose(); Object.assign(G, { on: false, ready: false, tiles: null, aligned: false }); GM.ok = false; world.visible = true; }
+function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.dispose(); Object.assign(G, { on: false, ready: false, tiles: null }); GM.ok = false; world.visible = true; }
 
 /* ---------- avvio ---------- */
 (async () => {
@@ -670,7 +644,7 @@ function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.di
       const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true;
       if (tk){ try { localStorage.setItem('cesiumToken', tk); } catch(_){} toast('Carico la città Google 3D…', 3); startGoogle(tk).catch(e => { toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); }); }
       else toast('Brum brum. Metano in riserva!', 2.2); };
-    window.__game = { car, keys, D, roadH, riverD, G, world, alignGoogle, THREE };
+    window.__game = { car, keys, D, roadH, riverD, G };
   } catch (e){ errOut('Non riesco a caricare: ' + e.message); }
   requestAnimationFrame(loop);
 })();
