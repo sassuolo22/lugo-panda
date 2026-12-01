@@ -480,6 +480,8 @@ function step(dt){
   let hN = hNow, hFF = hF, hBB = hB;
   if (G.on && G.ready){ const st = bd < bw / 2 + 14 ? 3 : 0.9, g0 = gH(car.x, car.z, car.y, st), gf = gH(car.x + Math.sin(car.h) * 1.4, car.z + Math.cos(car.h) * 1.4, car.y, st), gb = gH(car.x - Math.sin(car.h) * 1.4, car.z - Math.cos(car.h) * 1.4, car.y, st);
     if (g0 !== null) hN = g0; hFF = gf ?? hN; hBB = gb ?? hN;
+    if (g0 !== null && riverD(car.x, car.z) > 80 && Math.abs(g0 - car.y) < 0.5) G.off += (g0 - G.off) * Math.min(1, dt * 0.5); // scarto tra suolo Google e suolo OSM in pianura
+    if (bd < bw / 2 + 2){ hN = Math.max(hN, hNow + G.off); hFF = Math.max(hFF, hF + G.off); hBB = Math.max(hBB, hB + G.off); }
     const onOsmRoad = near && near.d < near.s[5] / 2 + 3;
     if (keys.gas && Math.abs(car.v) < 0.6) car.stuck = (car.stuck || 0) + dt; else car.stuck = Math.max(0, (car.stuck || 0) - dt);
     if (car.stuck > 1.2){ car.ghost = 2; car.stuck = 0; toast('Ci passo in mezzo…', 1.2); }
@@ -530,14 +532,14 @@ function render(dt, time){
   if (!camPos.lengthSq()) camPos.copy(want); camPos.lerp(want, 1 - Math.exp(-dt * (camMode === 2 ? 3 : 5)));
   // la camera non entra nei muri: accorcia il braccio fino al primo muro
   if (camMode !== 2 && G.on && G.ready){ const o = new THREE.Vector3(car.x, car.y + 2, car.z), v = camPos.clone().sub(o), L = v.length(); v.normalize();
-    G.hray.set(o, v); G.hray.far = L; const h = G.hray.intersectObject(G.tiles.group, true)[0];
+    G.dray.set(o, v); G.dray.far = L; const h = G.dray.intersectObject(G.tiles.group, true).find(q => !TREE.on.value || q.point.y < car.y + 2.5);
     if (h){ const f = Math.max(0.2, (h.distance - 0.8) / L); camPos.copy(o).addScaledVector(v, L * f); camPos.y = Math.max(camPos.y, car.y + 3 + (1 - f) * 4); } }
   else if (camMode !== 2){ let tmin = 1; const ax = car.x, az = car.z, bx = camPos.x, bz = camPos.z, seen = new Set();
     for (const P of [[ax, az], [(ax + bx) / 2, (az + bz) / 2], [bx, bz]]) for (const s of walls.near(P[0], P[1])){ if (seen.has(s)) continue; seen.add(s);
       const rx = bx - ax, rz = bz - az, sx = s[2] - s[0], sz = s[3] - s[1], den = rx * sz - rz * sx; if (Math.abs(den) < 1e-9) continue;
       const t = ((s[0] - ax) * sz - (s[1] - az) * sx) / den, w = ((s[0] - ax) * rz - (s[1] - az) * rx) / den; if (t > 0 && t < tmin && w >= 0 && w <= 1) tmin = t; }
     if (tmin < 1){ const f = Math.max(0.18, tmin - 0.06); camPos.x = ax + (camPos.x - ax) * f; camPos.z = az + (camPos.z - az) * f; camPos.y = Math.max(camPos.y, car.y + 2.6 + (1 - f) * 2.5); } }
-  camera.position.copy(camPos); look.set(car.x + fx * 4, 1.2 + car.y, car.z + fz * 4); camera.lookAt(look);
+  TREE.car.value.set(car.x, car.y, car.z); camera.position.copy(camPos); look.set(car.x + fx * 4, 1.2 + car.y, car.z + fz * 4); camera.lookAt(look);
   const t = MISSIONS[missionIdx].target();
   if (t && G.on && G.ready && (ringT -= dt) <= 0){ ringT = 0.5; G.ray.set(new THREE.Vector3(t.x, 3000, t.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000; const h = G.ray.intersectObject(G.tiles.group, true)[0]; if (h) ring.position.y = h.point.y + 0.4; }
   if (t){ arrow.position.set(car.x, car.y + 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, car.y + 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
@@ -556,11 +558,20 @@ function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now;
   requestAnimationFrame(loop); }
 
 /* ---------- città Google 3D via Cesium ion (facoltativa) ---------- */
-const G = { on: false, ready: false, tiles: null, root: null, ray: new THREE.Raycaster(), attrT: 0 };
+const G = { on: false, ready: false, tiles: null, root: null, ray: new THREE.Raycaster(), attrT: 0, off: 0 };
 G.ray.firstHitOnly = true; G.hray = new THREE.Raycaster(); G.hray.firstHitOnly = true; G.dray = new THREE.Raycaster();
 function gWall(x, z, y, h, dir){ const d = new THREE.Vector3(Math.sin(h) * dir, 0, Math.cos(h) * dir); let n = 0;
   for (const up of [1.6, 3.2]){ G.hray.set(new THREE.Vector3(x, y + up, z), d); G.hray.far = 2.6; if (G.hray.intersectObject(G.tiles.group, true).length) n++; }
   return n === 2; }
+const TREE = { car: { value: new THREE.Vector3() }, on: { value: 1 } };
+try { if (localStorage.getItem('treeCut') === '0') TREE.on.value = 0; } catch(_){}
+function treeCut(mat){ // scarta i pixel verdi sopra 2,5 m dalla Panda entro 70 m: chiome via, facciate e strade restano
+  mat.onBeforeCompile = sh => { sh.uniforms.uCar = TREE.car; sh.uniforms.uTree = TREE.on;
+    sh.vertexShader = 'varying vec3 vWG;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWG = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = 'varying vec3 vWG;\nuniform vec3 uCar;\nuniform float uTree;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\nif (uTree > 0.5 && vWG.y - uCar.y > 2.5 && distance(vWG.xz, uCar.xz) < 70.0){ vec3 c = diffuseColor.rgb; if (c.g > c.r * 1.08 && c.g > c.b * 1.02) discard; }'); };
+  mat.customProgramCacheKey = () => 'treecut'; return mat; }
+addEventListener('keydown', e => { if (e.shiftKey && e.code === 'KeyT'){ TREE.on.value = 1 - TREE.on.value; try { localStorage.setItem('treeCut', String(TREE.on.value)); } catch(_){} toast(TREE.on.value ? 'Alberi vicini nascosti' : 'Alberi visibili', 1.5); } });
 function gH(x, z, y, step = 0.9){ // quota del terreno della mesh sotto (x,z), cercando poco sopra la Panda
   G.dray.set(new THREE.Vector3(x, y + 6, z), new THREE.Vector3(0, -1, 0)); G.dray.far = 30;
   const hs = G.dray.intersectObject(G.tiles.group, true); if (!hs.length) return null;
@@ -576,7 +587,7 @@ async function startGoogle(token){
   t.registerPlugin(new P.UnloadTilesPlugin());
   t.registerPlugin(new P.ReorientationPlugin({ lat: D.origin[0] * Math.PI / 180, lon: D.origin[1] * Math.PI / 180, height: 0, recenter: true }));
   const mob = matchMedia('(pointer:coarse)').matches; t.errorTarget = +localStorage.getItem('gQuality') || (mob ? 8 : 2);
-  t.addEventListener('load-model', e => e.scene.traverse(o => { if (o.material){ const m = o.material; o.material = new THREE.MeshBasicMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color }); m.dispose(); } }));
+  t.addEventListener('load-model', e => e.scene.traverse(o => { if (o.material){ const m = o.material; o.material = treeCut(new THREE.MeshBasicMaterial({ map: m.map || null, color: m.map ? 0xffffff : m.color })); m.dispose(); } }));
   t.addEventListener('load-error', e => { if (!e.tile){ toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); } });
   // il plugin mette X verso ovest e Z verso nord: ruoto di 180° per avere X est, Z sud come la mappa OSM
   G.root = new THREE.Group(); G.root.rotation.y = Math.PI; G.root.add(t.group); scene.add(G.root);
