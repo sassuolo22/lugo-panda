@@ -478,7 +478,7 @@ function step(dt){
   const hNow = surfaceH(car.x, car.z, onDrive || bd < bw / 2 + 1.5);
   const hF = surfaceH(car.x + Math.sin(car.h) * 1.2, car.z + Math.cos(car.h) * 1.2, onDrive || bd < bw / 2 + 1.5), hB = surfaceH(car.x - Math.sin(car.h) * 1.2, car.z - Math.cos(car.h) * 1.2, onDrive || bd < bw / 2 + 1.5);
   let hN = hNow, hFF = hF, hBB = hB;
-  if (G.on && G.ready){ const g0 = gH(car.x, car.z, car.y), gf = gH(car.x + Math.sin(car.h) * 1.4, car.z + Math.cos(car.h) * 1.4, car.y), gb = gH(car.x - Math.sin(car.h) * 1.4, car.z - Math.cos(car.h) * 1.4, car.y);
+  if (G.on && G.ready){ const st = bd < bw / 2 + 14 ? 3 : 0.9, g0 = gH(car.x, car.z, car.y, st), gf = gH(car.x + Math.sin(car.h) * 1.4, car.z + Math.cos(car.h) * 1.4, car.y, st), gb = gH(car.x - Math.sin(car.h) * 1.4, car.z - Math.cos(car.h) * 1.4, car.y, st);
     if (g0 !== null) hN = g0; hFF = gf ?? hN; hBB = gb ?? hN;
     const onOsmRoad = near && near.d < near.s[5] / 2 + 3;
     if (keys.gas && Math.abs(car.v) < 0.6) car.stuck = (car.stuck || 0) + dt; else car.stuck = Math.max(0, (car.stuck || 0) - dt);
@@ -561,10 +561,10 @@ G.ray.firstHitOnly = true; G.hray = new THREE.Raycaster(); G.hray.firstHitOnly =
 function gWall(x, z, y, h, dir){ const d = new THREE.Vector3(Math.sin(h) * dir, 0, Math.cos(h) * dir); let n = 0;
   for (const up of [1.6, 3.2]){ G.hray.set(new THREE.Vector3(x, y + up, z), d); G.hray.far = 2.6; if (G.hray.intersectObject(G.tiles.group, true).length) n++; }
   return n === 2; }
-function gH(x, z, y){ // quota del terreno della mesh sotto (x,z), cercando poco sopra la Panda
+function gH(x, z, y, step = 0.9){ // quota del terreno della mesh sotto (x,z), cercando poco sopra la Panda
   G.dray.set(new THREE.Vector3(x, y + 6, z), new THREE.Vector3(0, -1, 0)); G.dray.far = 30;
   const hs = G.dray.intersectObject(G.tiles.group, true); if (!hs.length) return null;
-  let best = null; for (const h of hs) if (h.point.y <= y + 0.9 && (best === null || h.point.y > best)) best = h.point.y;
+  let best = null; for (const h of hs) if (h.point.y <= y + step && (best === null || h.point.y > best)) best = h.point.y;
   return best ?? hs[hs.length - 1].point.y; }
 async function startGoogle(token){
   const [{ TilesRenderer }, P, { DRACOLoader }] = await Promise.all([import('3d-tiles-renderer'), import('3d-tiles-renderer/plugins'), import('three/addons/loaders/DRACOLoader.js')]);
