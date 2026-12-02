@@ -363,9 +363,11 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
   if (L.sunglasses){ const sg = M('#141414'); B(0.22 * k, 0.04 * k, 0.05 * k, sg, 0, 0.17 * k, 0.06 * k, head); }
   if (hs === 'long') for (const sx of [-1, 1]) B(0.04 * k, 0.42 * k, 0.12 * k, hc, sx * 0.12 * k, -0.08 * k, -0.04 * k, head);
   if (L.earrings) for (const sx of [-1, 1]) B(0.02 * k, 0.04 * k, 0.02 * k, M(L.earrings), sx * 0.115 * k, -0.03 * k, 0.01, head);
-  if (L.beard) B(0.21 * k, 0.08 * k, 0.04 * k, hc, 0, -0.1 * k, 0.1 * k, head);
+  if (L.beard){ const bc = M(L.beardColor || L.hair?.color || '#3b2a1e'); B(0.22 * k, 0.12 * k, 0.05 * k, bc, 0, -0.085 * k, 0.1 * k, head); for (const sx of [-1, 1]) B(0.03 * k, 0.16 * k, 0.16 * k, bc, sx * 0.105 * k, -0.04 * k, 0.03 * k, head); B(0.08 * k, 0.02 * k, 0.01, bc, 0, -0.035 * k, 0.113 * k, head); }
   if (L.glasses){ const gm = M('#111'); B(0.2 * k, 0.015 * k, 0.01, gm, 0, 0.05 * k, 0.12 * k, head); for (const sx of [-1, 1]) B(0.06 * k, 0.05 * k, 0.01, gm, sx * 0.05 * k, 0.03 * k, 0.121 * k, head); }
   if (L.cap){ const cm = M(L.cap); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * k, 0.125 * k, 0.09 * k, 10), cm); c.position.y = 0.15 * k; head.add(c); B(0.2 * k, 0.015 * k, 0.12 * k, cm, 0, 0.11 * k, 0.15 * k, head); }
+  if (L.sack){ const sm = M(L.sack), st = M('#f2f2ee'); const sk = B(0.32 * k, 0.4 * k, 0.05 * k, sm, 0, hip + torso * 0.52, -0.15 * k); sk.rotation.x = -0.08;
+    for (const sx of [-1, 1]){ B(0.015 * k, 0.5 * k, 0.015 * k, st, sx * 0.12 * k, hip + torso * 0.6, 0.125 * k); B(0.015 * k, 0.015 * k, 0.26 * k, st, sx * 0.12 * k, hip + torso - 0.02 * k, 0); } }
   if (L.backpack){ const bm = M(L.backpack); B(0.34 * k, 0.48 * k, 0.2 * k, bm, 0, hip + torso * 0.55, -0.22 * k); B(0.3 * k, 0.14 * k, 0.12 * k, M('#5d6166'), 0, hip + torso * 0.25, -0.28 * k); }
   if (L.top?.trim){ const tm = M(L.top.trim); B(0.24 * k, 0.05 * k, 0.2 * k, tm, 0, hip + torso + 0.005 * k, 0.03 * k); B(0.1 * k, 0.025 * k, 0.01, tm, -0.1 * k, hip + torso * 0.72, 0.125 * k);
     for (const a of arms) B(0.12 * k * broad, 0.04 * k, 0.13 * k, tm, 0, -0.19 * k, 0, a); }
@@ -376,11 +378,12 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
 function makeDog(o = {}){ const c = o.color, g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: c || '#8b5a2b' }), d = new THREE.MeshLambertMaterial({ color: '#222' });
   const B = (w, h, l, x, y, z, mm = m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mm); b.position.set(x, y, z); g.add(b); return b; };
   B(0.22, 0.2, 0.5, 0, 0.32, 0); if (o.belly) B(0.225, 0.08, 0.46, 0, 0.25, 0, new THREE.MeshLambertMaterial({ color: o.belly })); const hd = B(0.18, 0.18, 0.2, 0, 0.45, 0.3); B(0.1, 0.08, 0.1, 0, 0.42, 0.42, o.muzzle ? new THREE.MeshLambertMaterial({ color: o.muzzle }) : m); B(0.04, 0.04, 0.02, 0, 0.44, 0.475, d);
-  for (const sx of [-1, 1]) B(0.04, 0.09, 0.04, sx * 0.07, 0.57, 0.26, d);
+  for (const sx of [-1, 1]) B(o.bigEars ? 0.07 : 0.04, o.bigEars ? 0.14 : 0.09, 0.03, sx * 0.07, o.bigEars ? 0.6 : 0.57, 0.26, o.bigEars ? new THREE.MeshLambertMaterial({ color: o.muzzle || c }) : d);
   const legs = []; for (const [x, z] of [[0.07, 0.17], [-0.07, 0.17], [0.07, -0.17], [-0.07, -0.17]]) legs.push(B(0.06, 0.24, 0.06, x, 0.12, z, o.belly ? new THREE.MeshLambertMaterial({ color: o.belly }) : m));
   const tail = B(0.04, 0.04, 0.2, 0, 0.42, -0.32); tail.rotation.x = o.cat ? -1.3 : -0.6; if (o.cat) tail.position.set(0, 0.52, -0.3);
   if (o.fluffy){ const fg = new THREE.IcosahedronGeometry(0.07, 0); for (let i = 0; i < 18; i++){ const f = new THREE.Mesh(fg, m); f.position.set((Math.random() - 0.5) * 0.24, 0.3 + Math.random() * 0.16, (Math.random() - 0.5) * 0.5); g.add(f); }
     for (const sx of [-1, 1]){ const ear = B(0.06, 0.14, 0.06, sx * 0.1, 0.42, 0.28); } }
+  if (o.shortLegs){ for (const l of legs){ l.scale.y = 0.45; l.position.y = 0.055; } for (const ch of g.children) if (!legs.includes(ch)) ch.position.y -= 0.12; }
   g.scale.setScalar(o.size || 1); return { g, legs, tail, hd }; }
 
 const BIG = 1.5;
@@ -408,6 +411,7 @@ function encRender(dt){ ENC.t += dt; const o = ENC.obj; if (!o) return;
   o.g.position.x += (0 - o.g.position.x) * Math.min(1, dt * 6); o.g.rotation.y = Math.sin(ENC.t * 0.8) * 0.12;
   o.head.rotation.y = Math.sin(ENC.t * 1.3) * 0.2; o.g.position.y = Math.abs(Math.sin(ENC.t * 2.2)) * 0.03;
   o.arms[1].rotation.z = ENC.t < 2.2 ? 2.6 + Math.sin(ENC.t * 9) * 0.35 : o.arms[1].rotation.z * 0.9;
+  if (ENC.f?.gesture === 'facepalm' && ENC.t > 1.8){ const w = Math.min(1, (ENC.t - 1.8) * 4); o.arms[0].rotation.x = -2.2 * w; o.arms[0].rotation.z = 0.8 * w; o.arms[1].rotation.z = 0; o.head.rotation.x = 0.25 * w; o.head.rotation.y = 0; }
   if (ENC.dog){ ENC.dog.tail.rotation.y = Math.sin(ENC.t * 14) * 0.6; ENC.dog.g.position.y = Math.abs(Math.sin(ENC.t * 5)) * 0.05; }
   if (ENC.shown < ENC.txt.length){ ENC.shown = Math.min(ENC.txt.length, ENC.shown + dt * 45); $('#encText').textContent = ENC.txt.slice(0, Math.ceil(ENC.shown)); }
   ENC.r.render(ENC.sc, ENC.cam); }
@@ -424,7 +428,8 @@ function line(f, kind){ const src = f.lines?.[kind]; if (!src || !src.length) re
   if (!b || !b.length){ b = f._bag[kind] = src.slice().sort(() => Math.random() - 0.5); if (b.length > 1 && b[b.length - 1] === f._last) b.unshift(b.pop()); }
   const l = b.pop(); f._last = l; return l; }
 let reactT = 0;
-function friendReact(kind){ if (!PASS || reactT > 0) return; const l = line(PASS.f, kind); if (l){ say(PASS.f, l, 3.5); reactT = 12; chatT = Math.max(chatT, 15); } }
+let bumpT = 0;
+function friendReact(kind){ if (!PASS || performance.now() - bumpT < 2500) return; const l = line(PASS.f, kind); if (l){ bumpT = performance.now(); say(PASS.f, l, 3.5); chatT = Math.max(chatT, 10); } }
 function groundAt(x, z){ if (G.on && G.ready){ const h = gH(x, z, car.y + 20, 40); if (h !== null) return h; } return groundH(x, z); }
 function addFacade(f){ // foto della facciata sulla parete del palazzo OSM piu vicina al punto in cui aspetta l'amico
   const H = f.house, hx = H.x ?? f.home.x, hz = H.z ?? f.home.z; let best = null, bd = 1e9;
@@ -479,9 +484,9 @@ function friendsStep(dt){
   if (PASS){ const f = PASS.f, d = Math.hypot(f.dest.x - car.x, f.dest.z - car.z);
     $('#mDist').textContent = d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m';
     if (d < 14 && Math.abs(car.v) < 1.2){ dropOff(true); return; }
-    reactT -= dt; if (Math.abs(car.v) * 3.6 > 65 && talkT <= 0 && reactT <= 0 && Math.random() < dt * 0.3){ say(f, line(f, 'fast') || 'Piano!', 3); reactT = 20; chatT = Math.max(chatT, 15); }
-    for (const n of f.near || []) if (!PASS.seen?.has(n.line) && Math.hypot(n.x - car.x, n.z - car.z) < (n.r || 40)){ (PASS.seen ||= new Set()).add(n.line); say(f, n.line, 5); chatT = Math.max(chatT, 18); }
-    if ((chatT -= dt) <= 0 && talkT <= 0){ chatT = 28 + Math.random() * 14; const l = line(f, 'ride'); if (l) say(f, l, 5); }
+    reactT -= dt; if (Math.abs(car.v) * 3.6 > 65 && talkT <= 0 && reactT <= 0 && Math.random() < dt * 0.3){ say(f, line(f, 'fast') || 'Piano!', 3); reactT = 20; chatT = Math.max(chatT, 10); }
+    for (const n of f.near || []) if (!PASS.seen?.has(n.line) && Math.hypot(n.x - car.x, n.z - car.z) < (n.r || 40)){ (PASS.seen ||= new Set()).add(n.line); say(f, n.line, 5); chatT = Math.max(chatT, 12); }
+    if ((chatT -= dt) <= 0 && talkT <= 0){ chatT = 18 + Math.random() * 8; const l = line(f, 'ride'); if (l) say(f, l, 5); }
     $('#pickBtn').style.display = 'none'; lastNear = null; return; }
   let near = null, nd = 1e9; for (const f of FRIENDS){ const d = Math.hypot(f.x - car.x, f.z - car.z); if (d < nd){ nd = d; near = f; } }
   if (near && nd < 30 && lastNear !== near && nd > 9 && !near.greeted){ near.greeted = true; say(near, near.quote || line(near, 'idle'), 4); }
