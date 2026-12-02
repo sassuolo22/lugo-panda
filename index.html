@@ -101,6 +101,9 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <label style="display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin:2px 0 12px;min-height:44px;cursor:pointer"><input id="free" type="checkbox" style="width:22px;height:22px;accent-color:#2f8f7a"> Giro libero: metano infinito, niente missioni</label>
   <label style="display:block;font-size:14px;font-weight:700;margin:0 0 10px">Pacchetto amici (.json, resta solo su questo dispositivo)
     <input id="pack" type="file" accept=".json,application/json" style="display:block;margin-top:6px;font:14px Rubik,sans-serif;min-height:44px"></label>
+  <details style="margin:-4px 0 10px;font-size:14px"><summary style="cursor:pointer;font-weight:700;min-height:32px">…oppure incolla il testo del pacchetto</summary>
+    <textarea id="packText" rows="4" placeholder='{"friends": [ … ]}' style="width:100%;font:13px ui-monospace,monospace;border-radius:10px;border:2px solid #d9c9ad;padding:8px;margin-top:6px"></textarea>
+    <button class="btn" id="packPaste" type="button" style="margin-top:6px">Usa il testo incollato</button></details>
   <p id="packInfo" style="margin:-4px 0 10px;font-size:13px;opacity:.8"></p>
   <button class="btn" id="go" disabled>Carico Lugo…</button>
   <p id="err"></p>
@@ -238,7 +241,7 @@ function buildWorld(){
   D.buildings.forEach((b, i) => {
     let p = b.p; if (area(p) < 0) p = p.slice().reverse();
     const ind = ['industrial', 'warehouse', 'service'].includes(b.k), small = ['garage', 'garages', 'shed', 'carport', 'roof', 'hut'].includes(b.k), church = b.k === 'church' || b.k === 'chapel';
-    let h = b.h || (small ? 3 : ind ? 7 + rnd(i) * 3 : 6.2 + Math.floor(rnd(i) * 3) * 3); if (!small && !ind && !church && !b.h) h = Math.round(h / FLOOR) * FLOOR;
+    let h = b.h || (small ? 3 : ind ? 7 + rnd(i) * 3 : 6.2 + Math.floor(rnd(i) * 3) * 3); if (!small && !ind && !church && !b.h) h = Math.round(h / FLOOR) * FLOOR; b._h = h;
     const wc = church ? col('#b9694a') : ind ? col('#c9c7bf') : WALL[Math.floor(rnd(i, 2) * WALL.length)];
     const rc = ind ? col('#8d9094') : ROOF[Math.floor(rnd(i, 3) * ROOF.length)];
     const windows = !small && !ind && !church;
@@ -317,7 +320,8 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
     if (L.pants?.long === false){ B(0.15 * k, 0.32 * k, 0.17 * k, pants, 0, -0.16 * k, 0, leg); B(0.11 * k, legLen - 0.38 * k, 0.12 * k, skin, 0, -0.32 * k - (legLen - 0.38 * k) / 2, 0, leg); }
     else B(0.15 * k * wide, legLen - 0.06 * k, 0.17 * k * wide, pants, 0, -(legLen - 0.06 * k) / 2, 0, leg);
     B(0.13 * k, 0.09 * k, 0.28 * k, shoe, 0, -legLen + 0.01, 0.05 * k, leg); legs.push(leg); }
-  B(0.42 * k * broad, torso, 0.24 * k, top, 0, hip + torso / 2, 0); // busto
+  const bust = B(0.42 * k * broad, torso, 0.24 * k, top, 0, hip + torso / 2, 0); // busto
+  if (L.hunch) bust.rotation.x = 0.16;
   B(0.30 * k, 0.12 * k, 0.22 * k, pants, 0, hip + 0.03 * k, 0); // cintura
   const arms = [];
   for (const sx of [-1, 1]){ const arm = new THREE.Group(); arm.position.set(sx * (0.25 * k * broad), hip + torso - 0.04 * k, 0); g.add(arm);
@@ -334,36 +338,67 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
     for (let i = 0; i < 26; i++){ const a = (i / 26) * Math.PI * 2 * 3.1, r = 0.06 + (i % 3) * 0.025, m = new THREE.Mesh(geo, hc);
       m.position.set(Math.cos(a) * r * k, 0.13 * k + (i % 4) * 0.012 * k, Math.sin(a) * r * k - 0.01 * k); head.add(m); }
     B(0.23 * k, 0.1 * k, 0.24 * k, hc, 0, 0.1 * k, -0.01 * k, head); B(0.23 * k, 0.14 * k, 0.05 * k, hc, 0, 0.02 * k, -0.11 * k, head); }
-  else if (hs !== 'bald'){ B(0.23 * k, hs === 'long' ? 0.12 * k : 0.08 * k, 0.24 * k, hc, 0, 0.12 * k, -0.01 * k, head); B(0.23 * k, hs === 'long' ? 0.32 * k : 0.14 * k, 0.05 * k, hc, 0, hs === 'long' ? -0.06 * k : 0.04 * k, -0.11 * k, head); }
+  else if (hs !== 'bald' && hs !== 'bob'){ B(0.23 * k, hs === 'long' ? 0.12 * k : 0.08 * k, 0.24 * k, hc, 0, 0.12 * k, -0.01 * k, head); B(0.23 * k, hs === 'long' ? 0.32 * k : 0.14 * k, 0.05 * k, hc, 0, hs === 'long' ? -0.06 * k : 0.04 * k, -0.11 * k, head); }
+  if (hs === 'bob'){ B(0.25 * k, 0.1 * k, 0.25 * k, hc, 0, 0.11 * k, -0.01 * k, head); B(0.25 * k, 0.3 * k, 0.07 * k, hc, 0, -0.03 * k, -0.11 * k, head);
+    for (const sx of [-1, 1]) B(0.04 * k, 0.3 * k, 0.2 * k, hc, sx * 0.125 * k, -0.03 * k, 0, head); if (L.hair?.bangs) B(0.21 * k, 0.06 * k, 0.03 * k, hc, 0, 0.1 * k, 0.11 * k, head); }
+  if (L.earrings) for (const sx of [-1, 1]) B(0.02 * k, 0.04 * k, 0.02 * k, M(L.earrings), sx * 0.115 * k, -0.03 * k, 0.01, head);
   if (L.beard) B(0.21 * k, 0.08 * k, 0.04 * k, hc, 0, -0.1 * k, 0.1 * k, head);
   if (L.glasses){ const gm = M('#111'); B(0.2 * k, 0.015 * k, 0.01, gm, 0, 0.05 * k, 0.12 * k, head); for (const sx of [-1, 1]) B(0.06 * k, 0.05 * k, 0.01, gm, sx * 0.05 * k, 0.03 * k, 0.121 * k, head); }
   if (L.cap){ const cm = M(L.cap); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * k, 0.125 * k, 0.09 * k, 10), cm); c.position.y = 0.15 * k; head.add(c); B(0.2 * k, 0.015 * k, 0.12 * k, cm, 0, 0.11 * k, 0.15 * k, head); }
   if (L.backpack){ const bm = M(L.backpack); B(0.34 * k, 0.48 * k, 0.2 * k, bm, 0, hip + torso * 0.55, -0.22 * k); B(0.3 * k, 0.14 * k, 0.12 * k, M('#5d6166'), 0, hip + torso * 0.25, -0.28 * k); }
+  if (L.scarf){ const sm = M(L.scarf); B(0.2 * k, 0.07 * k, 0.2 * k, sm, 0, hip + torso + 0.02 * k, 0.02 * k); B(0.07 * k, 0.4 * k, 0.03 * k, sm, 0.07 * k, hip + torso - 0.2 * k, 0.13 * k); }
+  if (L.hunch){ head.position.z += 0.08 * k; head.position.y -= 0.04 * k; head.rotation.x = 0.3; for (const a of arms) a.position.z += 0.05 * k; }
   return { g, legs, arms, head };
 }
-function makeDog(c){ const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: c || '#8b5a2b' }), d = new THREE.MeshLambertMaterial({ color: '#222' });
+function makeDog(o = {}){ const c = o.color, g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: c || '#8b5a2b' }), d = new THREE.MeshLambertMaterial({ color: '#222' });
   const B = (w, h, l, x, y, z, mm = m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mm); b.position.set(x, y, z); g.add(b); return b; };
   B(0.22, 0.2, 0.5, 0, 0.32, 0); const hd = B(0.18, 0.18, 0.2, 0, 0.45, 0.3); B(0.1, 0.08, 0.1, 0, 0.42, 0.42); B(0.04, 0.04, 0.02, 0, 0.44, 0.475, d);
   for (const sx of [-1, 1]) B(0.04, 0.09, 0.04, sx * 0.07, 0.57, 0.26, d);
   const legs = []; for (const [x, z] of [[0.07, 0.17], [-0.07, 0.17], [0.07, -0.17], [-0.07, -0.17]]) legs.push(B(0.06, 0.24, 0.06, x, 0.12, z));
-  const tail = B(0.04, 0.04, 0.2, 0, 0.42, -0.32); tail.rotation.x = -0.6; return { g, legs, tail, hd }; }
+  const tail = B(0.04, 0.04, 0.2, 0, 0.42, -0.32); tail.rotation.x = -0.6;
+  if (o.fluffy){ const fg = new THREE.IcosahedronGeometry(0.07, 0); for (let i = 0; i < 18; i++){ const f = new THREE.Mesh(fg, m); f.position.set((Math.random() - 0.5) * 0.24, 0.3 + Math.random() * 0.16, (Math.random() - 0.5) * 0.5); g.add(f); }
+    for (const sx of [-1, 1]){ const ear = B(0.06, 0.14, 0.06, sx * 0.1, 0.42, 0.28); } }
+  g.scale.setScalar(o.size || 1); return { g, legs, tail, hd }; }
 
 let FRIENDS = [], PASS = null, talkT = 0, chatT = 8, lastNear = null;
 function say(f, text, s = 4.5){ const e = $('#talk'); e.innerHTML = ''; const b = document.createElement('b'); b.textContent = (f.nick || f.name) + ': '; e.append(b, document.createTextNode(text)); e.classList.add('show'); talkT = s; }
 const pickOne = a => a && a.length ? a[Math.floor(Math.random() * a.length)] : null;
 function friendReact(kind){ if (!PASS) return; const l = pickOne(PASS.f.lines?.[kind]); if (l) say(PASS.f, l, 3.5); }
 function groundAt(x, z){ if (G.on && G.ready){ const h = gH(x, z, car.y + 20, 40); if (h !== null) return h; } return groundH(x, z); }
+function addFacade(f){ // foto della facciata sulla parete del palazzo OSM piu vicina al punto in cui aspetta l'amico
+  const H = f.house, hx = H.x ?? f.home.x, hz = H.z ?? f.home.z; let best = null, bd = 1e9;
+  for (const b of D.buildings){ const p = b.p; let cx = 0, cz = 0; for (const q of p){ cx += q[0]; cz += q[1]; } cx /= p.length; cz /= p.length; const d = Math.hypot(cx - hx, cz - hz); if (d < bd){ bd = d; best = b; } }
+  if (!best || bd > 60) return null; const p = best.p; let e = null, ed = 1e9;
+  const inside = (x, z) => { let k = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++){ const A = p[i], C = p[j]; if ((A[1] > z) !== (C[1] > z) && x < (C[0] - A[0]) * (z - A[1]) / (C[1] - A[1]) + A[0]) k = !k; } return k; };
+  for (let i = 0; i < p.length; i++){ const a = p[i], c = p[(i + 1) % p.length], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (L < 3) continue;
+    const mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2, ang = Math.atan2(c[1] - a[1], c[0] - a[0]); let nx = Math.sin(ang), nz = -Math.cos(ang);
+    if (inside(mx + nx * 0.5, mz + nz * 0.5)){ nx = -nx; nz = -nz; } // normale verso l'esterno
+    if (nx * (f.home.x - mx) + nz * (f.home.z - mz) <= 0) continue; // la parete deve guardare verso l'amico
+    let [d] = segDist(f.home.x, f.home.z, a[0], a[1], c[0], c[1]);
+    // scarta pareti nascoste da altre parti dello stesso palazzo (cortili interni)
+    for (let j = 0; j < p.length; j++){ if (j === i) continue; const P = p[j], Q = p[(j + 1) % p.length], rx = mx - f.home.x, rz = mz - f.home.z, sx = Q[0] - P[0], sz = Q[1] - P[1], den = rx * sz - rz * sx;
+      if (Math.abs(den) < 1e-9) continue; const t = ((P[0] - f.home.x) * sz - (P[1] - f.home.z) * sx) / den, w = ((P[0] - f.home.x) * rz - (P[1] - f.home.z) * rx) / den; if (t > 0.02 && t < 0.98 && w >= 0 && w <= 1){ d += 1e4; break; } }
+    if (d < ed){ ed = d; e = [a, c, L]; } }
+  if (!e) return null; const [a, c, L] = e, h = H.height || Math.min(best._h || 7, 7.5), tex = new THREE.TextureLoader().load(H.img); tex.colorSpace = THREE.SRGBColorSpace;
+  const rep = Math.max(1, Math.round(L / (H.width || 8))); tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(rep, 1);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(L, h), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  const mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2, ang = Math.atan2(c[1] - a[1], c[0] - a[0]); let nx = Math.sin(ang), nz = -Math.cos(ang);
+  if (nx * (f.home.x - mx) + nz * (f.home.z - mz) < 0){ nx = -nx; nz = -nz; }
+  m.position.set(mx + nx * 0.12, groundH(mx, mz) + h / 2, mz + nz * 0.12); m.rotation.y = Math.atan2(nx, nz); scene.add(m); return m; }
 function spawnFriends(pack){
-  for (const f of FRIENDS){ scene.remove(f.obj.g); if (f.dog) scene.remove(f.dog.g); if (f.lab) scene.remove(f.lab); }
+  for (const f of FRIENDS){ scene.remove(f.obj.g); if (f.dog) scene.remove(f.dog.g); if (f.lab) scene.remove(f.lab); if (f.fac) scene.remove(f.fac); }
   FRIENDS = []; PASS = null;
   for (const f of pack.friends || []){ const p = makePerson(f.look || {}); scene.add(p.g);
     const F = { ...f, obj: p, x: f.home.x, z: f.home.z, yT: 0, lab: label(f.nick || f.name, f.home.x, f.home.z, 3, 'rgba(196,80,47,.92)', '#fff'), seen: new Set() }; F.lab.scale.multiplyScalar(0.28);
-    if (f.dog){ F.dog = makeDog(f.dog.color); scene.add(F.dog.g); }
+    if (f.dog){ F.dog = makeDog(f.dog); scene.add(F.dog.g); }
+    if (f.house?.img) F.fac = addFacade(F);
     FRIENDS.push(F); }
-  $('#packInfo').textContent = FRIENDS.length ? 'Amici caricati: ' + FRIENDS.map(f => f.nick || f.name).join(', ') : '';
+  if (FRIENDS.some(f => f.house?.img) && !document.getElementById('credit2')){ const c = document.createElement('div'); c.id = 'credit2'; c.textContent = pack.credit || 'Facciate: immagini © Google'; c.style.cssText = 'position:fixed;right:8px;bottom:14px;font-size:10px;color:rgba(35,26,20,.7);pointer-events:none'; document.body.append(c); }
+  window.__FR = FRIENDS; $('#packInfo').textContent = FRIENDS.length ? 'Amici caricati: ' + FRIENDS.map(f => f.nick || f.name).join(', ') : '';
 }
-function loadPack(text){ try { const p = JSON.parse(text); spawnFriends(p); try { localStorage.setItem('friendsPack', text); } catch(_){} return true; } catch(e){ $('#packInfo').textContent = 'File non valido: ' + e.message; return false; } }
+function loadPack(text){ try { const p = JSON.parse(text); spawnFriends(p); try { localStorage.setItem('friendsPack', text); } catch(_){ $('#packInfo').textContent += ' (troppo grande per essere ricordato: ricaricalo a ogni avvio)'; } return true; } catch(e){ $('#packInfo').textContent = 'File non valido: ' + e.message; return false; } }
 $('#pack').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(loadPack); };
+$('#packPaste').onclick = () => { const t = $('#packText').value.trim(); if (t && loadPack(t)) $('#packText').value = ''; };
 function pickUp(f){ PASS = { f, t0: performance.now() }; f.obj.g.visible = false; f.lab.visible = false; if (f.dog) f.dog.g.visible = false;
   $('#mission').style.display = ''; $('#mTitle').textContent = 'Passeggero: ' + (f.nick || f.name); $('#mText').textContent = 'Portalo a ' + f.dest.name + '.';
   ring.visible = arrow.visible = true; ring.position.set(f.dest.x, ring.position.y, f.dest.z); ringT = 0; $('#dropBtn').style.display = '';
