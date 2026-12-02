@@ -52,7 +52,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 @keyframes encIn{0%{filter:brightness(4)}30%{filter:brightness(.2)}60%{filter:brightness(3)}100%{filter:none}}
 #encCv{position:absolute;left:0;top:0;width:100%;height:100%}
 #encTag{position:absolute;left:4vw;top:6vh;background:#f8f4ea;border:4px solid #2b2420;border-radius:14px 4px 14px 4px;padding:8px 14px;min-width:min(300px,60vw);box-shadow:5px 5px 0 rgba(0,0,0,.25)}
-#encTag b{font-size:22px;letter-spacing:.04em}#encTag span{float:right;font-weight:800}
+#encTag b{font-size:22px;letter-spacing:.04em;word-break:break-all}#encTag span{float:right;font-weight:800;margin-left:14px}
 #encTag .hp{margin-top:6px;height:10px;border-radius:5px;background:#d8d1c2;overflow:hidden}#encTag .hp i{display:block;height:100%;width:100%;background:#3fae5b}
 #encBox{position:absolute;left:3vw;right:3vw;bottom:3vh;background:#f8f4ea;border:5px solid #2b2420;border-radius:12px;padding:14px 18px;display:flex;gap:16px;align-items:stretch;box-shadow:0 6px 0 rgba(0,0,0,.25)}
 #encText{flex:1;margin:0;font-size:clamp(16px,2.4vw,22px);font-weight:700;line-height:1.35;min-height:3.2em;color:#2b2420}
@@ -360,6 +360,8 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
   else if (hs !== 'bald' && hs !== 'bob'){ B(0.23 * k, hs === 'long' ? 0.12 * k : 0.08 * k, 0.24 * k, hc, 0, 0.12 * k, -0.01 * k, head); B(0.23 * k, hs === 'long' ? 0.32 * k : 0.14 * k, 0.05 * k, hc, 0, hs === 'long' ? -0.06 * k : 0.04 * k, -0.11 * k, head); }
   if (hs === 'bob'){ B(0.25 * k, 0.1 * k, 0.25 * k, hc, 0, 0.11 * k, -0.01 * k, head); B(0.25 * k, 0.3 * k, 0.07 * k, hc, 0, -0.03 * k, -0.11 * k, head);
     for (const sx of [-1, 1]) B(0.04 * k, 0.3 * k, 0.2 * k, hc, sx * 0.125 * k, -0.03 * k, 0, head); if (L.hair?.bangs) B(0.21 * k, 0.06 * k, 0.03 * k, hc, 0, 0.1 * k, 0.11 * k, head); }
+  if (L.sunglasses){ const sg = M('#141414'); B(0.22 * k, 0.04 * k, 0.05 * k, sg, 0, 0.17 * k, 0.06 * k, head); }
+  if (hs === 'long') for (const sx of [-1, 1]) B(0.04 * k, 0.42 * k, 0.12 * k, hc, sx * 0.12 * k, -0.08 * k, -0.04 * k, head);
   if (L.earrings) for (const sx of [-1, 1]) B(0.02 * k, 0.04 * k, 0.02 * k, M(L.earrings), sx * 0.115 * k, -0.03 * k, 0.01, head);
   if (L.beard) B(0.21 * k, 0.08 * k, 0.04 * k, hc, 0, -0.1 * k, 0.1 * k, head);
   if (L.glasses){ const gm = M('#111'); B(0.2 * k, 0.015 * k, 0.01, gm, 0, 0.05 * k, 0.12 * k, head); for (const sx of [-1, 1]) B(0.06 * k, 0.05 * k, 0.01, gm, sx * 0.05 * k, 0.03 * k, 0.121 * k, head); }
@@ -373,10 +375,10 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
 }
 function makeDog(o = {}){ const c = o.color, g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: c || '#8b5a2b' }), d = new THREE.MeshLambertMaterial({ color: '#222' });
   const B = (w, h, l, x, y, z, mm = m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mm); b.position.set(x, y, z); g.add(b); return b; };
-  B(0.22, 0.2, 0.5, 0, 0.32, 0); const hd = B(0.18, 0.18, 0.2, 0, 0.45, 0.3); B(0.1, 0.08, 0.1, 0, 0.42, 0.42, o.muzzle ? new THREE.MeshLambertMaterial({ color: o.muzzle }) : m); B(0.04, 0.04, 0.02, 0, 0.44, 0.475, d);
+  B(0.22, 0.2, 0.5, 0, 0.32, 0); if (o.belly) B(0.225, 0.08, 0.46, 0, 0.25, 0, new THREE.MeshLambertMaterial({ color: o.belly })); const hd = B(0.18, 0.18, 0.2, 0, 0.45, 0.3); B(0.1, 0.08, 0.1, 0, 0.42, 0.42, o.muzzle ? new THREE.MeshLambertMaterial({ color: o.muzzle }) : m); B(0.04, 0.04, 0.02, 0, 0.44, 0.475, d);
   for (const sx of [-1, 1]) B(0.04, 0.09, 0.04, sx * 0.07, 0.57, 0.26, d);
-  const legs = []; for (const [x, z] of [[0.07, 0.17], [-0.07, 0.17], [0.07, -0.17], [-0.07, -0.17]]) legs.push(B(0.06, 0.24, 0.06, x, 0.12, z));
-  const tail = B(0.04, 0.04, 0.2, 0, 0.42, -0.32); tail.rotation.x = -0.6;
+  const legs = []; for (const [x, z] of [[0.07, 0.17], [-0.07, 0.17], [0.07, -0.17], [-0.07, -0.17]]) legs.push(B(0.06, 0.24, 0.06, x, 0.12, z, o.belly ? new THREE.MeshLambertMaterial({ color: o.belly }) : m));
+  const tail = B(0.04, 0.04, 0.2, 0, 0.42, -0.32); tail.rotation.x = o.cat ? -1.3 : -0.6; if (o.cat) tail.position.set(0, 0.52, -0.3);
   if (o.fluffy){ const fg = new THREE.IcosahedronGeometry(0.07, 0); for (let i = 0; i < 18; i++){ const f = new THREE.Mesh(fg, m); f.position.set((Math.random() - 0.5) * 0.24, 0.3 + Math.random() * 0.16, (Math.random() - 0.5) * 0.5); g.add(f); }
     for (const sx of [-1, 1]){ const ear = B(0.06, 0.14, 0.06, sx * 0.1, 0.42, 0.28); } }
   g.scale.setScalar(o.size || 1); return { g, legs, tail, hd }; }
@@ -395,6 +397,7 @@ function encSay(t){ ENC.txt = t; ENC.shown = 0; }
 function openEncounter(f){ if (!ENC.r) encInit(); ENC.on = true; ENC.f = f; keys.gas = keys.brake = keys.left = keys.right = 0; car.v = 0;
   if (ENC.obj) ENC.sc.remove(ENC.obj.g); if (ENC.dog){ ENC.sc.remove(ENC.dog.g); ENC.dog = null; }
   ENC.obj = makePerson(f.look || {}); ENC.sc.add(ENC.obj.g); ENC.obj.g.position.x = 4; ENC.t = 0;
+  if (ENC.cat){ ENC.sc.remove(ENC.cat.g); ENC.cat = null; } if (f.cat){ ENC.cat = makeDog({ ...f.cat, cat: true }); ENC.cat.g.position.set(-0.7, 0, 0.4); ENC.cat.g.rotation.y = 0.6; ENC.sc.add(ENC.cat.g); }
   if (f.dogCfg){ ENC.dog = makeDog(f.dogCfg); ENC.dog.g.position.set(0.6, 0, 0.45); ENC.dog.g.rotation.y = -0.5; ENC.sc.add(ENC.dog.g); }
   const nm = (f.nick || f.name).toUpperCase(); $('#encName').textContent = nm; $('#encLv').textContent = 'Lv. ' + (f.lv || 22);
   encSize(); $('#enc').classList.add('show'); encSay(`${f.gender === 'f' ? 'Una' : 'Un'} ${nm} ${f.gender === 'f' ? 'selvatica' : 'selvatico'} appare!`);
@@ -410,14 +413,18 @@ function encRender(dt){ ENC.t += dt; const o = ENC.obj; if (!o) return;
   ENC.r.render(ENC.sc, ENC.cam); }
 $('#encMenu').onclick = e => { const a = e.target.closest('button')?.dataset.a; if (!a || !ENC.f) return; const f = ENC.f;
   if (a === 'ride'){ closeEncounter(); pickUp(f); }
-  else if (a === 'talk') encSay('«' + (pickOne([...(f.lines?.idle || []), ...(f.lines?.ride || [])]) || '…') + '»');
-  else { closeEncounter(); toast('Sei scappato da ' + (f.nick || f.name) + '!', 1.6); } };
+  else if (a === 'talk') encSay('«' + ((Math.random() < 0.5 ? line(f, 'idle') : line(f, 'ride')) || line(f, 'idle') || '…') + '»');
+  else { closeEncounter(); toast('Sei scappato da ' + (f.tag || f.nick || f.name) + '!', 1.6); } };
 addEventListener('keydown', e => { if (!ENC.on) return; if (e.code === 'Escape'){ e.preventDefault(); closeEncounter(); } if (e.code === 'KeyE'){ e.preventDefault(); e.stopImmediatePropagation(); closeEncounter(); pickUp(ENC.f); } }, true);
 addEventListener('resize', () => { if (ENC.on) encSize(); });
 let FRIENDS = [], PASS = null, talkT = 0, chatT = 8, lastNear = null;
-function say(f, text, s = 4.5){ const e = $('#talk'); e.innerHTML = ''; const b = document.createElement('b'); b.textContent = (f.nick || f.name) + ': '; e.append(b, document.createTextNode(text)); e.classList.add('show'); talkT = s; }
+function say(f, text, s = 4.5){ const e = $('#talk'); e.innerHTML = ''; const b = document.createElement('b'); b.textContent = (f.tag || f.nick || f.name) + ': '; e.append(b, document.createTextNode(text)); e.classList.add('show'); talkT = s; }
 const pickOne = a => a && a.length ? a[Math.floor(Math.random() * a.length)] : null;
-function friendReact(kind){ if (!PASS) return; const l = pickOne(PASS.f.lines?.[kind]); if (l) say(PASS.f, l, 3.5); }
+function line(f, kind){ const src = f.lines?.[kind]; if (!src || !src.length) return null; f._bag ||= {}; let b = f._bag[kind];
+  if (!b || !b.length){ b = f._bag[kind] = src.slice().sort(() => Math.random() - 0.5); if (b.length > 1 && b[b.length - 1] === f._last) b.unshift(b.pop()); }
+  const l = b.pop(); f._last = l; return l; }
+let reactT = 0;
+function friendReact(kind){ if (!PASS || reactT > 0) return; const l = line(PASS.f, kind); if (l){ say(PASS.f, l, 3.5); reactT = 12; chatT = Math.max(chatT, 15); } }
 function groundAt(x, z){ if (G.on && G.ready){ const h = gH(x, z, car.y + 20, 40); if (h !== null) return h; } return groundH(x, z); }
 function addFacade(f){ // foto della facciata sulla parete del palazzo OSM piu vicina al punto in cui aspetta l'amico
   const H = f.house, hx = H.x ?? f.home.x, hz = H.z ?? f.home.z; let best = null, bd = 1e9;
@@ -441,10 +448,11 @@ function addFacade(f){ // foto della facciata sulla parete del palazzo OSM piu v
   if (nx * (f.home.x - mx) + nz * (f.home.z - mz) < 0){ nx = -nx; nz = -nz; }
   m.position.set(mx + nx * 0.12, groundH(mx, mz) + h / 2, mz + nz * 0.12); m.rotation.y = Math.atan2(nx, nz); scene.add(m); return m; }
 function spawnFriends(pack){
-  for (const f of FRIENDS){ scene.remove(f.obj.g); if (f.dog) scene.remove(f.dog.g); if (f.lab) scene.remove(f.lab); if (f.fac) scene.remove(f.fac); }
+  for (const f of FRIENDS){ scene.remove(f.obj.g); if (f.dog) scene.remove(f.dog.g); if (f.catObj) scene.remove(f.catObj.g); if (f.lab) scene.remove(f.lab); if (f.fac) scene.remove(f.fac); }
   FRIENDS = []; PASS = null;
-  for (const f of pack.friends || []){ const p = makePerson(f.look || {}); p.g.scale.setScalar(BIG); scene.add(p.g);
-    const F = { ...f, obj: p, x: f.home.x, z: f.home.z, yT: 0, lab: label(f.nick || f.name, f.home.x, f.home.z, 3, 'rgba(196,80,47,.92)', '#fff'), seen: new Set() }; F.lab.scale.multiplyScalar(0.28);
+  const ids = new Set(); for (const f of pack.friends || []){ const key = f.id || f.nick || f.name; if (ids.has(key)) continue; ids.add(key); const p = makePerson(f.look || {}); p.g.scale.setScalar(BIG); scene.add(p.g);
+    const F = { ...f, obj: p, x: f.home.x, z: f.home.z, yT: 0, lab: label(f.tag || f.nick || f.name, f.home.x, f.home.z, 3, 'rgba(196,80,47,.92)', '#fff'), seen: new Set() }; F.lab.scale.multiplyScalar(0.28);
+    if (f.cat){ F.catObj = makeDog({ ...f.cat, cat: true }); F.catObj.g.scale.multiplyScalar(BIG); scene.add(F.catObj.g); }
     if (f.dog){ F.dogCfg = f.dog; F.dog = makeDog(f.dog); F.dog.g.scale.multiplyScalar(BIG); scene.add(F.dog.g); }
     if (f.house?.img) F.fac = addFacade(F);
     FRIENDS.push(F); }
@@ -454,13 +462,13 @@ function spawnFriends(pack){
 function loadPack(text){ try { const p = JSON.parse(text); spawnFriends(p); try { localStorage.setItem('friendsPack', text); } catch(_){ $('#packInfo').textContent += ' (troppo grande per essere ricordato: ricaricalo a ogni avvio)'; } return true; } catch(e){ $('#packInfo').textContent = 'File non valido: ' + e.message; return false; } }
 $('#pack').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(loadPack); };
 $('#packPaste').onclick = () => { const t = $('#packText').value.trim(); if (t && loadPack(t)) $('#packText').value = ''; };
-function pickUp(f){ PASS = { f, t0: performance.now() }; f.obj.g.visible = false; f.lab.visible = false; if (f.dog) f.dog.g.visible = false;
-  $('#mission').style.display = ''; $('#mTitle').textContent = 'Passeggero: ' + (f.nick || f.name); $('#mText').textContent = 'Portalo a ' + f.dest.name + '.';
+function pickUp(f){ PASS = { f, t0: performance.now() }; f.obj.g.visible = false; f.lab.visible = false; if (f.dog) f.dog.g.visible = false; if (f.catObj) f.catObj.g.visible = false;
+  $('#mission').style.display = ''; $('#mTitle').textContent = 'Passeggero: ' + (f.tag || f.nick || f.name); $('#mText').textContent = 'Porta' + (f.gender === 'f' ? 'la ' : 'lo ') + f.dest.name + '.';
   ring.visible = arrow.visible = true; ring.position.set(f.dest.x, ring.position.y, f.dest.z); ringT = 0; $('#dropBtn').style.display = '';
-  say(f, pickOne(f.lines?.board) || 'Andiamo!'); chatT = 9; }
+  say(f, line(f, 'board') || 'Andiamo!'); chatT = 20; reactT = 6; }
 function dropOff(arrived){ const f = PASS.f; PASS = null; $('#dropBtn').style.display = 'none';
-  f.x = car.x + Math.cos(car.h) * 2.2; f.z = car.z - Math.sin(car.h) * 2.2; f.obj.g.visible = true; f.lab.visible = true; if (f.dog) f.dog.g.visible = true;
-  say(f, arrived ? (pickOne(f.lines?.arrive) || 'Grazie del passaggio!') : (pickOne(f.lines?.dropEarly) || 'Mi lasci qui? Va be’.'));
+  f.x = car.x + Math.cos(car.h) * 2.2; f.z = car.z - Math.sin(car.h) * 2.2; f.obj.g.visible = true; f.lab.visible = true; if (f.dog) f.dog.g.visible = true; if (f.catObj) f.catObj.g.visible = true;
+  say(f, arrived ? (line(f, 'arrive') || 'Grazie del passaggio!') : (line(f, 'dropEarly') || 'Mi lasci qui? Va be’.'));
   if (arrived) toast('Consegna riuscita!', 2);
   if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; } else setMission(missionIdx); }
 $('#pickBtn').onclick = () => { if (lastNear) pickUp(lastNear); $('#pickBtn').style.display = 'none'; };
@@ -471,16 +479,16 @@ function friendsStep(dt){
   if (PASS){ const f = PASS.f, d = Math.hypot(f.dest.x - car.x, f.dest.z - car.z);
     $('#mDist').textContent = d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m';
     if (d < 14 && Math.abs(car.v) < 1.2){ dropOff(true); return; }
-    if (Math.abs(car.v) * 3.6 > 65 && talkT <= 0 && Math.random() < dt * 0.5) say(f, pickOne(f.lines?.fast) || 'Piano!', 3);
-    for (const n of f.near || []) if (!PASS.seen?.has(n.line) && Math.hypot(n.x - car.x, n.z - car.z) < (n.r || 40)){ (PASS.seen ||= new Set()).add(n.line); say(f, n.line, 5); chatT = 10; }
-    if ((chatT -= dt) <= 0 && talkT <= 0){ chatT = 10 + Math.random() * 8; const l = pickOne(f.lines?.ride); if (l) say(f, l, 5); }
+    reactT -= dt; if (Math.abs(car.v) * 3.6 > 65 && talkT <= 0 && reactT <= 0 && Math.random() < dt * 0.3){ say(f, line(f, 'fast') || 'Piano!', 3); reactT = 20; chatT = Math.max(chatT, 15); }
+    for (const n of f.near || []) if (!PASS.seen?.has(n.line) && Math.hypot(n.x - car.x, n.z - car.z) < (n.r || 40)){ (PASS.seen ||= new Set()).add(n.line); say(f, n.line, 5); chatT = Math.max(chatT, 18); }
+    if ((chatT -= dt) <= 0 && talkT <= 0){ chatT = 28 + Math.random() * 14; const l = line(f, 'ride'); if (l) say(f, l, 5); }
     $('#pickBtn').style.display = 'none'; lastNear = null; return; }
   let near = null, nd = 1e9; for (const f of FRIENDS){ const d = Math.hypot(f.x - car.x, f.z - car.z); if (d < nd){ nd = d; near = f; } }
-  if (near && nd < 30 && lastNear !== near && nd > 9 && !near.greeted){ near.greeted = true; say(near, near.quote || pickOne(near.lines?.idle), 4); }
+  if (near && nd < 30 && lastNear !== near && nd > 9 && !near.greeted){ near.greeted = true; say(near, near.quote || line(near, 'idle'), 4); }
   if (near && nd > 60) near.greeted = false;
   if (near && nd < 13 && Math.abs(car.v) < 1.2 && !near.encDone && !ENC.on){ openEncounter(near); return; }
   if (near && nd > 40) near.encDone = false;
-  if (near && nd < 13 && Math.abs(car.v) < 1.5){ if (lastNear !== near){ lastNear = near; $('#pickBtn').textContent = 'Fai salire ' + (near.nick || near.name) + ' (E)'; $('#pickBtn').style.display = 'block'; if (talkT <= 0) say(near, pickOne(near.lines?.idle) || near.quote, 4); } }
+  if (near && nd < 13 && Math.abs(car.v) < 1.5){ if (lastNear !== near){ lastNear = near; $('#pickBtn').textContent = 'Fai salire ' + (near.tag || near.nick || near.name) + ' (E)'; $('#pickBtn').style.display = 'block'; if (talkT <= 0) say(near, line(near, 'idle') || near.quote, 4); } }
   else { lastNear = null; $('#pickBtn').style.display = 'none'; }
 }
 function friendsRender(dt, time){
@@ -492,8 +500,9 @@ function friendsRender(dt, time){
     if (d < 25 && Math.abs(car.v) < 2) f.obj.arms[1].rotation.z = 2.6 + Math.sin(time * 9) * 0.35; else f.obj.arms[1].rotation.z *= 0.9; // saluta
     f.lab.position.set(f.x, (f.y ?? 0) + (f.look?.height || 1.78) * BIG + 0.6, f.z);
     if (f.dog){ const a = time * 0.6 + f.x, dg = f.dog.g; dg.position.set(f.x + Math.cos(a) * 2.4, f.y ?? 0, f.z + Math.sin(a) * 2.4); dg.rotation.y = -a; f.dog.tail.rotation.y = Math.sin(time * 14) * 0.6;
-      f.dog.legs.forEach((l, i) => l.rotation.x = Math.sin(time * 10 + i * Math.PI) * 0.5); } }
-  for (const f of FRIENDS) if (!PASS || PASS.f !== f){ const d = Math.hypot(f.x - car.x, f.z - car.z); f.obj.g.visible = d < 400; f.lab.visible = d < 400; if (f.dog) f.dog.g.visible = d < 400; }
+      f.dog.legs.forEach((l, i) => l.rotation.x = Math.sin(time * 10 + i * Math.PI) * 0.5); }
+    if (f.catObj){ const c = f.catObj.g; c.position.set(f.x - 1.3, f.y ?? 0, f.z + 0.8); c.rotation.y = 0.8; f.catObj.tail.rotation.z = Math.sin(time * 2) * 0.3; } }
+  for (const f of FRIENDS) if (!PASS || PASS.f !== f){ const d = Math.hypot(f.x - car.x, f.z - car.z); f.obj.g.visible = d < 400; f.lab.visible = d < 400; if (f.dog) f.dog.g.visible = d < 400; if (f.catObj) f.catObj.g.visible = d < 400; }
 }
 try { const s0 = localStorage.getItem('friendsPack'); if (s0) loadPack(s0); } catch(_){}
 
