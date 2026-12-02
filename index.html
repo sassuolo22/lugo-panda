@@ -47,6 +47,9 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #gasBtn{background:rgba(47,143,122,.88);color:#fff}
 #toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);padding:10px 16px;font-weight:800;font-size:18px;text-align:center;max-width:80vw;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.show{opacity:1}
+#talk{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);max-width:min(560px,86vw);background:var(--paper);color:var(--ink);border-radius:16px;padding:10px 16px;font-size:16px;line-height:1.35;box-shadow:0 4px 0 var(--shade);opacity:0;transition:opacity .25s;pointer-events:none;z-index:5}
+#talk.show{opacity:1}#talk b{color:#c4502f}
+#pickBtn{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);display:none;background:#2f8f7a;color:#fff;z-index:6}
 #start{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:linear-gradient(#a9cfe6cc,#e9c99acc);z-index:5;overflow:auto}
 #start .card{max-width:520px;padding:clamp(18px,4vw,30px)}
 #start h1{margin:0 0 6px;font-weight:800;font-size:clamp(32px,7vw,48px);line-height:1.05;text-wrap:balance}
@@ -64,8 +67,9 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 <body>
 <canvas id="gl"></canvas>
 
+<div id="talk" aria-live="polite"></div><button class="btn" id="pickBtn"></button>
 <div id="hudL"><div id="mission" class="card" aria-live="polite"><b id="mTitle">Missione</b><p id="mText">…</p><p class="dist" id="mDist"></p></div>
-<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button></div></div>
+<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button></div></div>
 <div id="mapWrap" class="card" title="Tocca per ingrandire"><canvas id="mini" width="340" height="340"></canvas></div>
 
 <div id="dash" class="card">
@@ -95,6 +99,9 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <label for="tok" style="display:block;font-size:14px;font-weight:700;margin:4px 0">Città Google 3D (facoltativo)</label>
   <input id="tok" type="password" autocomplete="off" placeholder="Token Cesium ion" style="width:100%;min-height:44px;font:16px Rubik,sans-serif;border-radius:10px;border:2px solid #d9c9ad;padding:0 10px;margin-bottom:10px;background:#fffaf0;color:#231a14">
   <label style="display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin:2px 0 12px;min-height:44px;cursor:pointer"><input id="free" type="checkbox" style="width:22px;height:22px;accent-color:#2f8f7a"> Giro libero: metano infinito, niente missioni</label>
+  <label style="display:block;font-size:14px;font-weight:700;margin:0 0 10px">Pacchetto amici (.json, resta solo su questo dispositivo)
+    <input id="pack" type="file" accept=".json,application/json" style="display:block;margin-top:6px;font:14px Rubik,sans-serif;min-height:44px"></label>
+  <p id="packInfo" style="margin:-4px 0 10px;font-size:13px;opacity:.8"></p>
   <button class="btn" id="go" disabled>Carico Lugo…</button>
   <p id="err"></p>
 </div></div>
@@ -299,6 +306,105 @@ function makeMeridiana(x, z){
   walls.add(x - 2.1, z, x + 2.1, z, [x - 2.1, z - 0.4, x + 2.1, z - 0.4]); walls.add(x - 2.1, z, x + 2.1, z, [x - 2.1, z + 0.4, x + 2.1, z + 0.4]);
   return g;
 }
+/* ================= PERSONAGGI ================= */
+function makePerson(L){ // L: aspetto dal pacchetto amici
+  const g = new THREE.Group(), H = L.height || 1.78, k = H / 1.78, M = c => new THREE.MeshLambertMaterial({ color: c });
+  const skin = M(L.skin || '#e2b18e'), top = M(L.top?.color || '#ffffff'), pants = M(L.pants?.color || '#3b4a63'), shoe = M(L.shoes || '#f0f0ec');
+  const B = (w, h, d, m, x, y, z, par = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); par.add(b); return b; };
+  const legLen = 0.84 * k, hip = legLen + 0.06 * k, torso = 0.58 * k, wide = L.pants?.wide ? 1.25 : 1, broad = L.build === 'athletic' ? 1.12 : 1;
+  const legs = [];
+  for (const sx of [-1, 1]){ const leg = new THREE.Group(); leg.position.set(sx * 0.1 * k, hip, 0); g.add(leg);
+    if (L.pants?.long === false){ B(0.15 * k, 0.32 * k, 0.17 * k, pants, 0, -0.16 * k, 0, leg); B(0.11 * k, legLen - 0.38 * k, 0.12 * k, skin, 0, -0.32 * k - (legLen - 0.38 * k) / 2, 0, leg); }
+    else B(0.15 * k * wide, legLen - 0.06 * k, 0.17 * k * wide, pants, 0, -(legLen - 0.06 * k) / 2, 0, leg);
+    B(0.13 * k, 0.09 * k, 0.28 * k, shoe, 0, -legLen + 0.01, 0.05 * k, leg); legs.push(leg); }
+  B(0.42 * k * broad, torso, 0.24 * k, top, 0, hip + torso / 2, 0); // busto
+  B(0.30 * k, 0.12 * k, 0.22 * k, pants, 0, hip + 0.03 * k, 0); // cintura
+  const arms = [];
+  for (const sx of [-1, 1]){ const arm = new THREE.Group(); arm.position.set(sx * (0.25 * k * broad), hip + torso - 0.04 * k, 0); g.add(arm);
+    const sl = L.top?.sleeves === 'long' ? 0.56 : 0.2; B(0.11 * k * broad, sl * k, 0.12 * k, top, 0, -sl * k / 2, 0, arm);
+    if (sl < 0.5) B(0.09 * k * broad, (0.56 - sl) * k, 0.1 * k, skin, 0, -sl * k - (0.56 - sl) * k / 2, 0, arm);
+    B(0.09 * k, 0.1 * k, 0.1 * k, skin, 0, -0.61 * k, 0, arm); arms.push(arm); }
+  B(0.11 * k, 0.08 * k, 0.11 * k, skin, 0, hip + torso + 0.03 * k, 0); // collo
+  const head = new THREE.Group(); head.position.set(0, hip + torso + 0.17 * k, 0); g.add(head);
+  B(0.21 * k, 0.25 * k, 0.22 * k, skin, 0, 0, 0, head);
+  const eye = M('#1c1c1c'); for (const sx of [-1, 1]) B(0.03 * k, 0.03 * k, 0.01, eye, sx * 0.05 * k, 0.03 * k, 0.112 * k, head);
+  if (L.smile !== false) B(0.08 * k, 0.018 * k, 0.01, M('#8a3b32'), 0, -0.06 * k, 0.112 * k, head);
+  const hc = M(L.hair?.color || '#3b2a1e'), hs = L.hair?.style || 'short';
+  if (hs === 'curly'){ const geo = new THREE.IcosahedronGeometry(0.055 * k, 0);
+    for (let i = 0; i < 26; i++){ const a = (i / 26) * Math.PI * 2 * 3.1, r = 0.06 + (i % 3) * 0.025, m = new THREE.Mesh(geo, hc);
+      m.position.set(Math.cos(a) * r * k, 0.13 * k + (i % 4) * 0.012 * k, Math.sin(a) * r * k - 0.01 * k); head.add(m); }
+    B(0.23 * k, 0.1 * k, 0.24 * k, hc, 0, 0.1 * k, -0.01 * k, head); B(0.23 * k, 0.14 * k, 0.05 * k, hc, 0, 0.02 * k, -0.11 * k, head); }
+  else if (hs !== 'bald'){ B(0.23 * k, hs === 'long' ? 0.12 * k : 0.08 * k, 0.24 * k, hc, 0, 0.12 * k, -0.01 * k, head); B(0.23 * k, hs === 'long' ? 0.32 * k : 0.14 * k, 0.05 * k, hc, 0, hs === 'long' ? -0.06 * k : 0.04 * k, -0.11 * k, head); }
+  if (L.beard) B(0.21 * k, 0.08 * k, 0.04 * k, hc, 0, -0.1 * k, 0.1 * k, head);
+  if (L.glasses){ const gm = M('#111'); B(0.2 * k, 0.015 * k, 0.01, gm, 0, 0.05 * k, 0.12 * k, head); for (const sx of [-1, 1]) B(0.06 * k, 0.05 * k, 0.01, gm, sx * 0.05 * k, 0.03 * k, 0.121 * k, head); }
+  if (L.cap){ const cm = M(L.cap); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * k, 0.125 * k, 0.09 * k, 10), cm); c.position.y = 0.15 * k; head.add(c); B(0.2 * k, 0.015 * k, 0.12 * k, cm, 0, 0.11 * k, 0.15 * k, head); }
+  if (L.backpack){ const bm = M(L.backpack); B(0.34 * k, 0.48 * k, 0.2 * k, bm, 0, hip + torso * 0.55, -0.22 * k); B(0.3 * k, 0.14 * k, 0.12 * k, M('#5d6166'), 0, hip + torso * 0.25, -0.28 * k); }
+  return { g, legs, arms, head };
+}
+function makeDog(c){ const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: c || '#8b5a2b' }), d = new THREE.MeshLambertMaterial({ color: '#222' });
+  const B = (w, h, l, x, y, z, mm = m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mm); b.position.set(x, y, z); g.add(b); return b; };
+  B(0.22, 0.2, 0.5, 0, 0.32, 0); const hd = B(0.18, 0.18, 0.2, 0, 0.45, 0.3); B(0.1, 0.08, 0.1, 0, 0.42, 0.42); B(0.04, 0.04, 0.02, 0, 0.44, 0.475, d);
+  for (const sx of [-1, 1]) B(0.04, 0.09, 0.04, sx * 0.07, 0.57, 0.26, d);
+  const legs = []; for (const [x, z] of [[0.07, 0.17], [-0.07, 0.17], [0.07, -0.17], [-0.07, -0.17]]) legs.push(B(0.06, 0.24, 0.06, x, 0.12, z));
+  const tail = B(0.04, 0.04, 0.2, 0, 0.42, -0.32); tail.rotation.x = -0.6; return { g, legs, tail, hd }; }
+
+let FRIENDS = [], PASS = null, talkT = 0, chatT = 8, lastNear = null;
+function say(f, text, s = 4.5){ const e = $('#talk'); e.innerHTML = ''; const b = document.createElement('b'); b.textContent = (f.nick || f.name) + ': '; e.append(b, document.createTextNode(text)); e.classList.add('show'); talkT = s; }
+const pickOne = a => a && a.length ? a[Math.floor(Math.random() * a.length)] : null;
+function friendReact(kind){ if (!PASS) return; const l = pickOne(PASS.f.lines?.[kind]); if (l) say(PASS.f, l, 3.5); }
+function groundAt(x, z){ if (G.on && G.ready){ const h = gH(x, z, car.y + 20, 40); if (h !== null) return h; } return groundH(x, z); }
+function spawnFriends(pack){
+  for (const f of FRIENDS){ scene.remove(f.obj.g); if (f.dog) scene.remove(f.dog.g); if (f.lab) scene.remove(f.lab); }
+  FRIENDS = []; PASS = null;
+  for (const f of pack.friends || []){ const p = makePerson(f.look || {}); scene.add(p.g);
+    const F = { ...f, obj: p, x: f.home.x, z: f.home.z, yT: 0, lab: label(f.nick || f.name, f.home.x, f.home.z, 3, 'rgba(196,80,47,.92)', '#fff'), seen: new Set() }; F.lab.scale.multiplyScalar(0.28);
+    if (f.dog){ F.dog = makeDog(f.dog.color); scene.add(F.dog.g); }
+    FRIENDS.push(F); }
+  $('#packInfo').textContent = FRIENDS.length ? 'Amici caricati: ' + FRIENDS.map(f => f.nick || f.name).join(', ') : '';
+}
+function loadPack(text){ try { const p = JSON.parse(text); spawnFriends(p); try { localStorage.setItem('friendsPack', text); } catch(_){} return true; } catch(e){ $('#packInfo').textContent = 'File non valido: ' + e.message; return false; } }
+$('#pack').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(loadPack); };
+function pickUp(f){ PASS = { f, t0: performance.now() }; f.obj.g.visible = false; f.lab.visible = false; if (f.dog) f.dog.g.visible = false;
+  $('#mission').style.display = ''; $('#mTitle').textContent = 'Passeggero: ' + (f.nick || f.name); $('#mText').textContent = 'Portalo a ' + f.dest.name + '.';
+  ring.visible = arrow.visible = true; ring.position.set(f.dest.x, ring.position.y, f.dest.z); ringT = 0; $('#dropBtn').style.display = '';
+  say(f, pickOne(f.lines?.board) || 'Andiamo!'); chatT = 9; }
+function dropOff(arrived){ const f = PASS.f; PASS = null; $('#dropBtn').style.display = 'none';
+  f.x = car.x + Math.cos(car.h) * 2.2; f.z = car.z - Math.sin(car.h) * 2.2; f.obj.g.visible = true; f.lab.visible = true; if (f.dog) f.dog.g.visible = true;
+  say(f, arrived ? (pickOne(f.lines?.arrive) || 'Grazie del passaggio!') : (pickOne(f.lines?.dropEarly) || 'Mi lasci qui? Va be’.'));
+  if (arrived) toast('Consegna riuscita!', 2);
+  if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; } else setMission(missionIdx); }
+$('#pickBtn').onclick = () => { if (lastNear) pickUp(lastNear); $('#pickBtn').style.display = 'none'; };
+$('#dropBtn').onclick = () => { if (PASS) dropOff(false); };
+addEventListener('keydown', e => { if (e.code !== 'KeyE' || !started) return; if (PASS){ if (Math.abs(car.v) < 1.5) dropOff(false); } else if (lastNear) $('#pickBtn').onclick(); });
+function friendsStep(dt){
+  if ((talkT -= dt) <= 0) $('#talk').classList.remove('show');
+  if (PASS){ const f = PASS.f, d = Math.hypot(f.dest.x - car.x, f.dest.z - car.z);
+    $('#mDist').textContent = d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m';
+    if (d < 14 && Math.abs(car.v) < 1.2){ dropOff(true); return; }
+    if (Math.abs(car.v) * 3.6 > 65 && talkT <= 0 && Math.random() < dt * 0.5) say(f, pickOne(f.lines?.fast) || 'Piano!', 3);
+    for (const n of f.near || []) if (!PASS.seen?.has(n.line) && Math.hypot(n.x - car.x, n.z - car.z) < (n.r || 40)){ (PASS.seen ||= new Set()).add(n.line); say(f, n.line, 5); chatT = 10; }
+    if ((chatT -= dt) <= 0 && talkT <= 0){ chatT = 10 + Math.random() * 8; const l = pickOne(f.lines?.ride); if (l) say(f, l, 5); }
+    $('#pickBtn').style.display = 'none'; lastNear = null; return; }
+  let near = null, nd = 1e9; for (const f of FRIENDS){ const d = Math.hypot(f.x - car.x, f.z - car.z); if (d < nd){ nd = d; near = f; } }
+  if (near && nd < 30 && lastNear !== near && nd > 9 && !near.greeted){ near.greeted = true; say(near, near.quote || pickOne(near.lines?.idle), 4); }
+  if (near && nd > 60) near.greeted = false;
+  if (near && nd < 9 && Math.abs(car.v) < 1.5){ if (lastNear !== near){ lastNear = near; $('#pickBtn').textContent = 'Fai salire ' + (near.nick || near.name) + ' (E)'; $('#pickBtn').style.display = 'block'; if (talkT <= 0) say(near, pickOne(near.lines?.idle) || near.quote, 4); } }
+  else { lastNear = null; $('#pickBtn').style.display = 'none'; }
+}
+function friendsRender(dt, time){
+  for (const f of FRIENDS){ if (!f.obj.g.visible) continue; const d = Math.hypot(f.x - car.x, f.z - car.z); if (d > 250){ f.obj.g.visible = d < 250; continue; }
+    if ((f.yT -= dt) <= 0){ f.yT = 1; f.y = groundAt(f.x, f.z); }
+    const g = f.obj.g; g.position.set(f.x, f.y ?? 0, f.z); const face = Math.atan2(car.x - f.x, car.z - f.z);
+    if (d < 40){ let da = face - g.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); g.rotation.y += da * Math.min(1, dt * 3); }
+    const wv = Math.sin(time * 2 + f.x) * 0.06; f.obj.arms[0].rotation.x = wv; f.obj.arms[1].rotation.x = -wv; f.obj.head.rotation.y = Math.sin(time * 0.7 + f.z) * 0.25;
+    if (d < 25 && Math.abs(car.v) < 2) f.obj.arms[1].rotation.z = 2.6 + Math.sin(time * 9) * 0.35; else f.obj.arms[1].rotation.z *= 0.9; // saluta
+    f.lab.position.set(f.x, (f.y ?? 0) + (f.look?.height || 1.78) + 0.55, f.z);
+    if (f.dog){ const a = time * 0.6 + f.x, dg = f.dog.g; dg.position.set(f.x + Math.cos(a) * 1.6, f.y ?? 0, f.z + Math.sin(a) * 1.6); dg.rotation.y = -a; f.dog.tail.rotation.y = Math.sin(time * 14) * 0.6;
+      f.dog.legs.forEach((l, i) => l.rotation.x = Math.sin(time * 10 + i * Math.PI) * 0.5); } }
+  for (const f of FRIENDS) if (!PASS || PASS.f !== f){ const d = Math.hypot(f.x - car.x, f.z - car.z); f.obj.g.visible = d < 250; f.lab.visible = d < 250; if (f.dog) f.dog.g.visible = d < 250; }
+}
+try { const s0 = localStorage.getItem('friendsPack'); if (s0) loadPack(s0); } catch(_){}
+
 function makePanda(){ // Fiat Panda 169 (2003–2012): 3,54 m × 1,58 m × 1,54 m, passo 2,30 m
   const g = new THREE.Group(), S = THREE.DoubleSide;
   const paint = new THREE.MeshPhongMaterial({ color: '#0b0c10', shininess: 110, specular: '#8a8f99' });
@@ -488,7 +594,7 @@ function step(dt){
     car.ghost = Math.max(0, (car.ghost || 0) - dt);
     const dir = Math.sign(car.v) || 1, hit = !onOsmRoad && !car.ghost && gWall(car.x, car.z, car.y, car.h, dir);
     if (hit && Math.abs(car.v) > 0.3){ car.x -= dx; car.z -= dz; const hard = Math.abs(car.v) > 6; car.v *= -0.2;
-      if (hard){ car.bumps++; if (performance.now() - lastBumpMsg > 2500){ toast(['Ahia la carrozzeria!', 'Questa la paga l’assicurazione', 'Chi l’ha messo lì quel muro?'][car.bumps % 3], 1.6); lastBumpMsg = performance.now(); } } } }
+      if (hard){ car.bumps++; friendReact('bump'); if (performance.now() - lastBumpMsg > 2500){ toast(['Ahia la carrozzeria!', 'Questa la paga l’assicurazione', 'Chi l’ha messo lì quel muro?'][car.bumps % 3], 1.6); lastBumpMsg = performance.now(); } } } }
   const k = Math.min(1, dt * 12); car.y += (hN - car.y) * k; car.pitch += (Math.atan2(hFF - hBB, 2.8) - car.pitch) * k; car.v -= 9.8 * Math.sin(car.pitch) * 0.7 * dt;
   const gMode = G.on && G.ready, low = !gMode || car.y < safe.y - 1.5;
   const inRiver = low && riverD(car.x, car.z) < W_HALF - 1 && bd > bw / 2 + (gMode ? 10 : 1.5), inLake = low && LAKES.some(w => car.x > w.b[0] && car.x < w.b[2] && car.z > w.b[1] && car.z < w.b[3] && inPoly(car.x, car.z, w.p));
@@ -503,7 +609,7 @@ function step(dt){
   const R = 1.7;
   if (!(G.on && G.ready)) for (let it = 0; it < 2; it++) for (const s of walls.near(car.x, car.z)){ const [d, qx, qz] = segDist(car.x, car.z, s[0], s[1], s[2], s[3]);
     if (d < R && d > 1e-4){ const nx = (car.x - qx) / d, nz = (car.z - qz) / d; car.x += nx * (R - d); car.z += nz * (R - d);
-      const imp = -(Math.sin(car.h) * nx + Math.cos(car.h) * nz) * car.v; if (imp > 3){ car.bumps++; if (performance.now() - lastBumpMsg > 2500){ toast(['Ahia la carrozzeria!', 'Questa la paga l’assicurazione', 'Chi l’ha messo lì quel muro?'][car.bumps % 3], 1.6); lastBumpMsg = performance.now(); } }
+      const imp = -(Math.sin(car.h) * nx + Math.cos(car.h) * nz) * car.v; if (imp > 3){ car.bumps++; friendReact('bump'); if (performance.now() - lastBumpMsg > 2500){ toast(['Ahia la carrozzeria!', 'Questa la paga l’assicurazione', 'Chi l’ha messo lì quel muro?'][car.bumps % 3], 1.6); lastBumpMsg = performance.now(); } }
       car.v *= imp > 3 ? 0.35 : 0.92; } }
   const [x0, z0, x1, z1] = D.bounds; car.x = Math.max(x0 - 250, Math.min(x1 + 250, car.x)); car.z = Math.max(z0 - 250, Math.min(z1 + 250, car.z));
   // missioni
@@ -518,6 +624,7 @@ function step(dt){
   $('#speed').firstChild.nodeValue = Math.round(Math.abs(car.v) * 3.6);
   $('#gas i').style.width = (car.gas * 100).toFixed(1) + '%'; $('#benz i').style.width = (car.benz * 100).toFixed(1) + '%';
   $('#gas i').style.background = car.gas < 0.15 ? '#c4502f' : '';
+  friendsStep(dt);
   const nm = (() => { let best = null, bd = 25; for (const s of roadsG.near(car.x, car.z)){ if (!s[4]) continue; const d = segDist(car.x, car.z, s[0], s[1], s[2], s[3])[0]; if (d < bd){ bd = d; best = s[4]; } } return best; })();
   $('#street').textContent = nm || (Math.hypot(car.x - SANPO.x, car.z - SANPO.z) < 500 ? 'San Potito' : onRoad ? 'Lugo' : 'Fuori strada');
 }
@@ -540,7 +647,8 @@ function render(dt, time){
       const t = ((s[0] - ax) * sz - (s[1] - az) * sx) / den, w = ((s[0] - ax) * rz - (s[1] - az) * rx) / den; if (t > 0 && t < tmin && w >= 0 && w <= 1) tmin = t; }
     if (tmin < 1){ const f = Math.max(0.18, tmin - 0.06); camPos.x = ax + (camPos.x - ax) * f; camPos.z = az + (camPos.z - az) * f; camPos.y = Math.max(camPos.y, car.y + 2.6 + (1 - f) * 2.5); } }
   TREE.car.value.set(car.x, car.y, car.z); camera.position.copy(camPos); look.set(car.x + fx * 4, 1.2 + car.y, car.z + fz * 4); camera.lookAt(look);
-  const t = MISSIONS[missionIdx].target();
+  const t = PASS ? PASS.f.dest : FREE ? null : MISSIONS[missionIdx].target();
+  friendsRender(dt, time);
   if (t && G.on && G.ready && (ringT -= dt) <= 0){ ringT = 0.5; G.ray.set(new THREE.Vector3(t.x, 3000, t.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000; const h = G.ray.intersectObject(G.tiles.group, true)[0]; if (h) ring.position.y = h.point.y + 0.4; }
   if (t){ arrow.position.set(car.x, car.y + 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, car.y + 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
   for (const s of labels) s.visible = Math.hypot(s.position.x - car.x, s.position.z - car.z) < 320;
