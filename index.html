@@ -350,7 +350,7 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
   B(0.11 * k, 0.08 * k, 0.11 * k, skin, 0, hip + torso + 0.03 * k, 0); // collo
   const head = new THREE.Group(); head.position.set(0, hip + torso + 0.17 * k, 0); g.add(head);
   B(0.21 * k, 0.25 * k, 0.22 * k, skin, 0, 0, 0, head);
-  const eye = M('#1c1c1c'); for (const sx of [-1, 1]) B(0.03 * k, 0.03 * k, 0.01, eye, sx * 0.05 * k, 0.03 * k, 0.112 * k, head);
+  const eye = M('#1c1c1c'), eyes = []; for (const sx of [-1, 1]){ const w = B(0.05 * k, 0.05 * k, 0.008, M('#ffffff'), sx * 0.05 * k, 0.03 * k, 0.111 * k, head); w.visible = false; const e = B(0.03 * k, 0.03 * k, 0.01, eye, sx * 0.05 * k, 0.03 * k, 0.112 * k, head); eyes.push([w, e]); }
   if (L.smile !== false) B(0.08 * k, 0.018 * k, 0.01, M('#8a3b32'), 0, -0.06 * k, 0.112 * k, head);
   const hc = M(L.hair?.color || '#3b2a1e'), hs = L.hair?.style || 'short';
   if (hs === 'curly'){ const geo = new THREE.IcosahedronGeometry(0.055 * k, 0);
@@ -366,7 +366,9 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
   if (hs === 'long') for (const sx of [-1, 1]) B(0.04 * k, 0.42 * k, 0.12 * k, hc, sx * 0.12 * k, -0.08 * k, -0.04 * k, head);
   if (L.earrings) for (const sx of [-1, 1]) B(0.02 * k, 0.04 * k, 0.02 * k, M(L.earrings), sx * 0.115 * k, -0.03 * k, 0.01, head);
   if (L.beard){ const bc = M(L.beardColor || L.hair?.color || '#3b2a1e'); B(0.22 * k, 0.12 * k, 0.05 * k, bc, 0, -0.085 * k, 0.1 * k, head); for (const sx of [-1, 1]) B(0.03 * k, 0.16 * k, 0.16 * k, bc, sx * 0.105 * k, -0.04 * k, 0.03 * k, head); B(0.08 * k, 0.02 * k, 0.01, bc, 0, -0.035 * k, 0.113 * k, head); }
-  if (L.glasses){ const gm = M('#111'); B(0.2 * k, 0.015 * k, 0.01, gm, 0, 0.05 * k, 0.12 * k, head); for (const sx of [-1, 1]) B(0.06 * k, 0.05 * k, 0.01, gm, sx * 0.05 * k, 0.03 * k, 0.121 * k, head); }
+  if (L.glasses){ const gm = M('#111'), lm = new THREE.MeshLambertMaterial({ color: '#cfe3ee', transparent: true, opacity: 0.25 });
+    B(0.2 * k, 0.012 * k, 0.01, gm, 0, 0.055 * k, 0.122 * k, head);
+    for (const sx of [-1, 1]){ const cx = sx * 0.05 * k; B(0.065 * k, 0.012 * k, 0.01, gm, cx, 0.005 * k, 0.122 * k, head); for (const ex of [-1, 1]) B(0.01 * k, 0.06 * k, 0.01, gm, cx + ex * 0.03 * k, 0.03 * k, 0.122 * k, head); B(0.055 * k, 0.045 * k, 0.004, lm, cx, 0.03 * k, 0.124 * k, head); } }
   if (L.cap){ const cm = M(L.cap); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.12 * k, 0.125 * k, 0.09 * k, 10), cm); c.position.y = 0.15 * k; head.add(c); B(0.2 * k, 0.015 * k, 0.12 * k, cm, 0, 0.11 * k, 0.15 * k, head); }
   if (L.sack){ const sm = M(L.sack), st = M('#f2f2ee'); const sk = B(0.32 * k, 0.4 * k, 0.05 * k, sm, 0, hip + torso * 0.52, -0.15 * k); sk.rotation.x = -0.08;
     for (const sx of [-1, 1]){ B(0.015 * k, 0.5 * k, 0.015 * k, st, sx * 0.12 * k, hip + torso * 0.6, 0.125 * k); B(0.015 * k, 0.015 * k, 0.26 * k, st, sx * 0.12 * k, hip + torso - 0.02 * k, 0); } }
@@ -375,7 +377,9 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
     for (const a of arms) B(0.12 * k * broad, 0.04 * k, 0.13 * k, tm, 0, -0.19 * k, 0, a); }
   if (L.scarf){ const sm = M(L.scarf); B(0.2 * k, 0.07 * k, 0.2 * k, sm, 0, hip + torso + 0.02 * k, 0.02 * k); B(0.07 * k, 0.4 * k, 0.03 * k, sm, 0.07 * k, hip + torso - 0.2 * k, 0.13 * k); }
   if (L.hunch){ head.position.z += 0.08 * k; head.position.y -= 0.04 * k; head.rotation.x = 0.3; for (const a of arms) a.position.z += 0.05 * k; }
-  return { g, legs, arms, head };
+  if (L.top?.coat){ const cm = M(L.top.coat); B(0.44 * k * broad, legLen * 0.62, 0.27 * k, cm, 0, hip - legLen * 0.31 + 0.05 * k, 0); B(0.44 * k * broad, torso, 0.26 * k, cm, 0, hip + torso / 2, 0); for (const a of arms) B(0.12 * k * broad, 0.56 * k, 0.13 * k, cm, 0, -0.28 * k, 0, a); B(0.45 * k * broad, 0.05 * k, 0.28 * k, M('#4a3526'), 0, hip + 0.05 * k, 0); }
+  if (L.neckScarf) B(0.2 * k, 0.1 * k, 0.2 * k, M(L.neckScarf), 0, hip + torso + 0.03 * k, 0);
+  return { g, legs, arms, head, eyes };
 }
 function makeDog(o = {}){ const c = o.color, g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: c || '#8b5a2b' }), d = new THREE.MeshLambertMaterial({ color: '#222' });
   const B = (w, h, l, x, y, z, mm = m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mm); b.position.set(x, y, z); g.add(b); return b; };
@@ -413,6 +417,7 @@ function encRender(dt){ ENC.t += dt; const o = ENC.obj; if (!o) return;
   o.g.position.x += (0 - o.g.position.x) * Math.min(1, dt * 6); o.g.rotation.y = Math.sin(ENC.t * 0.8) * 0.12;
   o.head.rotation.y = Math.sin(ENC.t * 1.3) * 0.2; o.g.position.y = Math.abs(Math.sin(ENC.t * 2.2)) * 0.03;
   o.arms[1].rotation.z = ENC.t < 2.2 ? 2.6 + Math.sin(ENC.t * 9) * 0.35 : o.arms[1].rotation.z * 0.9;
+  if (ENC.f?.gesture === 'crazyeyes' && ENC.t > 1.8){ const j = Math.sin(ENC.t * 23); for (const [w, e] of o.eyes){ w.visible = true; e.scale.setScalar(0.7); e.position.x = w.position.x + j * 0.008 * Math.sign(w.position.x); e.position.y = w.position.y + Math.cos(ENC.t * 31) * 0.008; } o.head.rotation.z = Math.sin(ENC.t * 11) * 0.12; }
   if (ENC.f?.gesture === 'facepalm' && ENC.t > 1.8){ const w = Math.min(1, (ENC.t - 1.8) * 4); o.arms[0].rotation.x = -2.2 * w; o.arms[0].rotation.z = 0.8 * w; o.arms[1].rotation.z = 0; o.head.rotation.x = 0.25 * w; o.head.rotation.y = 0; }
   if (ENC.dog){ ENC.dog.tail.rotation.y = Math.sin(ENC.t * 14) * 0.6; ENC.dog.g.position.y = Math.abs(Math.sin(ENC.t * 5)) * 0.05; }
   if (ENC.shown < ENC.txt.length){ ENC.shown = Math.min(ENC.txt.length, ENC.shown + dt * 45); $('#encText').textContent = ENC.txt.slice(0, Math.ceil(ENC.shown)); }
