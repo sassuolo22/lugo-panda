@@ -378,6 +378,9 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
   if (L.scarf){ const sm = M(L.scarf); B(0.2 * k, 0.07 * k, 0.2 * k, sm, 0, hip + torso + 0.02 * k, 0.02 * k); B(0.07 * k, 0.4 * k, 0.03 * k, sm, 0.07 * k, hip + torso - 0.2 * k, 0.13 * k); }
   if (L.hunch){ head.position.z += 0.08 * k; head.position.y -= 0.04 * k; head.rotation.x = 0.3; for (const a of arms) a.position.z += 0.05 * k; }
   if (L.top?.coat){ const cm = M(L.top.coat); B(0.44 * k * broad, legLen * 0.62, 0.27 * k, cm, 0, hip - legLen * 0.31 + 0.05 * k, 0); B(0.44 * k * broad, torso, 0.26 * k, cm, 0, hip + torso / 2, 0); for (const a of arms) B(0.12 * k * broad, 0.56 * k, 0.13 * k, cm, 0, -0.28 * k, 0, a); B(0.45 * k * broad, 0.05 * k, 0.28 * k, M('#4a3526'), 0, hip + 0.05 * k, 0); }
+  if (L.patch){ const pm = new THREE.Mesh(new THREE.CylinderGeometry(0.035 * k, 0.035 * k, 0.01, 14), M(L.patch)); pm.rotation.x = Math.PI / 2; pm.position.set(0.1 * k, hip + torso * 0.78, 0.13 * k * (L.top?.coat ? 1.06 : 1)); g.add(pm); }
+  if (L.badge){ const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#d9b23a'; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill(); x.fillStyle = '#7a1f1f'; x.font = 'bold 40px Rubik,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(L.badge, 32, 35);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const bm = new THREE.Mesh(new THREE.CircleGeometry(0.04 * k, 20), new THREE.MeshBasicMaterial({ map: t })); bm.position.set(-0.11 * k, hip + torso * 0.78, 0.126 * k); g.add(bm); }
   if (L.neckScarf) B(0.2 * k, 0.1 * k, 0.2 * k, M(L.neckScarf), 0, hip + torso + 0.03 * k, 0);
   return { g, legs, arms, head, eyes };
 }
