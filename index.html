@@ -337,6 +337,7 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
     if (L.pants?.long === false){ B(0.15 * k, 0.32 * k, 0.17 * k, pants, 0, -0.16 * k, 0, leg); B(0.11 * k, legLen - 0.38 * k, 0.12 * k, skin, 0, -0.32 * k - (legLen - 0.38 * k) / 2, 0, leg); }
     else if (L.pants?.skirt) B(0.11 * k, legLen - 0.06 * k, 0.12 * k, M('#2a2321'), 0, -(legLen - 0.06 * k) / 2, 0, leg);
     else B(0.15 * k * wide, legLen - 0.06 * k, 0.17 * k * wide, pants, 0, -(legLen - 0.06 * k) / 2, 0, leg);
+    if (L.socks) B(0.12 * k, 0.12 * k, 0.13 * k, M(L.socks), 0, -legLen + 0.1 * k, 0, leg);
     B(0.13 * k, 0.09 * k, 0.28 * k, shoe, 0, -legLen + 0.01, 0.05 * k, leg); legs.push(leg); }
   if (L.pants?.skirt){ const sk = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * k, 0.3 * k, legLen - 0.1 * k, 10), pants); sk.position.y = hip - (legLen - 0.1 * k) / 2 + 0.04 * k; g.add(sk); }
   const bust = B(0.42 * k * broad, torso, 0.24 * k, top, 0, hip + torso / 2, 0); // busto
@@ -354,7 +355,7 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
   if (L.smile !== false) B(0.08 * k, 0.018 * k, 0.01, M('#8a3b32'), 0, -0.06 * k, 0.112 * k, head);
   const hc = M(L.hair?.color || '#3b2a1e'), hs = L.hair?.style || 'short';
   if (hs === 'curly'){ const geo = new THREE.IcosahedronGeometry(0.055 * k, 0);
-    for (let i = 0; i < 26; i++){ const a = (i / 26) * Math.PI * 2 * 3.1, r = 0.06 + (i % 3) * 0.025, m = new THREE.Mesh(geo, hc);
+    for (let i = 0; i < (L.cap ? 0 : 26); i++){ const a = (i / 26) * Math.PI * 2 * 3.1, r = 0.06 + (i % 3) * 0.025, m = new THREE.Mesh(geo, hc);
       m.position.set(Math.cos(a) * r * k, 0.13 * k + (i % 4) * 0.012 * k, Math.sin(a) * r * k - 0.01 * k); head.add(m); }
     B(0.23 * k, 0.1 * k, 0.24 * k, hc, 0, 0.1 * k, -0.01 * k, head); B(0.23 * k, 0.14 * k, 0.05 * k, hc, 0, 0.02 * k, -0.11 * k, head); }
   else if (hs !== 'bald' && hs !== 'bob'){ B(0.23 * k, hs === 'long' ? 0.12 * k : 0.08 * k, 0.24 * k, hc, 0, 0.12 * k, -0.01 * k, head); B(0.23 * k, hs === 'long' ? 0.32 * k : 0.14 * k, 0.05 * k, hc, 0, hs === 'long' ? -0.06 * k : 0.04 * k, -0.11 * k, head); }
@@ -365,7 +366,8 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
   if (L.sunglasses){ const sg = M('#141414'); B(0.22 * k, 0.04 * k, 0.05 * k, sg, 0, 0.17 * k, 0.06 * k, head); }
   if (hs === 'long') for (const sx of [-1, 1]) B(0.04 * k, 0.42 * k, 0.12 * k, hc, sx * 0.12 * k, -0.08 * k, -0.04 * k, head);
   if (L.earrings) for (const sx of [-1, 1]) B(0.02 * k, 0.04 * k, 0.02 * k, M(L.earrings), sx * 0.115 * k, -0.03 * k, 0.01, head);
-  if (L.beard){ const bc = M(L.beardColor || L.hair?.color || '#3b2a1e'); B(0.22 * k, 0.12 * k, 0.05 * k, bc, 0, -0.085 * k, 0.1 * k, head); for (const sx of [-1, 1]) B(0.03 * k, 0.16 * k, 0.16 * k, bc, sx * 0.105 * k, -0.04 * k, 0.03 * k, head); B(0.08 * k, 0.02 * k, 0.01, bc, 0, -0.035 * k, 0.113 * k, head); }
+  if (L.beard === 'stubble'){ const sm = new THREE.MeshLambertMaterial({ color: L.beardColor || L.hair?.color || '#3b2a1e', transparent: true, opacity: 0.55 }); B(0.215 * k, 0.07 * k, 0.012, sm, 0, -0.085 * k, 0.112 * k, head); B(0.08 * k, 0.018 * k, 0.012, sm, 0, -0.038 * k, 0.114 * k, head); }
+  else if (L.beard){ const bc = M(L.beardColor || L.hair?.color || '#3b2a1e'); B(0.22 * k, 0.12 * k, 0.05 * k, bc, 0, -0.085 * k, 0.1 * k, head); for (const sx of [-1, 1]) B(0.03 * k, 0.16 * k, 0.16 * k, bc, sx * 0.105 * k, -0.04 * k, 0.03 * k, head); B(0.08 * k, 0.02 * k, 0.01, bc, 0, -0.035 * k, 0.113 * k, head); }
   if (L.glasses){ const gm = M('#111'), lm = new THREE.MeshLambertMaterial({ color: '#cfe3ee', transparent: true, opacity: 0.25 });
     B(0.2 * k, 0.012 * k, 0.01, gm, 0, 0.055 * k, 0.122 * k, head);
     for (const sx of [-1, 1]){ const cx = sx * 0.05 * k; B(0.065 * k, 0.012 * k, 0.01, gm, cx, 0.005 * k, 0.122 * k, head); for (const ex of [-1, 1]) B(0.01 * k, 0.06 * k, 0.01, gm, cx + ex * 0.03 * k, 0.03 * k, 0.122 * k, head); B(0.055 * k, 0.045 * k, 0.004, lm, cx, 0.03 * k, 0.124 * k, head); } }
