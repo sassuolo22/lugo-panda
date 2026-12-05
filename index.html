@@ -358,7 +358,7 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
     for (let i = 0; i < (L.cap ? 0 : 26); i++){ const a = (i / 26) * Math.PI * 2 * 3.1, r = 0.06 + (i % 3) * 0.025, m = new THREE.Mesh(geo, hc);
       m.position.set(Math.cos(a) * r * k, 0.13 * k + (i % 4) * 0.012 * k, Math.sin(a) * r * k - 0.01 * k); head.add(m); }
     B(0.23 * k, 0.1 * k, 0.24 * k, hc, 0, 0.1 * k, -0.01 * k, head); B(0.23 * k, 0.14 * k, 0.05 * k, hc, 0, 0.02 * k, -0.11 * k, head); }
-  else if (hs !== 'bald' && hs !== 'bob'){ B(0.23 * k, hs === 'long' ? 0.12 * k : 0.08 * k, 0.24 * k, hc, 0, 0.12 * k, -0.01 * k, head); B(0.23 * k, hs === 'long' ? 0.32 * k : 0.14 * k, 0.05 * k, hc, 0, hs === 'long' ? -0.06 * k : 0.04 * k, -0.11 * k, head); }
+  else if (hs !== 'bald' && hs !== 'bob'){ if (L.hair?.high) B(0.23 * k, 0.05 * k, 0.24 * k, hc, 0, 0.145 * k, -0.01 * k, head); else B(0.23 * k, hs === 'long' ? 0.12 * k : 0.08 * k, 0.24 * k, hc, 0, 0.12 * k, -0.01 * k, head); B(0.23 * k, hs === 'long' ? 0.32 * k : 0.14 * k, 0.05 * k, hc, 0, hs === 'long' ? -0.06 * k : 0.04 * k, -0.11 * k, head); }
   if (hs === 'bob'){ B(0.25 * k, 0.1 * k, 0.25 * k, hc, 0, 0.11 * k, -0.01 * k, head); B(0.25 * k, 0.3 * k, 0.07 * k, hc, 0, -0.03 * k, -0.11 * k, head);
     for (const sx of [-1, 1]) B(0.04 * k, 0.3 * k, 0.2 * k, hc, sx * 0.125 * k, -0.03 * k, 0, head); if (L.hair?.bangs) B(0.21 * k, 0.06 * k, 0.03 * k, hc, 0, 0.1 * k, 0.11 * k, head); }
   if (L.hair?.bangs && hs !== 'bob') B(0.21 * k, 0.06 * k, 0.03 * k, hc, 0, 0.1 * k, 0.11 * k, head);
@@ -382,6 +382,9 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
   if (L.top?.coat){ const cm = M(L.top.coat); B(0.44 * k * broad, legLen * 0.62, 0.27 * k, cm, 0, hip - legLen * 0.31 + 0.05 * k, 0); B(0.44 * k * broad, torso, 0.26 * k, cm, 0, hip + torso / 2, 0); for (const a of arms) B(0.12 * k * broad, 0.56 * k, 0.13 * k, cm, 0, -0.28 * k, 0, a); B(0.45 * k * broad, 0.05 * k, 0.28 * k, M('#4a3526'), 0, hip + 0.05 * k, 0); }
   if (L.top?.stripes){ const sm = M(L.top.stripes), W = 0.42 * k * broad; for (const dz of [-1, 1]) for (let i = 0; i < 4; i++) B(W / 9, torso * 0.98, 0.01, sm, -W / 2 + W / 9 * (2 * i + 1.5), hip + torso / 2, dz * 0.123 * k);
     for (const a of arms) B(0.115 * k * broad, 0.05 * k, 0.125 * k, sm, 0, -0.12 * k, 0, a); }
+  if (L.bag){ const bm = M(L.bag), st = B(0.03 * k, 0.78 * k, 0.012, bm, 0, hip + torso * 0.5, 0.128 * k); st.rotation.z = 0.62;
+    const sb = B(0.03 * k, 0.78 * k, 0.012, bm, 0, hip + torso * 0.5, -0.128 * k); sb.rotation.z = -0.62;
+    B(0.26 * k, 0.2 * k, 0.1 * k, bm, 0.24 * k * broad, hip - 0.02 * k, 0.04 * k); }
   if (L.patch){ const pm = new THREE.Mesh(new THREE.CylinderGeometry(0.035 * k, 0.035 * k, 0.01, 14), M(L.patch)); pm.rotation.x = Math.PI / 2; pm.position.set(0.1 * k, hip + torso * 0.78, 0.13 * k * (L.top?.coat ? 1.06 : 1)); g.add(pm); }
   if (L.badge){ const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = '#d9b23a'; x.beginPath(); x.arc(32, 32, 30, 0, 7); x.fill(); x.fillStyle = '#7a1f1f'; x.font = 'bold 40px Rubik,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(L.badge, 32, 35);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const bm = new THREE.Mesh(new THREE.CircleGeometry(0.04 * k, 20), new THREE.MeshBasicMaterial({ map: t })); bm.position.set(-0.11 * k, hip + torso * 0.78, 0.126 * k); g.add(bm); }
