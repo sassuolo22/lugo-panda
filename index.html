@@ -728,7 +728,9 @@ function step(dt){
   const hF = surfaceH(car.x + Math.sin(car.h) * 1.2, car.z + Math.cos(car.h) * 1.2, onDrive || bd < bw / 2 + 1.5), hB = surfaceH(car.x - Math.sin(car.h) * 1.2, car.z - Math.cos(car.h) * 1.2, onDrive || bd < bw / 2 + 1.5);
   let hN = hNow, hFF = hF, hBB = hB;
   if (G.on && G.ready){ const st = bd < bw / 2 + 14 ? 3 : 0.9, g0 = gH(car.x, car.z, car.y, st), gf = gH(car.x + Math.sin(car.h) * 1.4, car.z + Math.cos(car.h) * 1.4, car.y, st), gb = gH(car.x - Math.sin(car.h) * 1.4, car.z - Math.cos(car.h) * 1.4, car.y, st);
-    if (g0 !== null) hN = g0; hFF = gf ?? hN; hBB = gb ?? hN;
+    const cx = Math.cos(car.h) * 0.7, cz = -Math.sin(car.h) * 0.7, gl = gH(car.x + cx, car.z + cz, car.y, st), gr = gH(car.x - cx, car.z - cz, car.y, st);
+    const g0m = [g0, gl, gr].filter(v => v !== null), gTop = g0m.length ? Math.max(...g0m) + 0.06 : null; // appoggia sul punto piu alto sotto le ruote: niente sprofondo
+    if (gTop !== null) hN = gTop; hFF = gf !== null ? gf + 0.06 : hN; hBB = gb !== null ? gb + 0.06 : hN;
     if (g0 !== null && riverD(car.x, car.z) > 80 && Math.abs(g0 - car.y) < 0.5) G.off += (g0 - G.off) * Math.min(1, dt * 0.5); // scarto tra suolo Google e suolo OSM in pianura
     if (bd < bw / 2 + 2){ hN = Math.max(hN, hNow + G.off); hFF = Math.max(hFF, hF + G.off); hBB = Math.max(hBB, hB + G.off); }
     const onOsmRoad = near && near.d < near.s[5] / 2 + 3;
