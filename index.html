@@ -331,7 +331,7 @@ function makePerson(L){ // L: aspetto dal pacchetto amici
   const g = new THREE.Group(), H = L.height || 1.78, k = H / 1.78, M = c => new THREE.MeshLambertMaterial({ color: c });
   const skin = M(L.skin || '#e2b18e'), top = M(L.top?.color || '#ffffff'), pants = M(L.pants?.color || '#3b4a63'), shoe = M(L.shoes || '#f0f0ec');
   const B = (w, h, d, m, x, y, z, par = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); par.add(b); return b; };
-  const legLen = 0.84 * k, hip = legLen + 0.06 * k, torso = 0.58 * k, wide = L.pants?.wide ? 1.25 : 1, broad = L.build === 'athletic' ? 1.12 : 1;
+  const legLen = 0.84 * k, hip = legLen + 0.06 * k, torso = 0.58 * k, wide = L.pants?.wide ? 1.25 : 1, broad = L.build === 'athletic' ? 1.12 : L.build === 'slim' ? 0.88 : 1;
   const legs = [];
   for (const sx of [-1, 1]){ const leg = new THREE.Group(); leg.position.set(sx * 0.1 * k, hip, 0); g.add(leg);
     if (L.pants?.long === false){ B(0.15 * k, 0.32 * k, 0.17 * k, pants, 0, -0.16 * k, 0, leg); B(0.11 * k, legLen - 0.38 * k, 0.12 * k, skin, 0, -0.32 * k - (legLen - 0.38 * k) / 2, 0, leg); }
