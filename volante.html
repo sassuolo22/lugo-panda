@@ -61,9 +61,8 @@ try { S.inv = +(localStorage.getItem('wheelInv') || 1); } catch(_){}
 const MAX = 36 * Math.PI / 180; // angolo per sterzata piena
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-// Due modi di sterzare (pulsante "Modo"):
+// Sterzo:
 //  volante: come la prima versione, rotazione nel piano dello schermo
-//  joypad : inclinazione del lato lungo (telefono tenuto quasi piatto)
 function setRoll(ux, uy){ S.roll = Math.atan2(uy, ux); } // rotazione nel piano dello schermo, come un volante
 function onMotion(e){ const g = e.accelerationIncludingGravity; if (!g || g.x == null) return; S.sens = 2; setRoll(g.x, g.y, g.z); }
 function onOrient(e){ if (S.sens === 2 || e.beta == null) return; S.sens = 1;
