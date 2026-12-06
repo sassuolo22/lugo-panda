@@ -66,6 +66,10 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #wheelCard{background:var(--paper);color:var(--ink);border-radius:18px;padding:18px 20px;max-width:min(380px,92vw);text-align:center;box-shadow:0 6px 0 var(--shade)}
 #wheelCard canvas,#wheelCard img{display:block;margin:10px auto;image-rendering:pixelated;width:220px;height:220px}
 #wheelCard small{display:block;word-break:break-all;font-size:11px;opacity:.75;margin:6px 0 10px}
+#end{position:fixed;inset:0;z-index:25;display:none;align-items:center;justify-content:center;background:rgba(35,26,20,.6)}
+#end.show{display:flex}
+#endCard{background:var(--paper);color:var(--ink);border-radius:18px;padding:20px 22px;max-width:min(460px,92vw);text-align:center;box-shadow:0 6px 0 var(--shade)}
+#endCard h2{margin:0 0 6px;font-size:24px}#endStars{font-size:28px;letter-spacing:2px;margin:6px 0}#endList{font-size:14px;text-align:left;max-height:38vh;overflow:auto;margin:10px 0}
 #talk{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);max-width:min(560px,86vw);background:var(--paper);color:var(--ink);border-radius:16px;padding:10px 16px;font-size:16px;line-height:1.35;box-shadow:0 4px 0 var(--shade);opacity:0;transition:opacity .25s;pointer-events:none;z-index:5}
 #talk.show{opacity:1}#talk b{color:#c4502f}
 #pickBtn{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);display:none;background:#2f8f7a;color:#fff;z-index:6}
@@ -94,6 +98,8 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="wheelQr"></div><small id="wheelUrl"></small>
   <p id="wheelSt" style="margin:0 0 12px;font-size:14px">Inquadra il QR col telefono.</p>
   <button class="btn" id="wheelClose" type="button">Chiudi</button></div></div>
+<div id="end" role="dialog" aria-modal="true" aria-labelledby="endTtl"><div id="endCard"><h2 id="endTtl">Serata completata!</h2>
+  <div id="endStars"></div><div id="endList"></div><button class="btn" id="endBtn" type="button">Giro libero</button></div></div>
 <div id="talk" aria-live="polite"></div><button class="btn" id="pickBtn"></button>
 <div id="hudL"><div id="mission" class="card" aria-live="polite"><b id="mTitle">Missione</b><p id="mText">…</p><p class="dist" id="mDist"></p></div>
 <div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button></div></div>
@@ -449,6 +455,58 @@ $('#encMenu').onclick = e => { const a = e.target.closest('button')?.dataset.a; 
   else { closeEncounter(); toast('Sei scappato da ' + (f.tag || f.nick || f.name) + '!', 1.6); } };
 addEventListener('keydown', e => { if (!ENC.on) return; if (e.code === 'Escape'){ e.preventDefault(); closeEncounter(); } if (e.code === 'KeyE'){ e.preventDefault(); e.stopImmediatePropagation(); closeEncounter(); pickUp(ENC.f); } }, true);
 addEventListener('resize', () => { if (ENC.on) encSize(); });
+/* ================= STORIA DELLA SERATA =================
+   metano all'Esso -> ogni amico: vai a prenderlo, portalo alla sua meta con una piccola sfida -> ritrovo al Pavaglione */
+const STORY = { on: false, steps: [], i: 0, stars: 0, log: [], leg: null };
+const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function storyBuild(pack){ const byId = Object.fromEntries(FRIENDS.map(f => [f.id, f]));
+  let order = (pack.story || []).map(id => byId[id]).filter(Boolean);
+  if (!order.length){ let px = ESSO.x, pz = ESSO.z; const left = FRIENDS.slice(); // il piu vicino ogni volta, partendo dall'Esso
+    while (left.length){ let bi = 0, bd = 1e9; left.forEach((f, i) => { const d = Math.hypot(f.home.x - px, f.home.z - pz); if (d < bd){ bd = d; bi = i; } }); const f = left.splice(bi, 1)[0]; order.push(f); px = f.dest.x; pz = f.dest.z; } }
+  const pav = D.pois.find(p => p.n === 'Pavaglione'); STORY.meet = pack.meet || (pav ? { x: pav.x, z: pav.z, name: 'il Pavaglione' } : { ...SANPO, name: 'la chiesa di San Potito' });
+  STORY.steps = [{ k: 'refuel' }, ...order.map(f => ({ k: 'friend', f })), { k: 'final' }]; STORY.i = 0; STORY.stars = 0; STORY.log = []; }
+function storyCur(){ return STORY.on ? STORY.steps[STORY.i] : null; }
+function storyTarget(){ const st = storyCur(); if (!st) return null;
+  if (st.k === 'refuel') return ESSO; if (st.k === 'final') return STORY.meet;
+  return PASS && PASS.f === st.f ? st.f.dest : { x: st.f.x, z: st.f.z }; }
+function storyShow(){ const st = storyCur(); if (!st) return; const n = STORY.steps.length - 2, who = st.f ? (st.f.tag || st.f.nick || st.f.name) : '';
+  $('#mission').style.display = ''; ring.visible = arrow.visible = true; ringT = 0; const t = storyTarget(); ring.position.set(t.x, ring.position.y, t.z);
+  if (st.k === 'refuel'){ $('#mTitle').textContent = 'Prologo · Riserva'; $('#mText').textContent = 'La Panda è a secco. Metano all’Esso, poi si parte a prendere tutti.'; }
+  else if (st.k === 'final'){ $('#mTitle').textContent = 'Finale · Tutti insieme'; $('#mText').textContent = 'Hai portato tutti. Ritrovo a ' + STORY.meet.name + '!'; }
+  else { $('#mTitle').textContent = `Capitolo ${STORY.i}/${n} · ${who}`; $('#mText').textContent = PASS && PASS.f === st.f ? legText() : 'Vai a prendere ' + who + '.'; } }
+function challengeOf(f){ const c = f.challenge || {}; const d = Math.hypot(f.dest.x - f.x, f.dest.z - f.z);
+  return { type: c.type || 'time', n: c.n ?? (c.type === 'nobump' ? 0 : c.type === 'speed' ? 50 : Math.round(d / 7 + 30)), text: c.text || '', ok: c.ok, ko: c.ko }; }
+function legText(){ const L = STORY.leg; if (!L) return ''; const c = L.c, el = (performance.now() - L.t0) / 1000, bumps = car.bumps - L.b0;
+  const base = c.text ? c.text + ' · ' : '';
+  if (c.type === 'time') return base + `⏱ ${fmtT(Math.max(0, c.n - el))} rimasti`;
+  if (c.type === 'nobump') return base + (bumps ? `urti: ${bumps} ✗` : 'niente urti ✓');
+  if (c.type === 'maxbump') return base + `urti ${bumps}/${c.n}`;
+  if (c.type === 'speed') return base + `max ${c.n} km/h · tuo picco ${Math.round(L.vmax * 3.6)}`; return base; }
+function storyPick(f){ const st = storyCur(); if (!st || st.f !== f) return; STORY.leg = { c: challengeOf(f), t0: performance.now(), b0: car.bumps, vmax: 0 };
+  $('#mTitle').textContent = `Capitolo ${STORY.i}/${STORY.steps.length - 2} · ${f.tag || f.nick || f.name}`; $('#mText').textContent = legText(); }
+function storyDrop(f, arrived){ const st = storyCur(); if (!st || st.f !== f) return storyShow();
+  if (!arrived){ STORY.leg = null; return storyShow(); } // lo lasci prima: torna a prenderlo
+  const L = STORY.leg, c = L.c, el = (performance.now() - L.t0) / 1000, bumps = car.bumps - L.b0;
+  const ok = c.type === 'time' ? el <= c.n : c.type === 'nobump' ? bumps === 0 : c.type === 'maxbump' ? bumps <= c.n : c.type === 'speed' ? L.vmax * 3.6 <= c.n + 2 : true;
+  if (ok) STORY.stars++; STORY.log.push({ f, ok, el });
+  setTimeout(() => say(f, ok ? (c.ok || 'Sfida riuscita!') : (c.ko || 'Sfida fallita… ma grazie lo stesso.'), 4.5), 3800);
+  toast(ok ? '★ Sfida riuscita!' : '✗ Sfida fallita', 2.2); STORY.leg = null; f.done = true; STORY.i++; storyShow(); }
+function storyStep(dt){ const st = storyCur(); if (!st) return; const t = storyTarget(), d = Math.hypot(t.x - car.x, t.z - car.z);
+  if (STORY.leg){ STORY.leg.vmax = Math.max(STORY.leg.vmax, Math.abs(car.v)); $('#mText').textContent = legText(); return; } // distanza la scrive friendsStep
+  $('#mDist').textContent = d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m';
+  const near = d < (st.k === 'final' ? 26 : 11) + (G.on && G.ready ? 5 : 0) && Math.abs(car.v) < 1.2;
+  if (st.k === 'refuel' && near){ car.gas = Math.min(1, car.gas + dt * 0.25); $('#mDist').textContent = 'Rifornimento… ' + Math.round(car.gas * 100) + '%'; if (car.gas >= 1){ toast('Pieno fatto: si parte!', 2); STORY.i++; storyShow(); } }
+  if (st.k === 'final' && near) storyEnd(); }
+function storyEnd(){ STORY.on = false; STORY.ended = true; $('#pickBtn').style.display = 'none'; ring.visible = arrow.visible = false; $('#mission').style.display = 'none'; const M = STORY.meet, n = STORY.steps.length - 2;
+  FRIENDS.forEach((f, i) => { const a = i / FRIENDS.length * Math.PI * 2; f.x = M.x + Math.cos(a) * 15; f.z = M.z + Math.sin(a) * 15; f.yT = 0; f.encDone = true; });
+  $('#endStars').textContent = '★'.repeat(STORY.stars) + '☆'.repeat(Math.max(0, n - STORY.stars));
+  $('#endList').replaceChildren(...STORY.log.map(l => { const e = document.createElement('div'); e.textContent = (l.ok ? '★ ' : '☆ ') + (l.f.tag || l.f.nick || l.f.name) + ' · ' + fmtT(l.el); return e; }));
+  $('#end').classList.add('show'); let k = 0; const q = FRIENDS.filter(f => f.quote); const tick = () => { if (k < q.length){ say(q[k], q[k].quote, 2.6); k++; setTimeout(tick, 2800); } }; setTimeout(tick, 1500); }
+$('#endBtn').onclick = () => { $('#end').classList.remove('show'); FREE = true; };
+function storyStart(pack){ if (!FRIENDS.length) return; storyBuild(pack); STORY.on = true; storyShow(); }
+let LASTPACK = {};
+window.__S = { cur: storyCur, ESSO: () => ESSO, meet: () => STORY.meet, jumpFinal: () => { STORY.i = STORY.steps.length - 1; storyShow(); } };
+
 let FRIENDS = [], PASS = null, talkT = 0, chatT = 8, lastNear = null;
 function say(f, text, s = 4.5){ const e = $('#talk'); e.innerHTML = ''; const b = document.createElement('b'); b.textContent = (f.tag || f.nick || f.name) + ': '; e.append(b, document.createTextNode(text)); e.classList.add('show'); talkT = s; }
 const pickOne = a => a && a.length ? a[Math.floor(Math.random() * a.length)] : null;
@@ -492,18 +550,18 @@ function spawnFriends(pack){
   if (FRIENDS.some(f => f.house?.img) && !document.getElementById('credit2')){ const c = document.createElement('div'); c.id = 'credit2'; c.textContent = pack.credit || 'Facciate: immagini © Google'; c.style.cssText = 'position:fixed;right:8px;bottom:14px;font-size:10px;color:rgba(35,26,20,.7);pointer-events:none'; document.body.append(c); }
   window.__FR = FRIENDS; $('#packInfo').textContent = FRIENDS.length ? 'Amici caricati: ' + FRIENDS.map(f => f.tag || f.nick || f.name).join(', ') : '';
 }
-function loadPack(text){ try { const p = JSON.parse(text); spawnFriends(p); try { localStorage.setItem('friendsPack', text); } catch(_){ $('#packInfo').textContent += ' (troppo grande per essere ricordato: ricaricalo a ogni avvio)'; } return true; } catch(e){ $('#packInfo').textContent = 'File non valido: ' + e.message; return false; } }
+function loadPack(text){ try { const p = JSON.parse(text); spawnFriends(p); LASTPACK = p; try { localStorage.setItem('friendsPack', text); } catch(_){ $('#packInfo').textContent += ' (troppo grande per essere ricordato: ricaricalo a ogni avvio)'; } return true; } catch(e){ $('#packInfo').textContent = 'File non valido: ' + e.message; return false; } }
 $('#pack').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(loadPack); };
 $('#packPaste').onclick = () => { const t = $('#packText').value.trim(); if (t && loadPack(t)) $('#packText').value = ''; };
 function pickUp(f){ PASS = { f, t0: performance.now() }; f.obj.g.visible = false; f.lab.visible = false; if (f.dog) f.dog.g.visible = false; if (f.catObj) f.catObj.g.visible = false;
   $('#mission').style.display = ''; $('#mTitle').textContent = 'Passeggero: ' + (f.tag || f.nick || f.name); $('#mText').textContent = 'Porta' + (f.gender === 'f' ? 'la ' : 'lo ') + f.dest.name + '.';
   ring.visible = arrow.visible = true; ring.position.set(f.dest.x, ring.position.y, f.dest.z); ringT = 0; $('#dropBtn').style.display = '';
-  say(f, line(f, 'board') || 'Andiamo!'); chatT = 20; reactT = 6; }
+  say(f, line(f, 'board') || 'Andiamo!'); chatT = 20; reactT = 6; if (STORY.on) storyPick(f); }
 function dropOff(arrived){ const f = PASS.f; PASS = null; $('#dropBtn').style.display = 'none';
   f.x = car.x + Math.cos(car.h) * 2.2; f.z = car.z - Math.sin(car.h) * 2.2; f.obj.g.visible = true; f.lab.visible = true; if (f.dog) f.dog.g.visible = true; if (f.catObj) f.catObj.g.visible = true;
   say(f, arrived ? (line(f, 'arrive') || 'Grazie del passaggio!') : (line(f, 'dropEarly') || 'Mi lasci qui? Va be’.'));
   if (arrived) toast('Consegna riuscita!', 2);
-  if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; } else setMission(missionIdx); }
+  if (STORY.on) storyDrop(f, arrived); else if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; } else setMission(missionIdx); }
 $('#pickBtn').onclick = () => { if (lastNear) pickUp(lastNear); $('#pickBtn').style.display = 'none'; };
 $('#dropBtn').onclick = () => { if (PASS) dropOff(false); };
 addEventListener('keydown', e => { if (e.code !== 'KeyE' || !started) return; if (PASS){ if (Math.abs(car.v) < 1.5) dropOff(false); } else if (lastNear) $('#pickBtn').onclick(); });
@@ -519,9 +577,10 @@ function friendsStep(dt){
   let near = null, nd = 1e9; for (const f of FRIENDS){ const d = Math.hypot(f.x - car.x, f.z - car.z); if (d < nd){ nd = d; near = f; } }
   if (near && nd < 30 && lastNear !== near && nd > 9 && !near.greeted){ near.greeted = true; say(near, near.quote || line(near, 'idle'), 4); }
   if (near && nd > 60) near.greeted = false;
-  if (near && nd < 13 && Math.abs(car.v) < 1.2 && !near.encDone && !ENC.on){ openEncounter(near); return; }
+  const storyOk = (!STORY.on || storyCur()?.f === near) && !(STORY.ended && !FREE);
+  if (near && nd < 13 && Math.abs(car.v) < 1.2 && !near.encDone && !ENC.on && storyOk){ openEncounter(near); return; }
   if (near && nd > 40) near.encDone = false;
-  if (near && nd < 13 && Math.abs(car.v) < 1.5){ if (lastNear !== near){ lastNear = near; $('#pickBtn').textContent = 'Fai salire ' + (near.tag || near.nick || near.name) + ' (E)'; $('#pickBtn').style.display = 'block'; if (talkT <= 0) say(near, line(near, 'idle') || near.quote, 4); } }
+  if (near && nd < 13 && Math.abs(car.v) < 1.5 && storyOk){ if (lastNear !== near){ lastNear = near; $('#pickBtn').textContent = 'Fai salire ' + (near.tag || near.nick || near.name) + ' (E)'; $('#pickBtn').style.display = 'block'; if (talkT <= 0) say(near, line(near, 'idle') || near.quote, 4); } }
   else { lastNear = null; $('#pickBtn').style.display = 'none'; }
 }
 function friendsRender(dt, time){
@@ -650,7 +709,7 @@ async function openWheel(){
 }
 $('#wheelBtn').onclick = openWheel;
 /* manda al telefono i pulsanti cliccabili visibili sullo schermo, cosi si toccano dal volante */
-const MIRROR = ['encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'resetBtn', 'camBtn'];
+const MIRROR = ['endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'resetBtn', 'camBtn'];
 setInterval(() => { const c = PHONE.conn; if (!PHONE.on || !c?.open) return;
   const btns = MIRROR.map(id => document.getElementById(id)).filter(el => el && el.offsetParent !== null && getComputedStyle(el).display !== 'none')
     .map(el => ({ id: el.id, t: el.textContent.replace(/\s*\(E\)\s*$/, '').trim(), big: el.id.startsWith('enc') }));
@@ -709,7 +768,7 @@ function drawMap(){ const W = mini.width, [x0, z0, x1, z1] = D.bounds; mg.clearR
   if (GM.ok) drawGMap(ox, oz, s, W);
   const P = (x, z) => [(x - ox) * s, (z - oz) * s];
   for (const p of D.pois){ if (p.k !== 'metano' && p.k !== 'place') continue; const [u, v] = P(p.x, p.z); mg.fillStyle = p.k === 'metano' ? '#2f8f7a' : '#231a14'; mg.beginPath(); mg.arc(u, v, p.k === 'metano' ? 9 : 5, 0, 7); mg.fill(); if (p.k === 'metano'){ mg.fillStyle = '#fff'; mg.font = '800 11px Rubik'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('M', u, v + 1); } }
-  const t = MISSIONS[missionIdx].target(); if (t){ let [u, v] = P(t.x, t.z); u = Math.max(8, Math.min(W - 8, u)); v = Math.max(8, Math.min(W - 8, v)); mg.fillStyle = '#c4502f'; mg.beginPath(); mg.arc(u, v, 8, 0, 7); mg.fill(); }
+  const t = PASS ? PASS.f.dest : FREE ? null : STORY.on ? storyTarget() : MISSIONS[missionIdx].target(); if (t){ let [u, v] = P(t.x, t.z); u = Math.max(8, Math.min(W - 8, u)); v = Math.max(8, Math.min(W - 8, v)); mg.fillStyle = '#c4502f'; mg.beginPath(); mg.arc(u, v, 8, 0, 7); mg.fill(); }
   const [u, v] = P(car.x, car.z); mg.translate(u, v); mg.rotate(-car.h + Math.PI); mg.fillStyle = '#231a14'; mg.strokeStyle = '#fff'; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(0, -11); mg.lineTo(8, 9); mg.lineTo(0, 4); mg.lineTo(-8, 9); mg.closePath(); mg.fill(); mg.stroke(); mg.restore(); }
 
 /* ---------- minimappa Google Maps 2D via Cesium ion ---------- */
@@ -794,12 +853,13 @@ function step(dt){
       car.v *= imp > 3 ? 0.35 : 0.92; } }
   const [x0, z0, x1, z1] = D.bounds; car.x = Math.max(x0 - 250, Math.min(x1 + 250, car.x)); car.z = Math.max(z0 - 250, Math.min(z1 + 250, car.z));
   // missioni
-  const m = FREE ? { target: () => null } : MISSIONS[missionIdx], t = m.target();
+  if (STORY.on && !FREE) storyStep(dt);
+  const m = FREE || STORY.on ? { target: () => null } : MISSIONS[missionIdx], t = m.target();
   if (t){ const d = Math.hypot(t.x - car.x, t.z - car.z); $('#mDist').textContent = d > 1000 ? (d / 1000).toFixed(1) + ' km' : Math.round(d) + ' m';
     if (d < m.r + (G.on && G.ready ? 5 : 0) && Math.abs(car.v) < 1.2){
       if (m.refuel){ refuel += dt; car.gas = Math.min(1, car.gas + dt * 0.25); $('#mDist').textContent = 'Rifornimento… ' + Math.round(car.gas * 100) + '%'; if (car.gas >= 1){ refuel = 0; toast('Pieno di metano fatto', 2); setMission(missionIdx + 1); } }
       else { toast('Arrivato!', 1.8); setMission(missionIdx + 1); } } }
-  else { $('#mDist').textContent = ''; if (Math.hypot(ESSO.x - car.x, ESSO.z - car.z) < 11 && Math.abs(car.v) < 1.2 && car.gas < 1){ car.gas = Math.min(1, car.gas + dt * 0.25); } }
+  else { if (!STORY.on && !PASS) $('#mDist').textContent = ''; if (Math.hypot(ESSO.x - car.x, ESSO.z - car.z) < 11 && Math.abs(car.v) < 1.2 && car.gas < 1){ car.gas = Math.min(1, car.gas + dt * 0.25); } }
   for (const p of D.pois) if (p.k === 'fuel' && Math.hypot(p.x - car.x, p.z - car.z) < 12 && Math.abs(car.v) < 1 && !p._t){ p._t = 1; toast(p.n + ': qui il metano non c’è', 2.2); setTimeout(() => p._t = 0, 6000); }
   // HUD
   $('#speed').firstChild.nodeValue = Math.round(Math.abs(car.v) * 3.6);
@@ -828,7 +888,7 @@ function render(dt, time){
       const t = ((s[0] - ax) * sz - (s[1] - az) * sx) / den, w = ((s[0] - ax) * rz - (s[1] - az) * rx) / den; if (t > 0 && t < tmin && w >= 0 && w <= 1) tmin = t; }
     if (tmin < 1){ const f = Math.max(0.18, tmin - 0.06); camPos.x = ax + (camPos.x - ax) * f; camPos.z = az + (camPos.z - az) * f; camPos.y = Math.max(camPos.y, car.y + 2.6 + (1 - f) * 2.5); } }
   TREE.car.value.set(car.x, car.y, car.z); camera.position.copy(camPos); look.set(car.x + fx * 4, 1.2 + car.y, car.z + fz * 4); camera.lookAt(look);
-  const t = PASS ? PASS.f.dest : FREE ? null : MISSIONS[missionIdx].target();
+  const t = PASS ? PASS.f.dest : FREE ? null : STORY.on ? storyTarget() : MISSIONS[missionIdx].target();
   friendsRender(dt, time);
   if (t && G.on && G.ready && (ringT -= dt) <= 0){ ringT = 0.5; G.ray.set(new THREE.Vector3(t.x, 3000, t.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000; const h = G.ray.intersectObject(G.tiles.group, true)[0]; if (h) ring.position.y = h.point.y + 0.4; }
   if (t){ arrow.position.set(car.x, car.y + 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, car.y + 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
@@ -929,7 +989,7 @@ function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.di
     let saved = ''; try { saved = localStorage.getItem('cesiumToken') || ''; } catch(_){}
     $('#tok').value = window.CESIUM_TOKEN || saved;
     $('#go').onclick = () => { FREE = $('#free').checked; try { localStorage.setItem('freeMode', FREE ? '1' : ''); } catch(_){}
-      if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; }
+      if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; } else if (FRIENDS.length) storyStart(LASTPACK);
       const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true;
       if (tk){ try { localStorage.setItem('cesiumToken', tk); } catch(_){} toast('Carico la città Google 3D…', 3); startGoogle(tk).catch(e => { toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); }); }
       else toast('Brum brum. Metano in riserva!', 2.2); };
