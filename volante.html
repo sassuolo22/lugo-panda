@@ -50,13 +50,16 @@ const $ = s => document.querySelector(s);
 const id = new URLSearchParams(location.search).get('id');
 const S = { s: 0, g: 0, b: 0, roll: 0, zero: 0, inv: 1, conn: null, sens: 0, l: 0, r: 0 };
 try { S.inv = +(localStorage.getItem('wheelInv') || 1); } catch(_){}
-const MAX = 40 * Math.PI / 180; // angolo per sterzata piena
+const MAX = 30 * Math.PI / 180; // angolo per sterzata piena
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-function onMotion(e){ const g = e.accelerationIncludingGravity; if (!g || g.x == null) return; S.sens = 2;
-  S.roll = Math.atan2(g.y, g.x); }
-function onOrient(e){ if (S.sens === 2 || e.beta == null) return; S.sens = 1; // riserva se devicemotion non arriva
-  S.roll = (e.beta || 0) * Math.PI / 180 * ((screen.orientation?.angle ?? window.orientation ?? 90) === 270 || window.orientation === -90 ? -1 : 1); }
+// sterzo = quanto si alza un'estremita del lato lungo del telefono (asse y del dispositivo).
+// Funziona col telefono in orizzontale, sia tenuto dritto davanti a te sia inclinato come un joypad.
+const land = () => { const a = screen.orientation?.angle ?? (window.orientation < 0 ? 270 : window.orientation ?? 90); return a === 270 || a === -90 ? -1 : 1; };
+function setRoll(ux, uy, uz){ const n = Math.hypot(ux, uy, uz) || 1; S.roll = Math.asin(Math.max(-1, Math.min(1, uy / n))) * land(); }
+function onMotion(e){ const g = e.accelerationIncludingGravity; if (!g || g.x == null) return; S.sens = 2; setRoll(g.x, g.y, g.z); }
+function onOrient(e){ if (S.sens === 2 || e.beta == null) return; S.sens = 1;
+  const b = e.beta * Math.PI / 180, c = (e.gamma || 0) * Math.PI / 180; setRoll(-Math.sin(c) * Math.cos(b), Math.sin(b), Math.cos(b) * Math.cos(c)); }
 function steer(){ if (S.l || S.r) return S.r - S.l; if (!S.sens) return 0; let a = wrap(S.roll - S.zero) * S.inv; const dead = 2 * Math.PI / 180;
   a = Math.abs(a) < dead ? 0 : a - Math.sign(a) * dead; return Math.max(-1, Math.min(1, a / MAX)); }
 
