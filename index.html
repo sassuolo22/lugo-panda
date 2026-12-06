@@ -460,8 +460,8 @@ addEventListener('resize', () => { if (ENC.on) encSize(); });
 const STORY = { on: false, steps: [], i: 0, stars: 0, log: [], leg: null };
 const fmtT = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 function storyBuild(pack){ const byId = Object.fromEntries(FRIENDS.map(f => [f.id, f]));
-  let order = (pack.story || []).map(id => byId[id]).filter(Boolean);
-  if (!order.length){ let px = ESSO.x, pz = ESSO.z; const left = FRIENDS.slice(); // il piu vicino ogni volta, partendo dall'Esso
+  const order = (pack.story || []).map(id => byId[id]).filter(Boolean); // primi capitoli fissati nel pacchetto, il resto in ordine di vicinanza
+  { const last = order[order.length - 1]; let px = last ? last.dest.x : ESSO.x, pz = last ? last.dest.z : ESSO.z; const left = FRIENDS.filter(f => !order.includes(f));
     while (left.length){ let bi = 0, bd = 1e9; left.forEach((f, i) => { const d = Math.hypot(f.home.x - px, f.home.z - pz); if (d < bd){ bd = d; bi = i; } }); const f = left.splice(bi, 1)[0]; order.push(f); px = f.dest.x; pz = f.dest.z; } }
   const pav = D.pois.find(p => p.n === 'Pavaglione'); STORY.meet = pack.meet || (pav ? { x: pav.x, z: pav.z, name: 'il Pavaglione' } : { ...SANPO, name: 'la chiesa di San Potito' });
   STORY.steps = [{ k: 'refuel' }, ...order.map(f => ({ k: 'friend', f })), { k: 'final' }]; STORY.i = 0; STORY.stars = 0; STORY.log = []; }
