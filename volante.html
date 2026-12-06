@@ -58,7 +58,7 @@ const $ = s => document.querySelector(s);
 const id = new URLSearchParams(location.search).get('id');
 const S = { s: 0, g: 0, b: 0, roll: 0, zero: 0, inv: 1, conn: null, sens: 0, l: 0, r: 0 };
 try { S.inv = +(localStorage.getItem('wheelInv') || 1); } catch(_){}
-const MAX = 32 * Math.PI / 180; // angolo per sterzata piena
+const MAX = 36 * Math.PI / 180; // angolo per sterzata piena
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Due modi di sterzare (pulsante "Modo"):
