@@ -47,7 +47,7 @@
   <div id="mid">
     <div id="wheel" aria-hidden="true"></div>
     <div id="row" class="arrows" style="display:none"><button class="small big" id="lft">◀</button><button class="small big" id="rgt">▶</button></div>
-    <div id="row"><button class="small" id="center">Centra</button><button class="small" id="inv">Inverti</button><button class="small" id="mode"></button></div>
+    <div id="row"><button class="small" id="center">Centra</button><button class="small" id="inv">Inverti</button></div>
     <div id="acts"></div><div id="st">Non collegato</div><div id="dbg" style="font-size:12px;opacity:.6"></div>
   </div>
   <button class="pedal" id="gas">GAS</button>
@@ -64,9 +64,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // Due modi di sterzare (pulsante "Modo"):
 //  volante: come la prima versione, rotazione nel piano dello schermo
 //  joypad : inclinazione del lato lungo (telefono tenuto quasi piatto)
-let MODE = 'volante'; try { MODE = localStorage.getItem('wheelMode') || 'volante'; } catch(_){}
-function setRoll(ux, uy, uz){ if (MODE === 'volante') S.roll = Math.atan2(uy, ux); // come la prima versione
-  else { const n = Math.hypot(ux, uy, uz) || 1; S.roll = Math.asin(Math.max(-1, Math.min(1, uy / n))); } }
+function setRoll(ux, uy){ S.roll = Math.atan2(uy, ux); } // rotazione nel piano dello schermo, come un volante
 function onMotion(e){ const g = e.accelerationIncludingGravity; if (!g || g.x == null) return; S.sens = 2; setRoll(g.x, g.y, g.z); }
 function onOrient(e){ if (S.sens === 2 || e.beta == null) return; S.sens = 1;
   const b = e.beta * Math.PI / 180, c = (e.gamma || 0) * Math.PI / 180; setRoll(-Math.sin(c) * Math.cos(b), Math.sin(b), Math.cos(b) * Math.cos(c)); }
@@ -78,8 +76,6 @@ function hold(el, key){ const on = v => { S[key] = v; el.classList.toggle('on', 
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => on(0)); }
 hold($('#gas'), 'g'); hold($('#brk'), 'b'); hold($('#lft'), 'l'); hold($('#rgt'), 'r');
 $('#center').onclick = () => { S.zero = S.roll; };
-const showMode = () => { $('#mode').textContent = 'Modo: ' + MODE; }; showMode();
-$('#mode').onclick = () => { MODE = MODE === 'volante' ? 'joypad' : 'volante'; try { localStorage.setItem('wheelMode', MODE); } catch(_){} showMode(); setTimeout(() => { S.zero = S.roll; }, 100); };
 $('#inv').onclick = () => { S.inv *= -1; try { localStorage.setItem('wheelInv', S.inv); } catch(_){} };
 const press = id => { if (S.conn?.open) S.conn.send({ click: id }); if (navigator.vibrate) navigator.vibrate(25); };
 let lastBtns = '';
