@@ -19,6 +19,7 @@
   #wheel::after{content:"";position:absolute;left:10%;right:10%;top:calc(50% - 6px);height:12px;background:var(--paper);border-radius:6px}
   .small{border:2px solid var(--paper);background:transparent;color:var(--paper);border-radius:12px;font:700 14px system-ui,sans-serif;min-height:44px;padding:0 14px}
   #row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .big{min-width:84px;min-height:60px;font-size:26px}.big.on{background:var(--paper);color:var(--ink)}
   #st{font-size:13px;opacity:.85;min-height:2.6em}
   #start{position:fixed;inset:0;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;z-index:5}
   #start button{font:800 20px system-ui,sans-serif;border:0;border-radius:16px;background:var(--gas);color:#fff;min-height:64px;padding:0 28px}
@@ -37,6 +38,7 @@
   <button class="pedal" id="brk">FRENO</button>
   <div id="mid">
     <div id="wheel" aria-hidden="true"></div>
+    <div id="row" class="arrows" style="display:none"><button class="small big" id="lft">◀</button><button class="small big" id="rgt">▶</button></div>
     <div id="row"><button class="small" id="center">Centra</button><button class="small" id="inv">Inverti</button><button class="small" id="pick">Fai salire (E)</button></div>
     <div id="st">Non collegato</div>
   </div>
@@ -46,20 +48,22 @@
 <script>
 const $ = s => document.querySelector(s);
 const id = new URLSearchParams(location.search).get('id');
-const S = { s: 0, g: 0, b: 0, roll: 0, zero: 0, inv: 1, conn: null };
+const S = { s: 0, g: 0, b: 0, roll: 0, zero: 0, inv: 1, conn: null, sens: 0, l: 0, r: 0 };
 try { S.inv = +(localStorage.getItem('wheelInv') || 1); } catch(_){}
 const MAX = 40 * Math.PI / 180; // angolo per sterzata piena
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-function onMotion(e){ const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+function onMotion(e){ const g = e.accelerationIncludingGravity; if (!g || g.x == null) return; S.sens = 2;
   S.roll = Math.atan2(g.y, g.x); }
-function steer(){ let a = wrap(S.roll - S.zero) * S.inv; const dead = 2 * Math.PI / 180;
+function onOrient(e){ if (S.sens === 2 || e.beta == null) return; S.sens = 1; // riserva se devicemotion non arriva
+  S.roll = (e.beta || 0) * Math.PI / 180 * ((screen.orientation?.angle ?? window.orientation ?? 90) === 270 || window.orientation === -90 ? -1 : 1); }
+function steer(){ if (S.l || S.r) return S.r - S.l; if (!S.sens) return 0; let a = wrap(S.roll - S.zero) * S.inv; const dead = 2 * Math.PI / 180;
   a = Math.abs(a) < dead ? 0 : a - Math.sign(a) * dead; return Math.max(-1, Math.min(1, a / MAX)); }
 
 function hold(el, key){ const on = v => { S[key] = v; el.classList.toggle('on', !!v); };
   el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch(_){} on(1); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => on(0)); }
-hold($('#gas'), 'g'); hold($('#brk'), 'b');
+hold($('#gas'), 'g'); hold($('#brk'), 'b'); hold($('#lft'), 'l'); hold($('#rgt'), 'r');
 $('#center').onclick = () => { S.zero = S.roll; };
 $('#inv').onclick = () => { S.inv *= -1; try { localStorage.setItem('wheelInv', S.inv); } catch(_){} };
 $('#pick').onclick = () => { if (S.conn?.open) S.conn.send({ e: 1 }); };
@@ -77,8 +81,11 @@ function connect(){
 }
 
 $('#go').onclick = async () => {
-  try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission){ const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted'){ $('#st0').textContent = 'Serve il permesso per i sensori di movimento.'; return; } } } catch(e){ $('#st0').textContent = 'Permesso sensori non concesso.'; return; }
-  addEventListener('devicemotion', onMotion);
+  // iPhone: chiede il permesso; Android: nessun popup, i sensori sono gia attivi (se il sito non li ha bloccati)
+  for (const E of [window.DeviceMotionEvent, window.DeviceOrientationEvent]) try { if (E?.requestPermission) await E.requestPermission(); } catch(_){}
+  addEventListener('devicemotion', onMotion); addEventListener('deviceorientation', onOrient);
+  setTimeout(() => { if (!S.sens){ document.querySelector('.arrows').style.display = 'flex'; $('#wheel').style.opacity = .3;
+    $('#st').textContent = 'Sensori bloccati: usa le frecce ◀ ▶. Per il volante apri il link in Chrome (non dentro l’app del QR) e controlla Impostazioni sito → Sensori di movimento.'; } }, 1800);
   try { await document.documentElement.requestFullscreen?.(); await screen.orientation?.lock?.('landscape'); } catch(_){}
   try { await navigator.wakeLock?.request('screen'); } catch(_){}
   $('#start').style.display = 'none';
