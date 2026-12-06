@@ -139,6 +139,8 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
     <button class="btn" id="packPaste" type="button" style="margin-top:6px">Usa il testo incollato</button></details>
   <p id="packInfo" style="margin:-4px 0 10px;font-size:13px;opacity:.8"></p>
   <button class="btn" id="shareBtn" type="button" style="margin:0 0 10px">Condividi link con amici e token</button>
+  <label id="spawnRow" style="display:none;font-size:14px;font-weight:700;margin:0 0 12px">Parti vicino a
+    <select id="spawn" style="display:block;width:100%;min-height:44px;font:16px Rubik,sans-serif;border-radius:10px;border:2px solid #d9c9ad;padding:0 8px;margin-top:6px"><option value="">San Potito (partenza normale)</option></select></label>
   <button class="btn" id="go" disabled>Carico Lugo…</button>
   <p id="err"></p>
 </div></div>
@@ -507,6 +509,12 @@ function storyStart(pack){ if (!FRIENDS.length) return; storyBuild(pack); STORY.
 let LASTPACK = {};
 window.__S = { cur: storyCur, ESSO: () => ESSO, meet: () => STORY.meet, jumpFinal: () => { STORY.i = STORY.steps.length - 1; storyShow(); } };
 
+function spawnUI(){ $('#spawnRow').style.display = $('#free').checked && FRIENDS.length ? 'block' : 'none'; }
+document.getElementById('free').addEventListener('change', () => spawnUI());
+function spawnNear(id){ const f = FRIENDS.find(q => q.id === id); if (!f) return; // sulla strada piu vicina, una quindicina di metri prima, rivolti verso l'amico
+  const r = nearestDriveFar(f.x, f.z), back = 15; car.x = r.qx - Math.sin(r.h) * back; car.z = r.qz - Math.cos(r.h) * back; car.h = r.h;
+  if (Math.sin(car.h) * (f.x - car.x) + Math.cos(car.h) * (f.z - car.z) < 0){ car.x = r.qx + Math.sin(r.h) * back; car.z = r.qz + Math.cos(r.h) * back; car.h += Math.PI; }
+  car.v = 0; car.steer = 0; Object.assign(safe, { x: car.x, z: car.z, h: car.h }); setTimeout(() => toast('Sei vicino a ' + (f.tag || f.nick || f.name), 2.2), 1800); }
 let FRIENDS = [], PASS = null, talkT = 0, chatT = 8, lastNear = null;
 function say(f, text, s = 4.5){ const e = $('#talk'); e.innerHTML = ''; const b = document.createElement('b'); b.textContent = (f.tag || f.nick || f.name) + ': '; e.append(b, document.createTextNode(text)); e.classList.add('show'); talkT = s; }
 const pickOne = a => a && a.length ? a[Math.floor(Math.random() * a.length)] : null;
@@ -548,6 +556,8 @@ function spawnFriends(pack){
     if (f.house?.img) F.fac = addFacade(F);
     FRIENDS.push(F); }
   if (FRIENDS.some(f => f.house?.img) && !document.getElementById('credit2')){ const c = document.createElement('div'); c.id = 'credit2'; c.textContent = pack.credit || 'Facciate: immagini © Google'; c.style.cssText = 'position:fixed;right:8px;bottom:14px;font-size:10px;color:rgba(35,26,20,.7);pointer-events:none'; document.body.append(c); }
+  const sel = $('#spawn'), keep = sel.value; sel.replaceChildren(sel.options[0]); for (const f of FRIENDS){ const o = document.createElement('option'); o.value = f.id; o.textContent = f.tag || f.nick || f.name; sel.append(o); } sel.value = [...sel.options].some(o => o.value === keep) ? keep : '';
+  spawnUI();
   window.__FR = FRIENDS; $('#packInfo').textContent = FRIENDS.length ? 'Amici caricati: ' + FRIENDS.map(f => f.tag || f.nick || f.name).join(', ') : '';
 }
 function loadPack(text){ try { const p = JSON.parse(text); spawnFriends(p); LASTPACK = p; try { localStorage.setItem('friendsPack', text); } catch(_){ $('#packInfo').textContent += ' (troppo grande per essere ricordato: ricaricalo a ogni avvio)'; } return true; } catch(e){ $('#packInfo').textContent = 'File non valido: ' + e.message; return false; } }
@@ -686,7 +696,7 @@ beacon.position.y = 30; ring.add(beacon); beacon.rotation.x = Math.PI / 2; beaco
 /* ---------- stato ---------- */
 const car = { x: 0, y: 0, pitch: 0, z: 0, h: 0, v: 0, steer: 0, gas: 0.22, benz: 0.35, bumps: 0 };
 let FREE = false;
-try { if (localStorage.getItem('freeMode')) document.getElementById('free').checked = true; } catch(_){}
+try { if (localStorage.getItem('freeMode')) document.getElementById('free').checked = true; } catch(_){} spawnUI();
 const GAS_RANGE = 9000, BENZ_RANGE = 3500, VMAX = 41, VOFF = 14;
 const keys = { gas: 0, brake: 0, left: 0, right: 0 };
 /* volante col telefono: collegamento diretto WebRTC tramite PeerJS, il telefono apre volante.html?id=… */
@@ -989,7 +999,7 @@ function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.di
     let saved = ''; try { saved = localStorage.getItem('cesiumToken') || ''; } catch(_){}
     $('#tok').value = window.CESIUM_TOKEN || saved;
     $('#go').onclick = () => { FREE = $('#free').checked; try { localStorage.setItem('freeMode', FREE ? '1' : ''); } catch(_){}
-      if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; } else if (FRIENDS.length) storyStart(LASTPACK);
+      if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; if ($('#spawn').value) spawnNear($('#spawn').value); } else if (FRIENDS.length) storyStart(LASTPACK);
       const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true;
       if (tk){ try { localStorage.setItem('cesiumToken', tk); } catch(_){} toast('Carico la città Google 3D…', 3); startGoogle(tk).catch(e => { toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); }); }
       else toast('Brum brum. Metano in riserva!', 2.2); };
