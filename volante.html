@@ -20,6 +20,13 @@
   .small{border:2px solid var(--paper);background:transparent;color:var(--paper);border-radius:12px;font:700 14px system-ui,sans-serif;min-height:44px;padding:0 14px}
   #row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
   .big{min-width:84px;min-height:60px;font-size:26px}.big.on{background:var(--paper);color:var(--ink)}
+  #acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  #acts button{border:0;border-radius:12px;background:var(--paper);color:var(--ink);font:800 15px system-ui,sans-serif;min-height:48px;padding:0 14px}
+  #enc{position:fixed;inset:0;z-index:3;display:none;background:rgba(35,26,20,.94);flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center}
+  #enc.show{display:flex}#enc p{margin:0;font-size:17px;font-weight:700;max-width:90%}
+  #enc div{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  #enc button{border:0;border-radius:16px;font:800 20px system-ui,sans-serif;min-height:64px;min-width:150px;padding:0 18px;background:var(--paper);color:var(--ink)}
+  #enc button:first-child{background:var(--gas);color:#fff}
   #st{font-size:13px;opacity:.85;min-height:2.6em}
   #start{position:fixed;inset:0;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;z-index:5}
   #start button{font:800 20px system-ui,sans-serif;border:0;border-radius:16px;background:var(--gas);color:#fff;min-height:64px;padding:0 28px}
@@ -33,14 +40,15 @@
   <div id="st0">Tieni il telefono in orizzontale e giralo come un volante.</div>
   <button id="go">Collega al PC</button>
 </div>
+<div id="enc"><p id="encT"></p><div id="encB"></div></div>
 <div id="rot">Gira il telefono in orizzontale</div>
 <div id="wrap">
   <button class="pedal" id="brk">FRENO</button>
   <div id="mid">
     <div id="wheel" aria-hidden="true"></div>
     <div id="row" class="arrows" style="display:none"><button class="small big" id="lft">◀</button><button class="small big" id="rgt">▶</button></div>
-    <div id="row"><button class="small" id="center">Centra</button><button class="small" id="inv">Inverti</button><button class="small" id="mode"></button><button class="small" id="pick">Fai salire (E)</button></div>
-    <div id="st">Non collegato</div><div id="dbg" style="font-size:12px;opacity:.6"></div>
+    <div id="row"><button class="small" id="center">Centra</button><button class="small" id="inv">Inverti</button><button class="small" id="mode"></button></div>
+    <div id="acts"></div><div id="st">Non collegato</div><div id="dbg" style="font-size:12px;opacity:.6"></div>
   </div>
   <button class="pedal" id="gas">GAS</button>
 </div>
@@ -50,7 +58,7 @@ const $ = s => document.querySelector(s);
 const id = new URLSearchParams(location.search).get('id');
 const S = { s: 0, g: 0, b: 0, roll: 0, zero: 0, inv: 1, conn: null, sens: 0, l: 0, r: 0 };
 try { S.inv = +(localStorage.getItem('wheelInv') || 1); } catch(_){}
-const MAX = 40 * Math.PI / 180; // angolo per sterzata piena
+const MAX = 32 * Math.PI / 180; // angolo per sterzata piena
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Due modi di sterzare (pulsante "Modo"):
@@ -73,7 +81,13 @@ $('#center').onclick = () => { S.zero = S.roll; };
 const showMode = () => { $('#mode').textContent = 'Modo: ' + MODE; }; showMode();
 $('#mode').onclick = () => { MODE = MODE === 'volante' ? 'joypad' : 'volante'; try { localStorage.setItem('wheelMode', MODE); } catch(_){} showMode(); setTimeout(() => { S.zero = S.roll; }, 100); };
 $('#inv').onclick = () => { S.inv *= -1; try { localStorage.setItem('wheelInv', S.inv); } catch(_){} };
-$('#pick').onclick = () => { if (S.conn?.open) S.conn.send({ e: 1 }); };
+const press = id => { if (S.conn?.open) S.conn.send({ click: id }); if (navigator.vibrate) navigator.vibrate(25); };
+let lastBtns = '';
+function onPC(d){ if (!d.btns) return; const key = JSON.stringify(d.btns) + d.talk; if (key === lastBtns) return; lastBtns = key;
+  const enc = d.btns.filter(b => b.big), rest = d.btns.filter(b => !b.big);
+  $('#enc').classList.toggle('show', enc.length > 0); $('#encT').textContent = d.talk || '';
+  $('#encB').replaceChildren(...enc.map(b => { const e = document.createElement('button'); e.textContent = b.t; e.onclick = () => press(b.id); return e; }));
+  $('#acts').replaceChildren(...rest.map(b => { const e = document.createElement('button'); e.textContent = b.t; e.onclick = () => press(b.id); return e; })); }
 
 function connect(){
   if (!id){ $('#st').textContent = 'Manca il codice: inquadra il QR dal PC.'; return; }
@@ -82,6 +96,7 @@ function connect(){
   const peer = new Peer();
   peer.on('open', () => { const c = peer.connect(id, { reliable: false, serialization: 'json' }); S.conn = c;
     c.on('open', () => { $('#st').textContent = 'Collegato! Gira il telefono per sterzare.'; if (navigator.vibrate) navigator.vibrate(60); });
+    c.on('data', onPC);
     c.on('close', () => { $('#st').textContent = 'Scollegato. Ricarica la pagina per riprovare.'; });
     c.on('error', e => { $('#st').textContent = 'Errore: ' + e.type; }); });
   peer.on('error', e => { $('#st').textContent = e.type === 'peer-unavailable' ? 'Il PC non risponde: riapri il QR sul PC e riprova.' : 'Errore di rete: ' + e.type; });

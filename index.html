@@ -88,7 +88,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 
 <div id="enc" role="dialog" aria-modal="true" aria-labelledby="encName"><canvas id="encCv"></canvas>
   <div id="encTag"><b id="encName"></b><span id="encLv"></span><div class="hp"><i></i></div></div>
-  <div id="encBox"><p id="encText" aria-live="polite"></p><div id="encMenu"><button data-a="ride">▶ FAI SALIRE</button><button data-a="talk">PARLA</button><button data-a="run">SCAPPA</button></div></div></div>
+  <div id="encBox"><p id="encText" aria-live="polite"></p><div id="encMenu"><button id="encRide" data-a="ride">▶ FAI SALIRE</button><button id="encTalk" data-a="talk">PARLA</button><button id="encRun" data-a="run">SCAPPA</button></div></div></div>
 <div id="wheelBox" role="dialog" aria-modal="true" aria-labelledby="wheelTtl"><div id="wheelCard">
   <b id="wheelTtl" style="font-size:18px">Volante col telefono</b>
   <div id="wheelQr"></div><small id="wheelUrl"></small>
@@ -643,12 +643,18 @@ async function openWheel(){
   if (PHONE.peer && !PHONE.peer.destroyed && PHONE.peer.id) return show(PHONE.peer.id);
   const peer = PHONE.peer = new Peer('lugopanda-' + Math.random().toString(36).slice(2, 8));
   peer.on('open', show);
-  peer.on('connection', c => { c.on('open', () => { PHONE.on = true; PHONE.t = performance.now(); $('#wheelSt').textContent = 'Telefono collegato! Chiudi e guida.'; toast('Volante collegato', 2); setTimeout(() => $('#wheelBox').classList.remove('show'), 1200); });
-    c.on('data', d => { if (d.e){ dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); return; } PHONE.s = +d.s || 0; PHONE.g = d.g ? 1 : 0; PHONE.b = d.b ? 1 : 0; PHONE.t = performance.now(); });
+  peer.on('connection', c => { PHONE.conn = c; c.on('open', () => { PHONE.on = true; PHONE.sent = ''; PHONE.t = performance.now(); $('#wheelSt').textContent = 'Telefono collegato! Chiudi e guida.'; toast('Volante collegato', 2); setTimeout(() => $('#wheelBox').classList.remove('show'), 1200); });
+    c.on('data', d => { if (d.click){ const el = document.getElementById(d.click); if (el && el.offsetParent !== null) el.click(); return; } if (d.e){ dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); return; } PHONE.s = +d.s || 0; PHONE.g = d.g ? 1 : 0; PHONE.b = d.b ? 1 : 0; PHONE.t = performance.now(); });
     c.on('close', () => { PHONE.on = false; PHONE.s = PHONE.g = PHONE.b = 0; toast('Volante scollegato: usa la tastiera', 2.5); }); });
   peer.on('error', e => { $('#wheelSt').textContent = 'Errore di collegamento: ' + e.type + '. Puoi sempre usare la tastiera.'; });
 }
-$('#wheelBtn').onclick = openWheel; $('#wheelClose').onclick = () => $('#wheelBox').classList.remove('show');
+$('#wheelBtn').onclick = openWheel;
+/* manda al telefono i pulsanti cliccabili visibili sullo schermo, cosi si toccano dal volante */
+const MIRROR = ['encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'resetBtn', 'camBtn'];
+setInterval(() => { const c = PHONE.conn; if (!PHONE.on || !c?.open) return;
+  const btns = MIRROR.map(id => document.getElementById(id)).filter(el => el && el.offsetParent !== null && getComputedStyle(el).display !== 'none')
+    .map(el => ({ id: el.id, t: el.textContent.replace(/\s*\(E\)\s*$/, '').trim(), big: el.id.startsWith('enc') }));
+  const key = JSON.stringify(btns); if (key !== PHONE.sent || performance.now() - (PHONE.sentT || 0) > 3000){ PHONE.sent = key; PHONE.sentT = performance.now(); c.send({ btns, talk: ENC.on ? $('#encText').textContent : '' }); } }, 250); $('#wheelClose').onclick = () => $('#wheelBox').classList.remove('show');
 let LAKES = [];
 const safe = { x: 0, z: 0, h: 0, y: 0 }; let safeT = 0;
 let camMode = 0, bigMap = false, started = false, missionIdx = 0, refuel = 0, lastBumpMsg = 0;
