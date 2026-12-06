@@ -61,6 +61,11 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #encMenu button:hover,#encMenu button:focus-visible{background:#ffe39a;outline:none}
 @media (max-width:640px){#encBox{flex-direction:column}#encMenu{grid-template-columns:1fr 1fr 1fr;min-width:0}#encMenu button{text-align:center;font-size:13px;padding:0 4px}}
 @media (prefers-reduced-motion:reduce){#enc.show{animation:none}}
+#wheelBox{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(35,26,20,.72)}
+#wheelBox.show{display:flex}
+#wheelCard{background:var(--paper);color:var(--ink);border-radius:18px;padding:18px 20px;max-width:min(380px,92vw);text-align:center;box-shadow:0 6px 0 var(--shade)}
+#wheelCard canvas,#wheelCard img{display:block;margin:10px auto;image-rendering:pixelated;width:220px;height:220px}
+#wheelCard small{display:block;word-break:break-all;font-size:11px;opacity:.75;margin:6px 0 10px}
 #talk{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);max-width:min(560px,86vw);background:var(--paper);color:var(--ink);border-radius:16px;padding:10px 16px;font-size:16px;line-height:1.35;box-shadow:0 4px 0 var(--shade);opacity:0;transition:opacity .25s;pointer-events:none;z-index:5}
 #talk.show{opacity:1}#talk b{color:#c4502f}
 #pickBtn{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);display:none;background:#2f8f7a;color:#fff;z-index:6}
@@ -84,9 +89,14 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="enc" role="dialog" aria-modal="true" aria-labelledby="encName"><canvas id="encCv"></canvas>
   <div id="encTag"><b id="encName"></b><span id="encLv"></span><div class="hp"><i></i></div></div>
   <div id="encBox"><p id="encText" aria-live="polite"></p><div id="encMenu"><button data-a="ride">▶ FAI SALIRE</button><button data-a="talk">PARLA</button><button data-a="run">SCAPPA</button></div></div></div>
+<div id="wheelBox" role="dialog" aria-modal="true" aria-labelledby="wheelTtl"><div id="wheelCard">
+  <b id="wheelTtl" style="font-size:18px">Volante col telefono</b>
+  <div id="wheelQr"></div><small id="wheelUrl"></small>
+  <p id="wheelSt" style="margin:0 0 12px;font-size:14px">Inquadra il QR col telefono.</p>
+  <button class="btn" id="wheelClose" type="button">Chiudi</button></div></div>
 <div id="talk" aria-live="polite"></div><button class="btn" id="pickBtn"></button>
 <div id="hudL"><div id="mission" class="card" aria-live="polite"><b id="mTitle">Missione</b><p id="mText">…</p><p class="dist" id="mDist"></p></div>
-<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button></div></div>
+<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button></div></div>
 <div id="mapWrap" class="card" title="Tocca per ingrandire"><canvas id="mini" width="340" height="340"></canvas></div>
 
 <div id="dash" class="card">
@@ -620,6 +630,25 @@ let FREE = false;
 try { if (localStorage.getItem('freeMode')) document.getElementById('free').checked = true; } catch(_){}
 const GAS_RANGE = 9000, BENZ_RANGE = 3500, VMAX = 41, VOFF = 14;
 const keys = { gas: 0, brake: 0, left: 0, right: 0 };
+/* volante col telefono: collegamento diretto WebRTC tramite PeerJS, il telefono apre volante.html?id=… */
+const PHONE = { on: false, s: 0, g: 0, b: 0, t: 0, peer: null };
+const loadJS = src => new Promise((ok, ko) => { if ([...document.scripts].some(x => x.src === src)) return ok(); const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => ko(new Error('non carico ' + src)); document.head.append(e); });
+async function openWheel(){
+  $('#wheelBox').classList.add('show'); $('#wheelSt').textContent = 'Preparo il collegamento…';
+  try { await loadJS('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'); await loadJS('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'); }
+  catch(e){ $('#wheelSt').textContent = 'Non riesco a caricare le librerie: ' + e.message; return; }
+  const show = id => { const url = new URL('volante.html?id=' + encodeURIComponent(id), location.href).href, q = qrcode(0, 'M'); q.addData(url); q.make();
+    $('#wheelQr').innerHTML = q.createImgTag(6, 8, 'QR del volante'); $('#wheelUrl').textContent = url;
+    $('#wheelSt').textContent = PHONE.on ? 'Telefono collegato.' : 'Inquadra il QR col telefono (stesso Wi-Fi è meglio).'; };
+  if (PHONE.peer && !PHONE.peer.destroyed && PHONE.peer.id) return show(PHONE.peer.id);
+  const peer = PHONE.peer = new Peer('lugopanda-' + Math.random().toString(36).slice(2, 8));
+  peer.on('open', show);
+  peer.on('connection', c => { c.on('open', () => { PHONE.on = true; PHONE.t = performance.now(); $('#wheelSt').textContent = 'Telefono collegato! Chiudi e guida.'; toast('Volante collegato', 2); setTimeout(() => $('#wheelBox').classList.remove('show'), 1200); });
+    c.on('data', d => { if (d.e){ dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); return; } PHONE.s = +d.s || 0; PHONE.g = d.g ? 1 : 0; PHONE.b = d.b ? 1 : 0; PHONE.t = performance.now(); });
+    c.on('close', () => { PHONE.on = false; PHONE.s = PHONE.g = PHONE.b = 0; toast('Volante scollegato: usa la tastiera', 2.5); }); });
+  peer.on('error', e => { $('#wheelSt').textContent = 'Errore di collegamento: ' + e.type + '. Puoi sempre usare la tastiera.'; });
+}
+$('#wheelBtn').onclick = openWheel; $('#wheelClose').onclick = () => $('#wheelBox').classList.remove('show');
 let LAKES = [];
 const safe = { x: 0, z: 0, h: 0, y: 0 }; let safeT = 0;
 let camMode = 0, bigMap = false, started = false, missionIdx = 0, refuel = 0, lastBumpMsg = 0;
@@ -713,12 +742,13 @@ function step(dt){
   const near = nearestRoad(car.x, car.z, false), onRoad = (G.on && G.ready) || (near && near.d < near.s[5] / 2 + 1.5);
   if (FREE){ car.gas = 1; car.benz = 1; }
   const empty = car.gas <= 0 && car.benz <= 0, vmax = onRoad ? VMAX : VOFF;
+  if (PHONE.on){ const fresh = performance.now() - PHONE.t < 500; keys.gas = fresh && PHONE.g ? 1 : keys.gas && !PHONE.wasG ? keys.gas : 0; keys.brake = fresh && PHONE.b ? 1 : keys.brake && !PHONE.wasB ? keys.brake : 0; PHONE.wasG = fresh && PHONE.g; PHONE.wasB = fresh && PHONE.b; if (!fresh) PHONE.s = 0; }
   if (keys.gas && !empty) car.v += (car.v < 0 ? 9 : 3.6 * Math.max(0, 1 - car.v / vmax)) * dt;
   if (keys.brake) car.v -= (car.v > 0.3 ? 10 : 2.6) * dt;
   if (car.v < -6) car.v = -6;
   if (!keys.gas && !keys.brake || empty) car.v -= Math.sign(car.v) * Math.min(Math.abs(car.v), (1.1 + 0.012 * car.v * car.v) * dt);
   if (!onRoad && car.v > VOFF) car.v -= 6 * dt;
-  const target = (keys.left - keys.right) * 0.62 / (1 + Math.abs(car.v) / 11);
+  const target = (keys.left - keys.right - (PHONE.on ? PHONE.s : 0)) * 0.62 / (1 + Math.abs(car.v) / 11);
   car.steer += (target - car.steer) * Math.min(1, dt * 8);
   car.h += car.v * Math.tan(car.steer) / 2.3 * dt;
   const dx = Math.sin(car.h) * car.v * dt, dz = Math.cos(car.h) * car.v * dt; car.x += dx; car.z += dz;

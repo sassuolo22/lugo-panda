@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#231a14">
+<title>Volante · Lugo in Panda</title>
+<style>
+  :root{--ink:#231a14;--paper:#f3e6cf;--gas:#2f8f7a;--brk:#c4502f}
+  *{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  html,body{margin:0;height:100%;background:var(--ink);color:var(--paper);font:16px system-ui,sans-serif;overflow:hidden;touch-action:none}
+  #wrap{position:fixed;inset:0;display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  .pedal{border:0;border-radius:22px;font:800 26px system-ui,sans-serif;color:#fff;letter-spacing:.06em;touch-action:none}
+  #brk{background:var(--brk)}#gas{background:var(--gas)}
+  .pedal.on{filter:brightness(1.35);transform:scale(.97)}
+  #mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+  #wheel{width:min(34vh,34vw);aspect-ratio:1;border-radius:50%;border:12px solid var(--paper);position:relative}
+  #wheel::before{content:"";position:absolute;left:50%;top:-6px;width:10px;height:34%;margin-left:-5px;background:var(--brk);border-radius:5px}
+  #wheel::after{content:"";position:absolute;left:10%;right:10%;top:calc(50% - 6px);height:12px;background:var(--paper);border-radius:6px}
+  .small{border:2px solid var(--paper);background:transparent;color:var(--paper);border-radius:12px;font:700 14px system-ui,sans-serif;min-height:44px;padding:0 14px}
+  #row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  #st{font-size:13px;opacity:.85;min-height:2.6em}
+  #start{position:fixed;inset:0;background:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;z-index:5}
+  #start button{font:800 20px system-ui,sans-serif;border:0;border-radius:16px;background:var(--gas);color:#fff;min-height:64px;padding:0 28px}
+  @media (orientation:portrait){#rot{display:flex}}
+  #rot{display:none;position:fixed;inset:0;background:var(--ink);z-index:4;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:20px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="start">
+  <div style="font-size:22px;font-weight:800">Volante per Lugo in Panda</div>
+  <div id="st0">Tieni il telefono in orizzontale e giralo come un volante.</div>
+  <button id="go">Collega al PC</button>
+</div>
+<div id="rot">Gira il telefono in orizzontale</div>
+<div id="wrap">
+  <button class="pedal" id="brk">FRENO</button>
+  <div id="mid">
+    <div id="wheel" aria-hidden="true"></div>
+    <div id="row"><button class="small" id="center">Centra</button><button class="small" id="inv">Inverti</button><button class="small" id="pick">Fai salire (E)</button></div>
+    <div id="st">Non collegato</div>
+  </div>
+  <button class="pedal" id="gas">GAS</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const id = new URLSearchParams(location.search).get('id');
+const S = { s: 0, g: 0, b: 0, roll: 0, zero: 0, inv: 1, conn: null };
+try { S.inv = +(localStorage.getItem('wheelInv') || 1); } catch(_){}
+const MAX = 40 * Math.PI / 180; // angolo per sterzata piena
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+function onMotion(e){ const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+  S.roll = Math.atan2(g.y, g.x); }
+function steer(){ let a = wrap(S.roll - S.zero) * S.inv; const dead = 2 * Math.PI / 180;
+  a = Math.abs(a) < dead ? 0 : a - Math.sign(a) * dead; return Math.max(-1, Math.min(1, a / MAX)); }
+
+function hold(el, key){ const on = v => { S[key] = v; el.classList.toggle('on', !!v); };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch(_){} on(1); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => on(0)); }
+hold($('#gas'), 'g'); hold($('#brk'), 'b');
+$('#center').onclick = () => { S.zero = S.roll; };
+$('#inv').onclick = () => { S.inv *= -1; try { localStorage.setItem('wheelInv', S.inv); } catch(_){} };
+$('#pick').onclick = () => { if (S.conn?.open) S.conn.send({ e: 1 }); };
+
+function connect(){
+  if (!id){ $('#st').textContent = 'Manca il codice: inquadra il QR dal PC.'; return; }
+  if (!window.Peer){ $('#st').textContent = 'Non riesco a caricare il collegamento (PeerJS).'; return; }
+  $('#st').textContent = 'Mi collego…';
+  const peer = new Peer();
+  peer.on('open', () => { const c = peer.connect(id, { reliable: false, serialization: 'json' }); S.conn = c;
+    c.on('open', () => { $('#st').textContent = 'Collegato! Gira il telefono per sterzare.'; if (navigator.vibrate) navigator.vibrate(60); });
+    c.on('close', () => { $('#st').textContent = 'Scollegato. Ricarica la pagina per riprovare.'; });
+    c.on('error', e => { $('#st').textContent = 'Errore: ' + e.type; }); });
+  peer.on('error', e => { $('#st').textContent = e.type === 'peer-unavailable' ? 'Il PC non risponde: riapri il QR sul PC e riprova.' : 'Errore di rete: ' + e.type; });
+}
+
+$('#go').onclick = async () => {
+  try { if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission){ const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted'){ $('#st0').textContent = 'Serve il permesso per i sensori di movimento.'; return; } } } catch(e){ $('#st0').textContent = 'Permesso sensori non concesso.'; return; }
+  addEventListener('devicemotion', onMotion);
+  try { await document.documentElement.requestFullscreen?.(); await screen.orientation?.lock?.('landscape'); } catch(_){}
+  try { await navigator.wakeLock?.request('screen'); } catch(_){}
+  $('#start').style.display = 'none';
+  setTimeout(() => { S.zero = S.roll; }, 400); // la posizione attuale e il centro
+  connect();
+};
+
+let last = 0;
+(function loop(t){ requestAnimationFrame(loop); const s = steer(); $('#wheel').style.transform = `rotate(${s * 90}deg)`;
+  if (S.conn?.open && t - last > 33){ last = t; S.conn.send({ s: +s.toFixed(3), g: S.g, b: S.b }); } })(0);
+</script>
+</body>
+</html>
