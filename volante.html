@@ -39,8 +39,8 @@
   <div id="mid">
     <div id="wheel" aria-hidden="true"></div>
     <div id="row" class="arrows" style="display:none"><button class="small big" id="lft">◀</button><button class="small big" id="rgt">▶</button></div>
-    <div id="row"><button class="small" id="center">Centra</button><button class="small" id="inv">Inverti</button><button class="small" id="pick">Fai salire (E)</button></div>
-    <div id="st">Non collegato</div>
+    <div id="row"><button class="small" id="center">Centra</button><button class="small" id="inv">Inverti</button><button class="small" id="mode"></button><button class="small" id="pick">Fai salire (E)</button></div>
+    <div id="st">Non collegato</div><div id="dbg" style="font-size:12px;opacity:.6"></div>
   </div>
   <button class="pedal" id="gas">GAS</button>
 </div>
@@ -50,13 +50,15 @@ const $ = s => document.querySelector(s);
 const id = new URLSearchParams(location.search).get('id');
 const S = { s: 0, g: 0, b: 0, roll: 0, zero: 0, inv: 1, conn: null, sens: 0, l: 0, r: 0 };
 try { S.inv = +(localStorage.getItem('wheelInv') || 1); } catch(_){}
-const MAX = 30 * Math.PI / 180; // angolo per sterzata piena
+const MAX = 40 * Math.PI / 180; // angolo per sterzata piena
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-// sterzo = quanto si alza un'estremita del lato lungo del telefono (asse y del dispositivo).
-// Funziona col telefono in orizzontale, sia tenuto dritto davanti a te sia inclinato come un joypad.
-const land = () => { const a = screen.orientation?.angle ?? (window.orientation < 0 ? 270 : window.orientation ?? 90); return a === 270 || a === -90 ? -1 : 1; };
-function setRoll(ux, uy, uz){ const n = Math.hypot(ux, uy, uz) || 1; S.roll = Math.asin(Math.max(-1, Math.min(1, uy / n))) * land(); }
+// Due modi di sterzare (pulsante "Modo"):
+//  volante: come la prima versione, rotazione nel piano dello schermo
+//  joypad : inclinazione del lato lungo (telefono tenuto quasi piatto)
+let MODE = 'volante'; try { MODE = localStorage.getItem('wheelMode') || 'volante'; } catch(_){}
+function setRoll(ux, uy, uz){ if (MODE === 'volante') S.roll = Math.atan2(uy, ux); // come la prima versione
+  else { const n = Math.hypot(ux, uy, uz) || 1; S.roll = Math.asin(Math.max(-1, Math.min(1, uy / n))); } }
 function onMotion(e){ const g = e.accelerationIncludingGravity; if (!g || g.x == null) return; S.sens = 2; setRoll(g.x, g.y, g.z); }
 function onOrient(e){ if (S.sens === 2 || e.beta == null) return; S.sens = 1;
   const b = e.beta * Math.PI / 180, c = (e.gamma || 0) * Math.PI / 180; setRoll(-Math.sin(c) * Math.cos(b), Math.sin(b), Math.cos(b) * Math.cos(c)); }
@@ -68,6 +70,8 @@ function hold(el, key){ const on = v => { S[key] = v; el.classList.toggle('on', 
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => on(0)); }
 hold($('#gas'), 'g'); hold($('#brk'), 'b'); hold($('#lft'), 'l'); hold($('#rgt'), 'r');
 $('#center').onclick = () => { S.zero = S.roll; };
+const showMode = () => { $('#mode').textContent = 'Modo: ' + MODE; }; showMode();
+$('#mode').onclick = () => { MODE = MODE === 'volante' ? 'joypad' : 'volante'; try { localStorage.setItem('wheelMode', MODE); } catch(_){} showMode(); setTimeout(() => { S.zero = S.roll; }, 100); };
 $('#inv').onclick = () => { S.inv *= -1; try { localStorage.setItem('wheelInv', S.inv); } catch(_){} };
 $('#pick').onclick = () => { if (S.conn?.open) S.conn.send({ e: 1 }); };
 
@@ -98,6 +102,7 @@ $('#go').onclick = async () => {
 
 let last = 0;
 (function loop(t){ requestAnimationFrame(loop); const s = steer(); $('#wheel').style.transform = `rotate(${s * 90}deg)`;
+  if (S.sens && t % 500 < 20) $('#dbg').textContent = `sterzo ${(s * 100).toFixed(0)}% · angolo ${(wrap(S.roll - S.zero) * 180 / Math.PI).toFixed(0)}°`;
   if (S.conn?.open && t - last > 33){ last = t; S.conn.send({ s: +s.toFixed(3), g: S.g, b: S.b }); } })(0);
 </script>
 </body>
