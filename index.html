@@ -778,13 +778,15 @@ function nextRoad(A){ // a fine strada sceglie un'altra strada collegata
 function advance(A, dist, ped){ while (dist > 0){ const a = A.r.p[A.i], b = A.r.p[A.i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01, left = A.dir > 0 ? (1 - A.t) * L : A.t * L;
     if (dist < left){ A.t += A.dir * dist / L; return; } dist -= left;
     if (A.dir > 0 && A.i < A.r.p.length - 2){ A.i++; A.t = 0; } else if (A.dir < 0 && A.i > 0){ A.i--; A.t = 1; } else if (ped) A.dir = -A.dir; else nextRoad(A); } }
+const TRAY = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0), TO = new THREE.Vector3();
+function gLow(x, z){ TO.set(x, car.y + 120, z); TRAY.set(TO, DOWN); TRAY.far = 400; const h = TRAY.intersectObject(G.tiles.group, true); return h.length ? h[h.length - 1].point.y : null; } // punto piu basso: suolo, non tetti
 function trafficStep(dt, time){
   if (!TR.on || !started || !D){ return; } trGraph();
   const nC = TR.carRoads.length ? 16 : 0, nP = 26;
   while (TR.cars.length < nC) spawnAgent(TR.cars, TR.carRoads, false); while (TR.peds.length < nP) spawnAgent(TR.peds, TR.pedRoads, true);
   const fx = Math.sin(car.h), fz = Math.cos(car.h);
   for (const list of [TR.cars, TR.peds]) for (let n = list.length - 1; n >= 0; n--){ const A = list[n], ped = list === TR.peds; let [x, z, h] = segPos(A.r, A.i, A.t); if (A.dir < 0) h += Math.PI;
-    const off = ped ? (A.r.w || 3) / 2 + 1.3 : (A.K.bike ? (A.r.w || 6) / 2 - 0.4 : Math.min(1.8, (A.r.w || 6) / 4 + 0.2)), side = ped ? A.side : 1; // mano destra (le auto vanno a destra)
+    const off = ped ? (A.r.w || 3) / 2 + (G.on && G.ready ? 0.4 : 1.3) : (A.K.bike ? (A.r.w || 6) / 2 - 0.4 : Math.min(1.8, (A.r.w || 6) / 4 + 0.2)), side = ped ? A.side : 1; // mano destra (le auto vanno a destra)
     x += Math.cos(h) * off * side; z -= Math.sin(h) * off * side;
     const dP = Math.hypot(x - car.x, z - car.z); if (dP > 420){ scene.remove(A.g); list.splice(n, 1); continue; }
     // si ferma se la Panda o un altro veicolo e davanti
@@ -793,12 +795,18 @@ function trafficStep(dt, time){
     if (!ped && !block) for (const B2 of TR.cars) if (B2 !== A && B2.px !== undefined && ahead(B2.px, B2.pz, 6 + A.K.L / 2 + B2.K.L / 2)){ block = true; break; }
     const vmax = ped ? A.sp : A.K.v * (1 - 0.5 * WX.cur.rain) * (A.r.t === 'residential' ? 0.75 : 1);
     A.v += ((block ? 0 : vmax) - A.v) * Math.min(1, dt * (block ? 3 : 0.8)); advance(A, A.v * dt, ped);
-    A.px = x; A.pz = z; if ((A.yT -= dt) <= 0){ A.yT = 0.5; A.y = G.on && G.ready && dP < 250 ? groundAt(x, z) : groundH(x, z); }
-    A.g.position.set(x, A.y, z); A.g.rotation.y = h;
+    A.px = x; A.pz = z;
+    if ((A.yT -= dt) <= 0){ A.yT = 0.7 + Math.random() * 0.3;
+      if (G.on && G.ready && dP < 300){ const c0 = gLow(x, z), cl = gLow(x + Math.cos(h) * 5, z - Math.sin(h) * 5), cr = gLow(x - Math.cos(h) * 5, z + Math.sin(h) * 5);
+        const ref = Math.min(...[c0, cl, cr, car.y + 0.5].filter(v => v !== null)); // il suolo piu basso nei dintorni
+        A.hid = c0 === null || c0 - ref > 1.4; A.y = A.hid ? ref : c0;
+        if (A.hid && ped) A.side = -A.side; } // il pedone prova l'altro marciapiede
+      else { A.hid = false; A.y = groundH(x, z); } }
+    A.g.visible = !A.hid; A.g.position.set(x, A.y, z); A.g.rotation.y = h;
     if (ped || A.K.bike){ const sw = Math.sin(time * 7 + n) * 0.5 * Math.min(1, A.v); const L = ped ? A.legs : null; if (L){ L[0].rotation.x = sw; L[1].rotation.x = -sw; } }
     // urto con la Panda
     const R = ped ? 1.3 : (A.K.bike ? 1.4 : A.K.W / 2 + 1.0), along = (car.x - x) * hx + (car.z - z) * hz, lat = (car.x - x) * hz - (car.z - z) * hx;
-    if (Math.abs(lat) < R && Math.abs(along) < (ped ? 1.3 : (A.K.L || 2) / 2 + 1.6)){
+    if (!A.hid && Math.abs(lat) < R && Math.abs(along) < (ped ? 1.3 : (A.K.L || 2) / 2 + 1.6)){
       if (ped){ A.side = -A.side; A.t = Math.min(1, Math.max(0, A.t)); if (Math.abs(car.v) > 2 && performance.now() - TR.bumpT > 2500){ TR.bumpT = performance.now(); toast(pickOne(['Ehi! Guarda dove vai!', 'Oh! C’è il marciapiede!', 'Pirata della strada!']), 1.6); } car.v *= 0.5; }
       else { const push = Math.sign(lat || 1) * (R - Math.abs(lat)) * 0.6; car.x += hz * push; car.z -= hx * push; if (Math.abs(car.v) > 3 && performance.now() - TR.bumpT > 2500){ TR.bumpT = performance.now(); car.bumps++; friendReact('bump'); toast(pickOne(['Biiip! Ma dove guardi?', 'Ma va’ là, patentato!', 'Frecciaa!']), 1.6); } car.v *= -0.25; A.v = 0; }
     } }
@@ -1184,7 +1192,7 @@ function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.di
       const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true; setNight(NIGHT.mode); setWx(WX.mode);
       if (tk){ try { localStorage.setItem('cesiumToken', tk); } catch(_){} toast('Carico la città Google 3D…', 3); startGoogle(tk).catch(e => { toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); }); }
       else toast('Brum brum. Metano in riserva!', 2.2); };
-    window.__game = { car, keys, D, roadH, riverD, G };
+    window.__game = { car, keys, D, roadH, riverD, G, world, THREE };
   } catch (e){ errOut('Non riesco a caricare: ' + e.message); }
   requestAnimationFrame(loop);
 })();
