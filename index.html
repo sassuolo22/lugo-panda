@@ -224,7 +224,7 @@ const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 1400);
 const hemi = new THREE.HemisphereLight('#e4f0ff', '#8d7b5a', 1.5); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff1d6', 2.1); sun.position.set(-0.6, 1, 0.35); scene.add(sun);
 /* ---------- notte ---------- */
-const NIGHT = { k: 0, on: false, facade: null, spots: [], lamps: null, sky: col('#0c1528'), day: SKY.clone(), u: { value: 0 }, dir: { value: new THREE.Vector2(0, 1) } };
+const NIGHT = { k: 0, on: false, facade: null, spots: [], lamps: null, sky: col('#0c1528'), day: SKY.clone(), u: { value: 0 }, dir: { value: new THREE.Vector2(0, 1) }, pool: { value: new THREE.Vector4() } };
 NIGHT.mode = 'day'; try { const v = localStorage.getItem('night'); NIGHT.mode = v === '1' ? 'night' : ['day', 'night', 'real'].includes(v) ? v : 'day'; } catch(_){}
 function sunAlt(date = new Date()){ // altezza del sole su Lugo (gradi), formule astronomiche semplificate
   const r = Math.PI / 180, d = date.getTime() / 864e5 + 2440587.5 - 2451545, L = 280.46 + 0.9856474 * d, gA = (357.528 + 0.9856003 * d) * r;
@@ -989,7 +989,15 @@ function makePlane(){ const g = new THREE.Group(), m = c => new THREE.MeshLamber
   const disc = new THREE.Mesh(new THREE.CircleGeometry(1.2, 24), new THREE.MeshBasicMaterial({ color: '#cccccc', transparent: true, opacity: 0.18, depthWrite: false })); prop.add(disc);
   const pilot = makePerson({ height: 1.75, skin: '#e7bf9f', hair: { style: 'short', color: '#3a2a20' }, top: { color: '#6b4a2b', sleeves: 'long' }, sunglasses: true, scarf: '#f4f4f2' }); pilot.g.scale.setScalar(0.62); pilot.g.position.set(0, -0.1, 0.1); g.add(pilot.g);
   g.scale.setScalar(1.4); g.visible = false; scene.add(g); return { g, prop }; }
+function planeLights(P){ const g = P.g, add = o => (g.add(o), o);
+  P.spot = add(new THREE.SpotLight('#fff2d0', 0, 600, 0.32, 0.55, 1)); P.spot.position.set(0, -0.3, 3.7); P.spot.target.position.set(0, -30, 60); g.add(P.spot.target);
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#fff3c8', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const beam = new THREE.Mesh(new THREE.ConeGeometry(9, 70, 24, 1, true).translate(0, -35, 0), beamMat); beam.position.set(0, -0.3, 3.8); beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, -30, 60).normalize()); g.add(beam); P.beam = beam;
+  const bulb = (c, x, y, z, r = 0.16) => add(new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: c, fog: false })));
+  P.nav = [bulb('#ff2a2a', 4.15, 1.25, 1.0), bulb('#2aff5a', -4.15, 1.25, 1.0)]; P.nav[0].position.set(4.15, 1.25, 1.0); P.nav[1].position.set(-4.15, 1.25, 1.0);
+  P.strobe = bulb('#ffffff', 0, 1.35, -3.9, 0.2); P.strobe.position.set(0, 1.35, -3.9); P.lamp = bulb('#fff6d8', 0, -0.3, 3.7, 0.25); P.lamp.position.set(0, -0.3, 3.75); }
 const PLANE = { on: false, x: 0, y: 0, z: 0, h: 0, pitch: 0, roll: 0, v: 32, gnd: 0, rayT: 0, crashT: 0, ...makePlane() };
+planeLights(PLANE);
 const PRAY = new THREE.Raycaster(), PV = new THREE.Vector3(), PD = new THREE.Vector3(), PCAM = new THREE.Vector3();
 function planeGround(x, z, from){ // quota del primo ostacolo sotto (tetti compresi)
   if (G.on && G.ready){ PRAY.set(PV.set(x, from, z), PD.set(0, -1, 0)); PRAY.far = from + 400; const h = PRAY.intersectObject(G.tiles.group, true)[0]; return h ? h.point.y : PLANE.gnd; }
@@ -1025,7 +1033,7 @@ function boomCam(dt){ if (BOOM.g){ const c = BOOM.g.position, d = PCAM.copy(camP
 function takeOff(){ if (PLANE.on || ENC.on) return; Object.assign(PLANE, { dead: 0, on: true, x: car.x, z: car.z, h: car.h, y: car.y + 25, pitch: 0.15, roll: 0, v: 32, gnd: car.y, crashT: 0 });
   car.v = 0; camera.far = 5000; camera.updateProjectionMatrix(); if (G.tiles){ G.errSave = G.tiles.errorTarget; G.tiles.errorTarget = G.errSave * 1.5; } $('#landBtn').style.display = ''; $('#flyBtn').textContent = '🛬 Atterra';
   toast('In volo su Lugo, come Francesco Baracca! ↑↓ sali/scendi, ←→ vira', 3.5); if (PAX.length) say(pickOne(PAX).f, pickOne(['Lodo, da quando la Panda vola?!', 'Ma hai il brevetto?', 'Si vede casa mia da quassù!']), 4); }
-function land(){ if (!PLANE.on || PLANE.dead > 0) return; PLANE.on = false; camera.far = 1400; camera.updateProjectionMatrix(); if (G.tiles){ if (G.errSave) G.tiles.errorTarget = G.errSave; G.purge = [0.2, 1, 2.5, 5, 9]; G.purgeT = 0; } $('#landBtn').style.display = 'none'; $('#flyBtn').textContent = '✈️ Vola su Lugo';
+function land(){ if (!PLANE.on || PLANE.dead > 0) return; PLANE.on = false; NIGHT.pool.value.w = 0; camera.far = 1400; camera.updateProjectionMatrix(); if (G.tiles){ if (G.errSave) G.tiles.errorTarget = G.errSave; G.purge = [0.2, 1, 2.5, 5, 9]; G.purgeT = 0; } $('#landBtn').style.display = 'none'; $('#flyBtn').textContent = '✈️ Vola su Lugo';
   car.y = PLANE.y; placeOnRoad(PLANE.x, PLANE.z); if (G.on && G.ready){ const y = gLow(car.x, car.z); car.y = y ?? PLANE.gnd; } else car.y = groundH(car.x, car.z);
   Object.assign(safe, { x: car.x, z: car.z, h: car.h, y: car.y }); camPos.set(0, 0, 0); toast('Atterrato: la Panda ti aspettava qui', 2); }
 function planeStep(dt){
@@ -1052,7 +1060,11 @@ function planeStep(dt){
   P.prop.rotation.z += dt * 60;
   $('#speed').firstChild.nodeValue = Math.round(P.v * 3.6); $('#street').textContent = 'In volo · ' + Math.max(0, Math.round(P.y - P.gnd)) + ' m';
 }
-function planeCam(dt){ const P = PLANE; if (P.dead > 0) return boomCam(dt); P.g.position.set(P.x, P.y, P.z); P.g.rotation.order = 'YXZ'; P.g.rotation.set(-P.pitch, P.h, P.roll);
+function planeCam(dt){ const P = PLANE; if (P.dead > 0){ NIGHT.pool.value.w = 0; return boomCam(dt); }
+  { const k = NIGHT.k, tm = performance.now() / 1000, alt = Math.max(0, P.y - P.gnd), fd = Math.min(260, alt * 1.6 + 15); // fari: luce vera in OSM, pozza di luce nello shader dei tile Google
+    P.spot.intensity = k * (G.on && G.ready ? 0 : 900); P.beam.material.opacity = 0.11 * k; P.lamp.visible = k > 0.15;
+    P.nav.forEach(n => n.visible = k > 0.15 || Math.sin(tm * 2) > 0); P.strobe.visible = (tm % 1.3) < 0.08;
+    NIGHT.pool.value.set(P.x + Math.sin(P.h) * fd, P.z + Math.cos(P.h) * fd, 14 + alt * 0.3, k > 0.05 ? Math.max(0.35, 1 - alt / 500) : 0); } P.g.position.set(P.x, P.y, P.z); P.g.rotation.order = 'YXZ'; P.g.rotation.set(-P.pitch, P.h, P.roll);
   const fx = Math.sin(P.h), fz = Math.cos(P.h), dist = camMode === 2 ? 0 : camMode === 1 ? 26 : 16, up = camMode === 2 ? 120 : camMode === 1 ? 9 : 4.5;
   PCAM.set(P.x - fx * dist, P.y + up, P.z - fz * dist + (camMode === 2 ? 40 : 0)); if (!camPos.lengthSq() || camPos.distanceTo(PCAM) > 200) camPos.copy(PCAM); camPos.lerp(PCAM, 1 - Math.exp(-dt * 4));
   TREE.car.value.set(P.x, -999, P.z); camera.position.copy(camPos); look.set(P.x + fx * 10, P.y + 1, P.z + fz * 10); camera.lookAt(look); }
@@ -1369,10 +1381,10 @@ function gWall(x, z, y, h, dir){ const d = new THREE.Vector3(Math.sin(h) * dir, 
 const TREE = { car: { value: new THREE.Vector3() }, on: { value: 0 } };
 try { if (localStorage.getItem('treeCut') === '0') TREE.on.value = 0; } catch(_){}
 function treeCut(mat){ // scarta i pixel verdi sopra 2,5 m dalla Panda entro 70 m: chiome via, facciate e strade restano
-  mat.onBeforeCompile = sh => { sh.uniforms.uCar = TREE.car; sh.uniforms.uTree = TREE.on; sh.uniforms.uNight = NIGHT.u; sh.uniforms.uDir = NIGHT.dir; sh.uniforms.uDim = WX.dim;
+  mat.onBeforeCompile = sh => { sh.uniforms.uCar = TREE.car; sh.uniforms.uTree = TREE.on; sh.uniforms.uNight = NIGHT.u; sh.uniforms.uDir = NIGHT.dir; sh.uniforms.uDim = WX.dim; sh.uniforms.uPool = NIGHT.pool;
     sh.vertexShader = 'varying vec3 vWG;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWG = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'varying vec3 vWG;\nuniform vec3 uCar;\nuniform float uTree;\nuniform float uNight;\nuniform vec2 uDir;\nuniform float uDim;\n' + sh.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\ndiffuseColor.rgb *= 1.0 - uDim;\nif (uNight > 0.0){ vec2 dv = vWG.xz - uCar.xz; float dd = length(dv); float cone = smoothstep(0.84, 0.97, dot(dv / max(dd, 0.001), uDir)) * smoothstep(60.0, 6.0, dd) * step(vWG.y - uCar.y, 6.0); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float win = step(0.62, lum) * step(3.0, vWG.y - uCar.y) * 0.5; diffuseColor.rgb *= mix(1.0, 0.16 + cone * 1.15 + win, uNight); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.88, 1.15), uNight * (1.0 - cone)); }\nif (uTree > 0.5 && vWG.y - uCar.y > 2.5 && distance(vWG.xz, uCar.xz) < 70.0){ vec3 c = diffuseColor.rgb; if (c.g > c.r * 1.08 && c.g > c.b * 1.02) discard; }'); };
+    sh.fragmentShader = 'varying vec3 vWG;\nuniform vec3 uCar;\nuniform float uTree;\nuniform float uNight;\nuniform vec2 uDir;\nuniform float uDim;\nuniform vec4 uPool;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\ndiffuseColor.rgb *= 1.0 - uDim;\nif (uNight > 0.0){ vec2 dv = vWG.xz - uCar.xz; float dd = length(dv); float cone = smoothstep(0.84, 0.97, dot(dv / max(dd, 0.001), uDir)) * smoothstep(60.0, 6.0, dd) * step(vWG.y - uCar.y, 6.0) * (1.0 - min(uPool.w * 9.0, 1.0)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float win = step(0.62, lum) * step(3.0, vWG.y - uCar.y) * 0.5; float pool = uPool.w * smoothstep(uPool.z, uPool.z * 0.35, distance(vWG.xz, uPool.xy)); diffuseColor.rgb *= mix(1.0, 0.16 + cone * 1.15 + win + pool * 1.1, uNight); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.88, 1.15), uNight * (1.0 - cone)); }\nif (uTree > 0.5 && vWG.y - uCar.y > 2.5 && distance(vWG.xz, uCar.xz) < 70.0){ vec3 c = diffuseColor.rgb; if (c.g > c.r * 1.08 && c.g > c.b * 1.02) discard; }'); };
   mat.customProgramCacheKey = () => 'treecut'; return mat; }
 addEventListener('keydown', e => { if (e.shiftKey && e.code === 'KeyT'){ TREE.on.value = 1 - TREE.on.value; try { localStorage.setItem('treeCut', String(TREE.on.value)); } catch(_){} toast(TREE.on.value ? 'Alberi vicini nascosti' : 'Alberi visibili', 1.5); } });
 function gH(x, z, y, step = 0.9){ // quota del terreno della mesh sotto (x,z), cercando poco sopra la Panda
