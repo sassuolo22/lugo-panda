@@ -100,9 +100,10 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <button class="btn" id="wheelClose" type="button">Chiudi</button></div></div>
 <div id="end" role="dialog" aria-modal="true" aria-labelledby="endTtl"><div id="endCard"><h2 id="endTtl">Serata completata!</h2>
   <div id="endStars"></div><div id="endList"></div><button class="btn" id="endBtn" type="button">Giro libero</button></div></div>
+<div id="wxCredit" style="display:none;position:fixed;left:8px;bottom:4px;font-size:10px;color:rgba(35,26,20,.75);z-index:4">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></div>
 <div id="talk" aria-live="polite"></div><button class="btn" id="pickBtn"></button>
 <div id="hudL"><div id="mission" class="card" aria-live="polite"><b id="mTitle">Missione</b><p id="mText">…</p><p class="dist" id="mDist"></p></div>
-<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="nightBtn">Notte</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button></div></div>
+<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="nightBtn">Notte</button><button class="btn" id="wxBtn">Meteo: sereno</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button></div></div>
 <div id="mapWrap" class="card" title="Tocca per ingrandire"><canvas id="mini" width="340" height="340"></canvas></div>
 
 <div id="dash" class="card">
@@ -231,6 +232,50 @@ function nightStep(dt){ if ((NIGHT.tT = (NIGHT.tT || 0) - dt) <= 0){ NIGHT.tT = 
     L.g.visible = k > 0.01 && !(G.on && G.ready); } // in modalita Google niente lampioni
   NIGHT.u.value = k; NIGHT.dir.value.set(Math.sin(car.h), Math.cos(car.h)); }
 addEventListener('keydown', e => { if (e.code === 'KeyN' && !e.shiftKey && started){ nextLight(); NIGHT.tT = 0; } });
+/* ---------- meteo: sereno, pioggia, neve, nebbia, temporale, oppure quello vero di Lugo (Open-Meteo) ---------- */
+const WX = { mode: 'clear', cur: { cloud: 0, rain: 0, snow: 0, fog: 0, storm: 0 }, tgt: null, real: null, realT: 0, flash: 0, dim: { value: 0 } };
+try { WX.mode = localStorage.getItem('wx') || 'clear'; } catch(_){}
+const WXP = { clear: { cloud: 0, rain: 0, snow: 0, fog: 0, storm: 0 }, rain: { cloud: 1, rain: 1, snow: 0, fog: 0.25, storm: 0 }, snow: { cloud: 0.9, rain: 0, snow: 1, fog: 0.35, storm: 0 },
+  fog: { cloud: 0.7, rain: 0, snow: 0, fog: 1, storm: 0 }, storm: { cloud: 1, rain: 1, snow: 0, fog: 0.3, storm: 1 } };
+const WXN = { clear: 'sereno', rain: 'pioggia', snow: 'neve', fog: 'nebbia', storm: 'temporale', real: 'reale' };
+function wmo(code, mm, cloud){ // codici meteo WMO -> effetti
+  const c = cloud / 100, I = Math.min(1, 0.35 + (mm || 0) / 4);
+  if (code >= 95) return { cloud: 1, rain: 1, snow: 0, fog: 0.3, storm: 1 };
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return { cloud: 0.9, rain: 0, snow: I, fog: 0.3, storm: 0 };
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return { cloud: Math.max(0.8, c), rain: code <= 57 ? 0.35 : I, snow: 0, fog: 0.2, storm: 0 };
+  if (code === 45 || code === 48) return { cloud: 0.7, rain: 0, snow: 0, fog: 1, storm: 0 };
+  return { cloud: c * 0.8, rain: 0, snow: 0, fog: 0, storm: 0 }; }
+async function fetchWx(){ try { const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=44.4162&longitude=11.9211&current=weather_code,precipitation,cloud_cover&timezone=Europe%2FRome');
+    const j = await r.json(), c = j.current; WX.real = wmo(c.weather_code, c.precipitation, c.cloud_cover); WX.realCode = c.weather_code; return WX.real; } catch(e){ WX.real = null; toast('Meteo reale non disponibile: resto sereno', 2.5); return null; } }
+function wxLabel(){ const r = WX.mode === 'real' && WX.real ? (WX.real.storm ? ' (temporale)' : WX.real.snow ? ' (neve)' : WX.real.rain ? ' (pioggia)' : WX.real.fog > 0.5 ? ' (nebbia)' : WX.real.cloud > 0.5 ? ' (nuvoloso)' : ' (sereno)') : '';
+  return 'Meteo: ' + WXN[WX.mode] + r; }
+async function setWx(mode){ WX.mode = mode; try { localStorage.setItem('wx', mode); } catch(_){} const b = document.getElementById('wxBtn'); if (b) b.textContent = wxLabel();
+  if (mode === 'real'){ WX.realT = performance.now(); await fetchWx(); if (b) b.textContent = wxLabel(); if (WX.real) toast('Meteo vero di Lugo: ' + wxLabel().slice(8), 2.4); }
+  document.getElementById('wxCredit').style.display = mode === 'real' ? '' : 'none'; }
+const nextWx = () => setWx({ clear: 'rain', rain: 'snow', snow: 'fog', fog: 'storm', storm: 'real', real: 'clear' }[WX.mode]);
+let RAIN = null;
+function buildPrecip(){ const N = 2200, pos = new Float32Array(N * 6); for (let i = 0; i < N; i++){ const x = (Math.random() - 0.5) * 70, y = Math.random() * 30, z = (Math.random() - 0.5) * 70; pos.set([x, y, z, x + 0.08, y - 0.9, z], i * 6); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#dfe8f2', transparent: true, opacity: 0.75, depthWrite: false }));
+  const sp = new Float32Array(N * 3); for (let i = 0; i < N; i++) sp.set([(Math.random() - 0.5) * 70, Math.random() * 30, (Math.random() - 0.5) * 70], i * 3);
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const flakes = new THREE.Points(sg, new THREE.PointsMaterial({ color: '#ffffff', size: 0.22, transparent: true, opacity: 0.9, depthWrite: false }));
+  lines.frustumCulled = flakes.frustumCulled = false; scene.add(lines, flakes); RAIN = { lines, flakes, N }; }
+function wxStep(dt){
+  if (WX.mode === 'real' && performance.now() - WX.realT > 15 * 60e3){ WX.realT = performance.now(); fetchWx(); }
+  const tg = WX.mode === 'real' ? (WX.real || WXP.clear) : WXP[WX.mode] || WXP.clear, c = WX.cur, a = Math.min(1, dt * 0.8);
+  for (const k in c) c[k] += (tg[k] - c[k]) * a;
+  // cielo, nebbia e luci (si applica sopra il risultato di giorno/notte)
+  SKY.lerp(col(NIGHT.k > 0.5 ? '#12161c' : c.fog > 0.5 ? '#c4c8cb' : '#7f878d'), c.cloud * 0.88); scene.fog.color.copy(SKY);
+  scene.fog.far *= 1 - 0.55 * c.rain - 0.45 * c.snow - 0.86 * c.fog; scene.fog.near *= 1 - 0.85 * Math.max(c.fog, c.rain, c.snow);
+  hemi.intensity *= 1 - 0.42 * c.cloud; sun.intensity *= 1 - 0.75 * c.cloud; WX.dim.value = c.cloud * 0.28;
+  if (c.storm > 0.5 && Math.random() < dt * 0.12) WX.flash = 1; if (WX.flash > 0){ hemi.intensity += WX.flash * 3; WX.flash = Math.max(0, WX.flash - dt * 3.5); }
+  if ((c.rain > 0.02 || c.snow > 0.02) && !RAIN) buildPrecip();
+  if (RAIN){ RAIN.lines.visible = c.rain > 0.02; RAIN.flakes.visible = c.snow > 0.02; RAIN.lines.material.opacity = 0.75 * c.rain; RAIN.flakes.material.opacity = 0.9 * c.snow;
+    const cx = camera.position.x, cz = camera.position.z, cy = camera.position.y - 8;
+    RAIN.lines.position.set(cx, cy, cz); RAIN.flakes.position.set(cx, cy, cz);
+    if (RAIN.lines.visible){ const P = RAIN.lines.geometry.attributes.position.array, v = 22 * dt; for (let i = 0; i < RAIN.N; i++){ const o = i * 6; P[o + 1] -= v; P[o + 4] -= v; if (P[o + 4] < 0){ P[o + 1] += 30; P[o + 4] += 30; } } RAIN.lines.geometry.attributes.position.needsUpdate = true; }
+    if (RAIN.flakes.visible){ const P = RAIN.flakes.geometry.attributes.position.array, v = 2.2 * dt, t = performance.now() / 1000; for (let i = 0; i < RAIN.N; i++){ const o = i * 3; P[o + 1] -= v; P[o] += Math.sin(t + i) * 0.4 * dt; if (P[o + 1] < 0) P[o + 1] += 30; } RAIN.flakes.geometry.attributes.position.needsUpdate = true; } } }
 const world = new THREE.Group(); scene.add(world);
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 75 : 62; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
@@ -757,9 +802,9 @@ async function openWheel(){
     c.on('close', () => { PHONE.on = false; PHONE.s = PHONE.g = PHONE.b = 0; toast('Volante scollegato: usa la tastiera', 2.5); }); });
   peer.on('error', e => { $('#wheelSt').textContent = 'Errore di collegamento: ' + e.type + '. Puoi sempre usare la tastiera.'; });
 }
-$('#wheelBtn').onclick = openWheel; $('#nightBtn').onclick = () => { nextLight(); NIGHT.tT = 0; };
+$('#wheelBtn').onclick = openWheel; $('#nightBtn').onclick = () => { nextLight(); NIGHT.tT = 0; }; $('#wxBtn').onclick = () => nextWx();
 /* manda al telefono i pulsanti cliccabili visibili sullo schermo, cosi si toccano dal volante */
-const MIRROR = ['nightBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'resetBtn', 'camBtn'];
+const MIRROR = ['nightBtn', 'wxBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'resetBtn', 'camBtn'];
 setInterval(() => { const c = PHONE.conn; if (!PHONE.on || !c?.open) return;
   const btns = MIRROR.map(id => document.getElementById(id)).filter(el => el && el.offsetParent !== null && getComputedStyle(el).display !== 'none')
     .map(el => ({ id: el.id, t: el.textContent.replace(/\s*\(E\)\s*$/, '').trim(), big: el.id.startsWith('enc') }));
@@ -939,7 +984,7 @@ function render(dt, time){
     if (tmin < 1){ const f = Math.max(0.18, tmin - 0.06); camPos.x = ax + (camPos.x - ax) * f; camPos.z = az + (camPos.z - az) * f; camPos.y = Math.max(camPos.y, car.y + 2.6 + (1 - f) * 2.5); } }
   TREE.car.value.set(car.x, car.y, car.z); camera.position.copy(camPos); look.set(car.x + fx * 4, 1.2 + car.y, car.z + fz * 4); camera.lookAt(look);
   const t = PASS ? PASS.f.dest : FREE ? null : STORY.on ? storyTarget() : MISSIONS[missionIdx].target();
-  friendsRender(dt, time); nightStep(dt);
+  friendsRender(dt, time); nightStep(dt); wxStep(dt);
   if (t && G.on && G.ready && (ringT -= dt) <= 0){ ringT = 0.5; G.ray.set(new THREE.Vector3(t.x, 3000, t.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000; const h = G.ray.intersectObject(G.tiles.group, true)[0]; if (h) ring.position.y = h.point.y + 0.4; }
   if (t){ arrow.position.set(car.x, car.y + 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, car.y + 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
   for (const s of labels) s.visible = Math.hypot(s.position.x - car.x, s.position.z - car.z) < 320;
@@ -965,10 +1010,10 @@ function gWall(x, z, y, h, dir){ const d = new THREE.Vector3(Math.sin(h) * dir, 
 const TREE = { car: { value: new THREE.Vector3() }, on: { value: 0 } };
 try { if (localStorage.getItem('treeCut') === '0') TREE.on.value = 0; } catch(_){}
 function treeCut(mat){ // scarta i pixel verdi sopra 2,5 m dalla Panda entro 70 m: chiome via, facciate e strade restano
-  mat.onBeforeCompile = sh => { sh.uniforms.uCar = TREE.car; sh.uniforms.uTree = TREE.on; sh.uniforms.uNight = NIGHT.u; sh.uniforms.uDir = NIGHT.dir;
+  mat.onBeforeCompile = sh => { sh.uniforms.uCar = TREE.car; sh.uniforms.uTree = TREE.on; sh.uniforms.uNight = NIGHT.u; sh.uniforms.uDir = NIGHT.dir; sh.uniforms.uDim = WX.dim;
     sh.vertexShader = 'varying vec3 vWG;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWG = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'varying vec3 vWG;\nuniform vec3 uCar;\nuniform float uTree;\nuniform float uNight;\nuniform vec2 uDir;\n' + sh.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\nif (uNight > 0.0){ vec2 dv = vWG.xz - uCar.xz; float dd = length(dv); float cone = smoothstep(0.84, 0.97, dot(dv / max(dd, 0.001), uDir)) * smoothstep(60.0, 6.0, dd) * step(vWG.y - uCar.y, 6.0); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float win = step(0.62, lum) * step(3.0, vWG.y - uCar.y) * 0.5; diffuseColor.rgb *= mix(1.0, 0.16 + cone * 1.15 + win, uNight); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.88, 1.15), uNight * (1.0 - cone)); }\nif (uTree > 0.5 && vWG.y - uCar.y > 2.5 && distance(vWG.xz, uCar.xz) < 70.0){ vec3 c = diffuseColor.rgb; if (c.g > c.r * 1.08 && c.g > c.b * 1.02) discard; }'); };
+    sh.fragmentShader = 'varying vec3 vWG;\nuniform vec3 uCar;\nuniform float uTree;\nuniform float uNight;\nuniform vec2 uDir;\nuniform float uDim;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\ndiffuseColor.rgb *= 1.0 - uDim;\nif (uNight > 0.0){ vec2 dv = vWG.xz - uCar.xz; float dd = length(dv); float cone = smoothstep(0.84, 0.97, dot(dv / max(dd, 0.001), uDir)) * smoothstep(60.0, 6.0, dd) * step(vWG.y - uCar.y, 6.0); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float win = step(0.62, lum) * step(3.0, vWG.y - uCar.y) * 0.5; diffuseColor.rgb *= mix(1.0, 0.16 + cone * 1.15 + win, uNight); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.88, 1.15), uNight * (1.0 - cone)); }\nif (uTree > 0.5 && vWG.y - uCar.y > 2.5 && distance(vWG.xz, uCar.xz) < 70.0){ vec3 c = diffuseColor.rgb; if (c.g > c.r * 1.08 && c.g > c.b * 1.02) discard; }'); };
   mat.customProgramCacheKey = () => 'treecut'; return mat; }
 addEventListener('keydown', e => { if (e.shiftKey && e.code === 'KeyT'){ TREE.on.value = 1 - TREE.on.value; try { localStorage.setItem('treeCut', String(TREE.on.value)); } catch(_){} toast(TREE.on.value ? 'Alberi vicini nascosti' : 'Alberi visibili', 1.5); } });
 function gH(x, z, y, step = 0.9){ // quota del terreno della mesh sotto (x,z), cercando poco sopra la Panda
@@ -1040,7 +1085,7 @@ function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.di
     $('#tok').value = window.CESIUM_TOKEN || saved;
     $('#go').onclick = () => { FREE = $('#free').checked; try { localStorage.setItem('freeMode', FREE ? '1' : ''); } catch(_){}
       if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; if ($('#spawn').value) spawnNear($('#spawn').value); } else if (FRIENDS.length) storyStart(LASTPACK);
-      const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true; setNight(NIGHT.mode);
+      const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true; setNight(NIGHT.mode); setWx(WX.mode);
       if (tk){ try { localStorage.setItem('cesiumToken', tk); } catch(_){} toast('Carico la città Google 3D…', 3); startGoogle(tk).catch(e => { toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); }); }
       else toast('Brum brum. Metano in riserva!', 2.2); };
     window.__game = { car, keys, D, roadH, riverD, G };
