@@ -117,12 +117,12 @@ body.optOpen #hudL{z-index:12}
 <div id="flash"></div>
 <div id="talk" aria-live="polite"></div><button class="btn" id="pickBtn"></button>
 <div id="hudL"><div id="mission" class="card" aria-live="polite"><b id="mTitle">Missione</b><p id="mText">…</p><p class="dist" id="mDist"></p></div>
-<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="optBtn" aria-expanded="false" aria-controls="opt">☰ Opzioni</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button></div>
+<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="optBtn" aria-expanded="false" aria-controls="opt">☰ Opzioni</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button><button class="btn" id="landBtn" style="display:none;background:#2f8f7a;color:#fff">🛬 Atterra</button></div>
 <div id="opt" class="card" role="dialog" aria-label="Opzioni" hidden><div class="optHead"><b>Opzioni</b><button class="btn" id="optClose" aria-label="Chiudi opzioni">✕</button></div>
-  <p class="optSec">Guida</p><div class="optGrid"><button class="btn" id="wheelBtn" style="grid-column:1/-1">Volante telefono</button></div>
+  <p class="optSec">Guida</p><div class="optGrid"><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="flyBtn">✈️ Vola su Lugo</button></div>
   <p class="optSec">Mondo</p><div class="optGrid"><button class="btn" id="nightBtn">Notte</button><button class="btn" id="wxBtn">Meteo: sereno</button><button class="btn" id="trafBtn">Traffico: sì</button><button class="btn" id="evBtn">Eventi: sì</button></div>
   <p class="optInfo" id="optFines"></p>
-  <p class="optKeys">Tasti: <kbd>C</kbd> camera · <kbd>R</kbd> rimettimi in strada · <kbd>N</kbd> luce · <kbd>O</kbd> opzioni · <kbd>Shift+Q</kbd> dettaglio Google · <kbd>Shift+T</kbd> alberi</p></div></div>
+  <p class="optKeys">Tasti: <kbd>C</kbd> camera · <kbd>R</kbd> rimettimi in strada · <kbd>N</kbd> luce · <kbd>O</kbd> opzioni · <kbd>F</kbd> vola/atterra · <kbd>Shift+Q</kbd> dettaglio Google · <kbd>Shift+T</kbd> alberi</p></div></div>
 <div id="mapWrap" class="card" title="Tocca per ingrandire"><canvas id="mini" width="340" height="340"></canvas></div>
 
 <div id="dash" class="card">
@@ -726,7 +726,7 @@ function friendsStep(dt){
   if (near && nd < 30 && lastNear !== near && nd > 9 && !near.greeted && talkT <= 0){ near.greeted = true; say(near, near.quote || line(near, 'idle'), 4); }
   if (near && nd > 60) near.greeted = false;
   const storyOk = (!STORY.on || storyCur()?.f === near) && !(STORY.ended && !FREE);
-  if (near && nd < 13 && Math.abs(car.v) < 1.2 && !near.encDone && !ENC.on && storyOk){ openEncounter(near); return; }
+  if (near && nd < 13 && Math.abs(car.v) < 1.2 && !near.encDone && !ENC.on && !PLANE.on && storyOk){ openEncounter(near); return; }
   if (near && nd > 40) near.encDone = false;
   if (near && nd < 13 && Math.abs(car.v) < 1.5 && storyOk){ if (lastNear !== near){ lastNear = near; $('#pickBtn').textContent = 'Fai salire ' + nameOf(near) + ' (E)'; $('#pickBtn').style.display = 'block'; if (talkT <= 0) say(near, line(near, 'idle') || near.quote, 4); } }
   else { lastNear = null; $('#pickBtn').style.display = 'none'; }
@@ -859,7 +859,7 @@ function trafficStep(dt, time){ snapBudget = 3;
     if (ped || A.K.bike){ const sw = Math.sin(time * 7 + n) * 0.5 * Math.min(1, A.v); const L = ped ? A.legs : null; if (L){ L[0].rotation.x = sw; L[1].rotation.x = -sw; } }
     // urto con la Panda
     const R = ped ? 1.3 : (A.K.bike ? 1.4 : A.K.W / 2 + 1.0), along = (car.x - x) * hx + (car.z - z) * hz, lat = (car.x - x) * hz - (car.z - z) * hx;
-    if (!A.hid && Math.abs(lat) < R && Math.abs(along) < (ped ? 1.3 : (A.K.L || 2) / 2 + 1.6)){
+    if (!PLANE.on && !A.hid && Math.abs(lat) < R && Math.abs(along) < (ped ? 1.3 : (A.K.L || 2) / 2 + 1.6)){
       if (ped){ A.side = -A.side; A.t = Math.min(1, Math.max(0, A.t)); if (Math.abs(car.v) > 2 && performance.now() - TR.bumpT > 2500){ TR.bumpT = performance.now(); toast(pickOne(['Ehi! Guarda dove vai!', 'Oh! C’è il marciapiede!', 'Pirata della strada!']), 1.6); } car.v *= 0.5; }
       else { const push = Math.sign(lat || 1) * (R - Math.abs(lat)) * 0.6; car.x += hz * push; car.z -= hx * push; if (Math.abs(car.v) > 3 && performance.now() - TR.bumpT > 2500){ TR.bumpT = performance.now(); car.bumps++; friendReact('bump'); toast(pickOne(['Biiip! Ma dove guardi?', 'Ma va’ là, patentato!', 'Frecciaa!']), 1.6); } car.v *= -0.25; A.v = 0; }
     } }
@@ -971,6 +971,57 @@ function setEvents(on){ EV.on = on; try { localStorage.setItem('events', on ? '1
 document.getElementById('evBtn').onclick = () => setEvents(!EV.on); document.getElementById('evBtn').textContent = 'Eventi: ' + (EV.on ? 'sì' : 'no');
 window.__EV = { EV, EVENTS };
 
+/* ================= AEREO: biplano alla Francesco Baracca (lughese, asso della Grande Guerra) ================= */
+function makePlane(){ const g = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({ color: c }), B = (w, h, l, x, y, z, mt) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mt); b.position.set(x, y, z); g.add(b); return b; };
+  const body = m('#d9cfae'), dark = m('#3b3a33'), wing = m('#e8dfc2'), strut = m('#5a4632');
+  B(1.0, 1.0, 5.2, 0, 0, 0, body); B(0.85, 0.85, 1.0, 0, 0, 3.0, dark); B(0.7, 0.55, 1.4, 0, 0.12, -3.2, body); B(0.55, 0.4, 0.6, 0, 0.62, 0.2, dark); // fusoliera, muso, coda, abitacolo
+  B(8.2, 0.12, 1.5, 0, 1.25, 1.0, wing); B(7.6, 0.12, 1.4, 0, -0.45, 1.2, wing); B(3.0, 0.1, 1.0, 0, 0.15, -3.8, wing); B(0.1, 1.1, 1.0, 0, 0.75, -3.8, wing);
+  for (const sx of [-2.8, 2.8]) for (const dz of [0.6, 1.6]) B(0.08, 1.7, 0.08, sx, 0.4, dz, strut);
+  for (const sx of [-0.9, 0.9]){ B(0.08, 1.0, 0.08, sx * 0.6, -0.9, 1.9, strut); const w = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.18, 14), dark); w.rotation.z = Math.PI / 2; w.position.set(sx, -1.35, 1.9); g.add(w); }
+  for (const [sx, y] of [[-3, 1.32], [3, 1.32], [-2.8, -0.38], [2.8, -0.38]]) [['#1f7a3a', 0.62], ['#f4f4f2', 0.42], ['#c62828', 0.22]].forEach(([c, r], i) => { const d = new THREE.Mesh(new THREE.CircleGeometry(r, 20), m(c)); d.rotation.x = -Math.PI / 2; d.position.set(sx, y + 0.005 * (i + 1), 1.0); g.add(d); }); // coccarde tricolori
+  const prop = new THREE.Group(); prop.position.set(0, 0, 3.55); g.add(prop); for (const r of [0, Math.PI / 2]){ const b = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.4, 0.06), m('#6b4a2b')); b.rotation.z = r; prop.add(b); }
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.2, 24), new THREE.MeshBasicMaterial({ color: '#cccccc', transparent: true, opacity: 0.18, depthWrite: false })); prop.add(disc);
+  const pilot = makePerson({ height: 1.75, skin: '#e7bf9f', hair: { style: 'short', color: '#3a2a20' }, top: { color: '#6b4a2b', sleeves: 'long' }, sunglasses: true, scarf: '#f4f4f2' }); pilot.g.scale.setScalar(0.62); pilot.g.position.set(0, -0.1, 0.1); g.add(pilot.g);
+  g.scale.setScalar(1.4); g.visible = false; scene.add(g); return { g, prop }; }
+const PLANE = { on: false, x: 0, y: 0, z: 0, h: 0, pitch: 0, roll: 0, v: 32, gnd: 0, rayT: 0, crashT: 0, ...makePlane() };
+const PRAY = new THREE.Raycaster(), PV = new THREE.Vector3(), PD = new THREE.Vector3(), PCAM = new THREE.Vector3();
+function planeGround(x, z, from){ // quota del primo ostacolo sotto (tetti compresi)
+  if (G.on && G.ready){ PRAY.set(PV.set(x, from, z), PD.set(0, -1, 0)); PRAY.far = from + 400; const h = PRAY.intersectObject(G.tiles.group, true)[0]; return h ? h.point.y : PLANE.gnd; }
+  return groundH(x, z); }
+function takeOff(){ if (PLANE.on || ENC.on) return; Object.assign(PLANE, { on: true, x: car.x, z: car.z, h: car.h, y: car.y + 25, pitch: 0.15, roll: 0, v: 32, gnd: car.y, crashT: 0 });
+  car.v = 0; camera.far = 5000; camera.updateProjectionMatrix(); $('#landBtn').style.display = ''; $('#flyBtn').textContent = '🛬 Atterra';
+  toast('In volo su Lugo, come Francesco Baracca! ↑↓ sali/scendi, ←→ vira', 3.5); if (PAX.length) say(pickOne(PAX).f, pickOne(['Lodo, da quando la Panda vola?!', 'Ma hai il brevetto?', 'Si vede casa mia da quassù!']), 4); }
+function land(){ if (!PLANE.on) return; PLANE.on = false; camera.far = 1400; camera.updateProjectionMatrix(); $('#landBtn').style.display = 'none'; $('#flyBtn').textContent = '✈️ Vola su Lugo';
+  car.y = PLANE.y; placeOnRoad(PLANE.x, PLANE.z); if (G.on && G.ready){ const y = gLow(car.x, car.z); car.y = y ?? PLANE.gnd; } else car.y = groundH(car.x, car.z);
+  Object.assign(safe, { x: car.x, z: car.z, h: car.h, y: car.y }); camPos.set(0, 0, 0); toast('Atterrato: la Panda ti aspettava qui', 2); }
+function planeStep(dt){
+  if (PHONE.on){ const fresh = performance.now() - PHONE.t < 500; keys.gas = fresh && PHONE.g ? 1 : 0; keys.brake = fresh && PHONE.b ? 1 : 0; if (!fresh) PHONE.s = 0; }
+  const P = PLANE, turn = keys.left - keys.right - (PHONE.on ? PHONE.s : 0), climb = keys.gas - keys.brake;
+  P.roll += (-turn * 0.75 - P.roll) * Math.min(1, dt * 3); P.h += -P.roll * 0.85 * dt; // virata coordinata
+  P.pitch += (climb * 0.42 - P.pitch) * Math.min(1, dt * 2.2);
+  P.v += (32 - P.pitch * 14 - P.v) * Math.min(1, dt * 0.8); // in picchiata accelera, in salita rallenta
+  P.x += Math.sin(P.h) * Math.cos(P.pitch) * P.v * dt; P.z += Math.cos(P.h) * Math.cos(P.pitch) * P.v * dt; P.y += Math.sin(P.pitch) * P.v * dt;
+  // limiti: fuori dalla mappa si torna indietro, tetto a 450 m
+  const b = D.bounds; if (b && (P.x < b[0] - 300 || P.x > b[2] + 300 || P.z < b[1] - 300 || P.z > b[3] + 300) && (P.crashT -= dt) < -3){ P.crashT = 0; toast('Fine della mappa: si torna verso Lugo', 2); }
+  if (b && (P.x < b[0] - 300 || P.x > b[2] + 300 || P.z < b[1] - 300 || P.z > b[3] + 300)){ const want = Math.atan2((b[0] + b[2]) / 2 - P.x, (b[1] + b[3]) / 2 - P.z); P.h += Math.atan2(Math.sin(want - P.h), Math.cos(want - P.h)) * Math.min(1, dt * 0.8); }
+  if (P.y > P.gnd + 450){ P.y = P.gnd + 450; P.pitch = Math.min(P.pitch, 0); }
+  // ostacoli: suolo e tetti sotto, campanili davanti
+  if ((P.rayT -= dt) <= 0){ P.rayT = 0.08; P.floor = planeGround(P.x, P.z, P.y + 2);
+    if (G.on && G.ready){ PRAY.set(PV.set(P.x, P.y, P.z), PD.set(Math.sin(P.h) * Math.cos(P.pitch), Math.sin(P.pitch), Math.cos(P.h) * Math.cos(P.pitch))); PRAY.far = P.v * 0.35 + 4; P.wall = !!PRAY.intersectObject(G.tiles.group, true)[0]; } else P.wall = false; }
+  if (P.wall || P.y < (P.floor ?? P.gnd) + 2.2){ P.wall = false; P.y = Math.max(P.y, (P.floor ?? P.gnd)) + 30; P.h += Math.PI * 0.85; P.pitch = 0.3; P.roll = 0;
+    const f = $('#flash'); f.style.transition = 'none'; f.style.opacity = 0.7; requestAnimationFrame(() => { f.style.transition = 'opacity .8s'; f.style.opacity = 0; });
+    toast(pickOne(['Bum! Per un pelo…', 'Ahia, il campanile!', 'Atterraggio di fortuna mancato: si riprova', 'Baracca non avrebbe fatto così']), 2); if (PAX.length) friendReact('bump'); }
+  car.x = P.x; car.z = P.z; car.h = P.h; // la minimappa e il mondo seguono l'aereo
+  P.prop.rotation.z += dt * 60;
+  $('#speed').firstChild.nodeValue = Math.round(P.v * 3.6); $('#street').textContent = 'In volo · ' + Math.max(0, Math.round(P.y - P.gnd)) + ' m';
+}
+function planeCam(dt){ const P = PLANE; P.g.position.set(P.x, P.y, P.z); P.g.rotation.order = 'YXZ'; P.g.rotation.set(-P.pitch, P.h, P.roll);
+  const fx = Math.sin(P.h), fz = Math.cos(P.h), dist = camMode === 2 ? 0 : camMode === 1 ? 26 : 16, up = camMode === 2 ? 120 : camMode === 1 ? 9 : 4.5;
+  PCAM.set(P.x - fx * dist, P.y + up, P.z - fz * dist + (camMode === 2 ? 40 : 0)); if (!camPos.lengthSq() || camPos.distanceTo(PCAM) > 200) camPos.copy(PCAM); camPos.lerp(PCAM, 1 - Math.exp(-dt * 4));
+  TREE.car.value.set(P.x, -999, P.z); camera.position.copy(camPos); look.set(P.x + fx * 10, P.y + 1, P.z + fz * 10); camera.lookAt(look); }
+$('#flyBtn').onclick = () => PLANE.on ? land() : takeOff(); $('#landBtn').onclick = land;
+addEventListener('keydown', e => { if (e.code === 'KeyF' && started && !ENC.on){ PLANE.on ? land() : takeOff(); } });
+
 function makePanda(){ // Fiat Panda 169 (2003–2012): 3,54 m × 1,58 m × 1,54 m, passo 2,30 m
   const g = new THREE.Group(), S = THREE.DoubleSide;
   const paint = new THREE.MeshPhongMaterial({ color: '#0b0c10', shininess: 110, specular: '#8a8f99' });
@@ -1065,11 +1116,11 @@ async function openWheel(){
 function setOpt(open){ $('#opt').hidden = !open; document.body.classList.toggle('optOpen', open); $('#optBtn').style.display = open ? 'none' : ''; $('#optBtn').setAttribute('aria-expanded', open);
   if (open){ $('#optFines').textContent = EV.fines ? `Multe prese stasera: ${EV.fines} €` : 'Nessuna multa finora. Bravo Lodo.'; setTimeout(() => $('#optClose').focus(), 0); } else $('#optBtn').focus(); }
 $('#optBtn').onclick = () => setOpt(true); $('#optClose').onclick = () => setOpt(false);
-for (const id of ['wheelBtn']) $('#' + id).addEventListener('click', () => setOpt(false));
+for (const id of ['wheelBtn', 'flyBtn']) $('#' + id).addEventListener('click', () => setOpt(false));
 addEventListener('keydown', e => { if (!started || ENC.on) return; if (e.code === 'KeyO'){ setOpt($('#opt').hidden); e.preventDefault(); } else if (e.code === 'Escape' && !$('#opt').hidden){ setOpt(false); e.preventDefault(); } });
 $('#wheelBtn').onclick = openWheel; $('#nightBtn').onclick = () => { nextLight(); NIGHT.tT = 0; }; $('#wxBtn').onclick = () => nextWx();
 /* manda al telefono i pulsanti cliccabili visibili sullo schermo, cosi si toccano dal volante */
-const MIRROR = ['optBtn', 'optClose', 'camBtn', 'resetBtn', 'nightBtn', 'wxBtn', 'trafBtn', 'evBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'resetBtn', 'camBtn'];
+const MIRROR = ['optBtn', 'optClose', 'camBtn', 'resetBtn', 'nightBtn', 'wxBtn', 'trafBtn', 'evBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'landBtn', 'flyBtn', 'resetBtn', 'camBtn'];
 setInterval(() => { const c = PHONE.conn; if (!PHONE.on || !c?.open) return;
   const btns = MIRROR.map(id => document.getElementById(id)).filter(el => el && el.offsetParent !== null && getComputedStyle(el).display !== 'none')
     .map(el => ({ id: el.id, t: el.textContent.replace(/\s*\(E\)\s*$/, '').trim(), big: el.id.startsWith('enc') }));
@@ -1232,8 +1283,9 @@ function step(dt){
 
 const camPos = new THREE.Vector3(), look = new THREE.Vector3(); let ringT = 0;
 function render(dt, time){
-  panda.g.position.set(car.x, car.y, car.z); panda.g.rotation.order = 'YXZ'; panda.g.rotation.y = car.h; panda.g.rotation.x += (-car.pitch - panda.g.rotation.x) * Math.min(1, dt * 10);
+  panda.g.visible = !PLANE.on; PLANE.g.visible = PLANE.on; panda.g.position.set(car.x, car.y, car.z); panda.g.rotation.order = 'YXZ'; panda.g.rotation.y = car.h; panda.g.rotation.x += (-car.pitch - panda.g.rotation.x) * Math.min(1, dt * 10);
   for (const w of panda.wheels){ w.w.rotation.x += car.v * dt / 0.33; if (w.front) w.piv.rotation.y = car.steer; }
+  if (PLANE.on) planeCam(dt); else {
   const fx = Math.sin(car.h), fz = Math.cos(car.h);
   const D_ = (G.on && G.ready ? [[11, 6], [24, 17], [0, 140]] : [[9, 4.2], [15, 9], [0, 120]])[camMode];
   const want = camMode === 2 ? new THREE.Vector3(car.x, D_[1], car.z + 30) : new THREE.Vector3(car.x - fx * D_[0], D_[1] + car.y, car.z - fz * D_[0]);
@@ -1247,11 +1299,11 @@ function render(dt, time){
       const rx = bx - ax, rz = bz - az, sx = s[2] - s[0], sz = s[3] - s[1], den = rx * sz - rz * sx; if (Math.abs(den) < 1e-9) continue;
       const t = ((s[0] - ax) * sz - (s[1] - az) * sx) / den, w = ((s[0] - ax) * rz - (s[1] - az) * rx) / den; if (t > 0 && t < tmin && w >= 0 && w <= 1) tmin = t; }
     if (tmin < 1){ const f = Math.max(0.18, tmin - 0.06); camPos.x = ax + (camPos.x - ax) * f; camPos.z = az + (camPos.z - az) * f; camPos.y = Math.max(camPos.y, car.y + 2.6 + (1 - f) * 2.5); } }
-  TREE.car.value.set(car.x, car.y, car.z); camera.position.copy(camPos); look.set(car.x + fx * 4, 1.2 + car.y, car.z + fz * 4); camera.lookAt(look);
+  TREE.car.value.set(car.x, car.y, car.z); camera.position.copy(camPos); look.set(car.x + fx * 4, 1.2 + car.y, car.z + fz * 4); camera.lookAt(look); }
   const t = EV.bar ? EV.bar.p : PASS ? PASS.f.dest : FREE ? (EV.call ? EV.call.f : null) : STORY.on ? storyTarget() : MISSIONS[missionIdx].target();
-  friendsRender(dt, time); nightStep(dt); wxStep(dt); trafficStep(dt, time); if (started && !ENC.on) eventsStep(dt, time);
+  friendsRender(dt, time); nightStep(dt); wxStep(dt); trafficStep(dt, time); if (started && !ENC.on && !PLANE.on) eventsStep(dt, time); if (PLANE.on){ scene.fog.far *= 3.2; scene.fog.near *= 3.5; }
   if (t && G.on && G.ready && (ringT -= dt) <= 0){ ringT = 0.5; G.ray.set(new THREE.Vector3(t.x, 3000, t.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000; const h = G.ray.intersectObject(G.tiles.group, true)[0]; if (h) ring.position.y = h.point.y + 0.4; }
-  if (t){ arrow.position.set(car.x, car.y + 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, car.y + 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
+  arrow.visible = !!t && !PLANE.on; if (t){ arrow.position.set(car.x, car.y + 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, car.y + 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
   for (const s of labels) s.visible = Math.hypot(s.position.x - car.x, s.position.z - car.z) < 320;
   if (G.tiles){ camera.updateMatrixWorld(); G.tiles.update(); }
   renderer.render(scene, camera);
@@ -1259,7 +1311,7 @@ function render(dt, time){
 
 let last = performance.now(), mapT = 0;
 function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (started && !ENC.on) step(dt); if (ENC.on) encRender(dt);
+  if (started && !ENC.on) (PLANE.on ? planeStep : step)(dt); if (ENC.on) encRender(dt);
   if (G.tiles && (G.attrT += dt) > 2){ G.attrT = 0; const a = G.tiles.getAttributions().map(x => typeof x.value === 'string' ? x.value : '').filter(Boolean).join(' · ');
     $('#credit').textContent = 'Google · ' + (a || 'Dati mappa ©2026 Google') + ' · OSM'; }
   if (toastT > 0 && (toastT -= dt) <= 0) $('#toast').classList.remove('show');
