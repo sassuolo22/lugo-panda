@@ -199,7 +199,14 @@ const hemi = new THREE.HemisphereLight('#e4f0ff', '#8d7b5a', 1.5); scene.add(hem
 const sun = new THREE.DirectionalLight('#fff1d6', 2.1); sun.position.set(-0.6, 1, 0.35); scene.add(sun);
 /* ---------- notte ---------- */
 const NIGHT = { k: 0, on: false, facade: null, spots: [], lamps: null, sky: col('#0c1528'), day: SKY.clone(), u: { value: 0 }, dir: { value: new THREE.Vector2(0, 1) } };
-try { NIGHT.on = localStorage.getItem('night') === '1'; } catch(_){}
+NIGHT.mode = 'day'; try { const v = localStorage.getItem('night'); NIGHT.mode = v === '1' ? 'night' : ['day', 'night', 'real'].includes(v) ? v : 'day'; } catch(_){}
+function sunAlt(date = new Date()){ // altezza del sole su Lugo (gradi), formule astronomiche semplificate
+  const r = Math.PI / 180, d = date.getTime() / 864e5 + 2440587.5 - 2451545, L = 280.46 + 0.9856474 * d, gA = (357.528 + 0.9856003 * d) * r;
+  const lam = (L + 1.915 * Math.sin(gA) + 0.02 * Math.sin(2 * gA)) * r, eps = (23.439 - 4e-7 * d) * r, dec = Math.asin(Math.sin(eps) * Math.sin(lam)), ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+  const lst = ((18.697374558 + 24.06570982441908 * d) * 15 + 11.9211) * r, ha = lst - ra, lat = 44.4162 * r;
+  return Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha)) / r; }
+function nightTarget(){ if (NIGHT.mode === 'night') return 1; if (NIGHT.mode === 'day') return 0; const a = sunAlt(); return Math.max(0, Math.min(1, (2 - a) / 8)); } // tramonto tra +2° e -6°
+window.__sunAlt = sunAlt;
 function buildLamps(){ // lampioni lungo le strade carrabili, uno ogni ~32 m alternando i lati
   const P = []; for (const r of D.roads){ if (!DRIVE.has(r.t)) continue; let acc = 16, side = 1;
     for (let i = 0; i < r.p.length - 1; i++){ const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], L = Math.hypot(bx - ax, bz - az); if (!L) continue; const nx = -(bz - az) / L, nz = (bx - ax) / L;
@@ -211,16 +218,19 @@ function buildLamps(){ // lampioni lungo le strade carrabili, uno ogni ~32 m alt
   const halo = new THREE.InstancedMesh(new THREE.SphereGeometry(1.1, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffcf80', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), N);
   P.forEach(([x, z], i) => { const y = groundH(x, z); M4.makeTranslation(x, y + 3, z); pole.setMatrixAt(i, M4); M4.makeTranslation(x, y + 6, z); head.setMatrixAt(i, M4); halo.setMatrixAt(i, M4); M4.makeTranslation(x, y + 0.06, z); pool.setMatrixAt(i, M4); });
   pool.renderOrder = 2; g.add(pole, head, pool, halo); scene.add(g); NIGHT.lamps = { g, pole, head, pool, halo }; }
-function setNight(on){ NIGHT.on = on; try { localStorage.setItem('night', on ? '1' : ''); } catch(_){} const b = document.getElementById('nightBtn'); if (b) b.textContent = on ? 'Giorno' : 'Notte'; if (on && !NIGHT.lamps && D) buildLamps(); }
-function nightStep(dt){ const k = NIGHT.k += ((NIGHT.on ? 1 : 0) - NIGHT.k) * Math.min(1, dt * 1.5); if (Math.abs(NIGHT.k - (NIGHT.on ? 1 : 0)) < 0.002) NIGHT.k = NIGHT.on ? 1 : 0;
+function setNight(mode){ NIGHT.mode = mode; try { localStorage.setItem('night', mode); } catch(_){} const b = document.getElementById('nightBtn');
+  if (b) b.textContent = { day: 'Luce: giorno', night: 'Luce: notte', real: 'Luce: ora reale' }[mode];
+  if (mode !== 'day' && !NIGHT.lamps && D) buildLamps(); if (mode === 'real') toast(sunAlt() < 0 ? 'Ora reale: a Lugo adesso è buio' : 'Ora reale: a Lugo adesso c’è luce', 2.2); }
+const nextLight = () => setNight({ day: 'night', night: 'real', real: 'day' }[NIGHT.mode]);
+function nightStep(dt){ if ((NIGHT.tT = (NIGHT.tT || 0) - dt) <= 0){ NIGHT.tT = 20; NIGHT.target = nightTarget(); } const tg = NIGHT.target ?? nightTarget(); const k = NIGHT.k += (tg - NIGHT.k) * Math.min(1, dt * 1.5); if (Math.abs(NIGHT.k - tg) < 0.002) NIGHT.k = tg;
   SKY.copy(NIGHT.day).lerp(NIGHT.sky, k); scene.fog.color.copy(SKY); scene.fog.far = 950 - 500 * k; scene.fog.near = 260 - 170 * k;
   hemi.intensity = 1.5 - 1.25 * k; hemi.color.set('#e4f0ff').lerp(col('#7f95c9'), k); sun.intensity = 2.1 - 1.9 * k; sun.color.set('#fff1d6').lerp(col('#9fb4e6'), k);
   if (NIGHT.facade) NIGHT.facade.emissive.setScalar(k * 0.95);
   for (const sp of NIGHT.spots) sp.intensity = k * 60;
   if (NIGHT.lamps){ const L = NIGHT.lamps; L.g.visible = k > 0.01; L.pool.material.opacity = 0.22 * k; L.halo.material.opacity = 0.18 * k; L.head.material.color.set('#9aa0a6').lerp(col('#ffe2a8'), k);
-    const gm = G.on && G.ready; L.pole.visible = L.pool.visible = !gm; }
+    L.g.visible = k > 0.01 && !(G.on && G.ready); } // in modalita Google niente lampioni
   NIGHT.u.value = k; NIGHT.dir.value.set(Math.sin(car.h), Math.cos(car.h)); }
-addEventListener('keydown', e => { if (e.code === 'KeyN' && !e.shiftKey && started) setNight(!NIGHT.on); });
+addEventListener('keydown', e => { if (e.code === 'KeyN' && !e.shiftKey && started){ nextLight(); NIGHT.tT = 0; } });
 const world = new THREE.Group(); scene.add(world);
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 75 : 62; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
@@ -466,6 +476,7 @@ function openEncounter(f){ if (!ENC.r) encInit(); ENC.on = true; ENC.f = f; keys
   if (ENC.cat){ ENC.sc.remove(ENC.cat.g); ENC.cat = null; } if (f.cat){ ENC.cat = makeDog({ ...f.cat, cat: true }); ENC.cat.g.position.set(-0.7, 0, 0.4); ENC.cat.g.rotation.y = 0.6; ENC.sc.add(ENC.cat.g); }
   if (f.dogCfg){ ENC.dog = makeDog(f.dogCfg); ENC.dog.g.position.set(0.6, 0, 0.45); ENC.dog.g.rotation.y = -0.5; ENC.sc.add(ENC.dog.g); }
   const nm = (f.nick || f.name).toUpperCase(); $('#encName').textContent = nm; $('#encLv').textContent = 'Lv. ' + (f.lv || 22);
+  const nk = NIGHT.k; $('#enc').style.background = nk > 0.5 ? 'linear-gradient(#0d1730 0 55%, #23361f 55%)' : ''; ENC.sc.children.forEach(o => { if (o.isLight) o.intensity = (o.isHemisphereLight ? 2.2 : 2) * (1 - 0.55 * nk); });
   encSize(); $('#enc').classList.add('show'); encSay(`${f.gender === 'f' ? 'Una' : 'Un'} ${nm} ${f.gender === 'f' ? 'selvatica' : 'selvatico'} appare!`);
   setTimeout(() => { if (ENC.on && ENC.f === f) encSay('«' + (f.quote || pickOne(f.lines?.idle) || 'Ciao!') + '»'); }, 1700);
   setTimeout(() => $('#encMenu button').focus(), 600); }
@@ -746,7 +757,7 @@ async function openWheel(){
     c.on('close', () => { PHONE.on = false; PHONE.s = PHONE.g = PHONE.b = 0; toast('Volante scollegato: usa la tastiera', 2.5); }); });
   peer.on('error', e => { $('#wheelSt').textContent = 'Errore di collegamento: ' + e.type + '. Puoi sempre usare la tastiera.'; });
 }
-$('#wheelBtn').onclick = openWheel; $('#nightBtn').onclick = () => setNight(!NIGHT.on);
+$('#wheelBtn').onclick = openWheel; $('#nightBtn').onclick = () => { nextLight(); NIGHT.tT = 0; };
 /* manda al telefono i pulsanti cliccabili visibili sullo schermo, cosi si toccano dal volante */
 const MIRROR = ['nightBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'resetBtn', 'camBtn'];
 setInterval(() => { const c = PHONE.conn; if (!PHONE.on || !c?.open) return;
@@ -1029,7 +1040,7 @@ function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.di
     $('#tok').value = window.CESIUM_TOKEN || saved;
     $('#go').onclick = () => { FREE = $('#free').checked; try { localStorage.setItem('freeMode', FREE ? '1' : ''); } catch(_){}
       if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; if ($('#spawn').value) spawnNear($('#spawn').value); } else if (FRIENDS.length) storyStart(LASTPACK);
-      const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true; setNight(NIGHT.on);
+      const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true; setNight(NIGHT.mode);
       if (tk){ try { localStorage.setItem('cesiumToken', tk); } catch(_){} toast('Carico la città Google 3D…', 3); startGoogle(tk).catch(e => { toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); }); }
       else toast('Brum brum. Metano in riserva!', 2.2); };
     window.__game = { car, keys, D, roadH, riverD, G };
