@@ -1023,9 +1023,9 @@ function boomStep(dt){ const P = PLANE; BOOM.t += dt; P.dead -= dt;
 }
 function boomCam(dt){ if (BOOM.g){ const c = BOOM.g.position, d = PCAM.copy(camPos).sub(c); d.y = 0; d.setLength(55); d.y = 14; camPos.lerp(d.add(c), 1 - Math.exp(-dt * 2.5)); } const s = Math.max(0, 1 - BOOM.t / 2) * 1.2; camera.position.set(camPos.x + (Math.random() - 0.5) * s, camPos.y + (Math.random() - 0.5) * s, camPos.z + (Math.random() - 0.5) * s); camera.lookAt(BOOM.g ? BOOM.g.position : look); }
 function takeOff(){ if (PLANE.on || ENC.on) return; Object.assign(PLANE, { dead: 0, on: true, x: car.x, z: car.z, h: car.h, y: car.y + 25, pitch: 0.15, roll: 0, v: 32, gnd: car.y, crashT: 0 });
-  car.v = 0; camera.far = 5000; camera.updateProjectionMatrix(); $('#landBtn').style.display = ''; $('#flyBtn').textContent = '🛬 Atterra';
+  car.v = 0; camera.far = 5000; camera.updateProjectionMatrix(); if (G.tiles){ G.errSave = G.tiles.errorTarget; G.tiles.errorTarget = G.errSave * 1.5; } $('#landBtn').style.display = ''; $('#flyBtn').textContent = '🛬 Atterra';
   toast('In volo su Lugo, come Francesco Baracca! ↑↓ sali/scendi, ←→ vira', 3.5); if (PAX.length) say(pickOne(PAX).f, pickOne(['Lodo, da quando la Panda vola?!', 'Ma hai il brevetto?', 'Si vede casa mia da quassù!']), 4); }
-function land(){ if (!PLANE.on || PLANE.dead > 0) return; PLANE.on = false; camera.far = 1400; camera.updateProjectionMatrix(); $('#landBtn').style.display = 'none'; $('#flyBtn').textContent = '✈️ Vola su Lugo';
+function land(){ if (!PLANE.on || PLANE.dead > 0) return; PLANE.on = false; camera.far = 1400; camera.updateProjectionMatrix(); if (G.tiles){ if (G.errSave) G.tiles.errorTarget = G.errSave; G.purge = [0.2, 1, 2.5, 5, 9]; G.purgeT = 0; } $('#landBtn').style.display = 'none'; $('#flyBtn').textContent = '✈️ Vola su Lugo';
   car.y = PLANE.y; placeOnRoad(PLANE.x, PLANE.z); if (G.on && G.ready){ const y = gLow(car.x, car.z); car.y = y ?? PLANE.gnd; } else car.y = groundH(car.x, car.z);
   Object.assign(safe, { x: car.x, z: car.z, h: car.h, y: car.y }); camPos.set(0, 0, 0); toast('Atterrato: la Panda ti aspettava qui', 2); }
 function planeStep(dt){
@@ -1342,10 +1342,15 @@ function render(dt, time){
   if (t && G.on && G.ready && (ringT -= dt) <= 0){ ringT = 0.5; G.ray.set(new THREE.Vector3(t.x, 3000, t.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000; const h = G.ray.intersectObject(G.tiles.group, true)[0]; if (h) ring.position.y = h.point.y + 0.4; }
   arrow.visible = !!t && !PLANE.on; if (t){ arrow.position.set(car.x, car.y + 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, car.y + 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
   for (const s of labels) s.visible = Math.hypot(s.position.x - car.x, s.position.z - car.z) < 320;
-  if (G.tiles){ camera.updateMatrixWorld(); G.tiles.update(); }
+  if (G.tiles){ camera.updateMatrixWorld(); G.tiles.update(); if (G.purge) tilesPurge(dt); }
   renderer.render(scene, camera);
 }
 
+// dopo l'atterraggio: butto via i tile caricati in volo (non piu usati) cosi la cache ha posto per quelli dettagliati vicino alla Panda
+function tilesPurge(dt){ const c = G.tiles.lruCache; G.purgeT += dt; if (G.purgeT < G.purge[0]) return; G.purge.shift(); if (!G.purge.length) G.purge = null;
+  const mb0 = c.minBytesSize, ms0 = c.minSize, up0 = c.unloadPercent; c.minBytesSize = 0; c.minSize = 0; c.unloadPercent = 1; c.unloadUnusedContent(); c.minBytesSize = mb0; c.minSize = ms0; c.unloadPercent = up0; // tiene solo i tile usati in questo frame
+  if (c.isFull()){ c.maxBytesSize = Math.min(0.9e9, c.maxBytesSize * 1.3); c.minBytesSize = c.maxBytesSize * 0.75; c.maxSize = Math.min(16000, Math.round(c.maxSize * 1.3)); c.minSize = Math.round(c.maxSize * 0.75); }
+  console.info('tile dopo atterraggio:', c.itemList.length, 'tile,', Math.round(c.cachedBytes / 1e6), 'MB, piena:', c.isFull(), 'errorTarget', G.tiles.errorTarget); }
 let last = performance.now(), mapT = 0;
 function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (started && !ENC.on) (PLANE.on ? planeStep : step)(dt); if (ENC.on) encRender(dt);
