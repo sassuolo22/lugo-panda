@@ -520,12 +520,14 @@ function encSay(t){ ENC.txt = t; ENC.shown = 0; }
 function openEncounter(f){ if (!ENC.r) encInit(); ENC.on = true; ENC.f = f; keys.gas = keys.brake = keys.left = keys.right = 0; car.v = 0;
   if (ENC.obj) ENC.sc.remove(ENC.obj.g); if (ENC.dog){ ENC.sc.remove(ENC.dog.g); ENC.dog = null; }
   ENC.obj = makePerson(f.look || {}); ENC.sc.add(ENC.obj.g); ENC.obj.g.position.x = 4; ENC.t = 0;
+  if (f.cop){ const pad = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.18), new THREE.MeshLambertMaterial({ color: '#fdfcf5' })); pad.position.set(0, -0.66, 0.06); ENC.obj.arms[0].add(pad); }
+  const [bR, bT, bX] = f.cop ? ['💶 PAGA', 'TRATTA', 'SCAPPA'] : ['▶ FAI SALIRE', 'PARLA', 'SCAPPA']; $('#encRide').textContent = bR; $('#encTalk').textContent = bT; $('#encRun').textContent = bX;
   if (ENC.cat){ ENC.sc.remove(ENC.cat.g); ENC.cat = null; } if (f.cat){ ENC.cat = makeDog({ ...f.cat, cat: true }); ENC.cat.g.position.set(-0.7, 0, 0.4); ENC.cat.g.rotation.y = 0.6; ENC.sc.add(ENC.cat.g); }
   if (f.dogCfg){ ENC.dog = makeDog(f.dogCfg); ENC.dog.g.position.set(0.6, 0, 0.45); ENC.dog.g.rotation.y = -0.5; ENC.sc.add(ENC.dog.g); }
   const nm = (f.nick || f.name).toUpperCase(); $('#encName').textContent = nm; $('#encLv').textContent = 'Lv. ' + (f.lv || 22);
   const nk = NIGHT.k; $('#enc').style.background = nk > 0.5 ? 'linear-gradient(#0d1730 0 55%, #23361f 55%)' : ''; ENC.sc.children.forEach(o => { if (o.isLight) o.intensity = (o.isHemisphereLight ? 2.2 : 2) * (1 - 0.55 * nk); });
   encSize(); $('#enc').classList.add('show'); encSay(`${f.gender === 'f' ? 'Una' : 'Un'} ${nm} ${f.gender === 'f' ? 'selvatica' : 'selvatico'} appare!`);
-  setTimeout(() => { if (ENC.on && ENC.f === f) encSay('«' + (f.quote || pickOne(f.lines?.idle) || 'Ciao!') + '»'); }, 1700);
+  setTimeout(() => { if (ENC.on && ENC.f === f) encSay('«' + (f.quote || pickOne(f.lines?.idle) || 'Ciao!') + '»'); }, f.cop ? 1500 : 1700);
   setTimeout(() => $('#encMenu button').focus(), 600); }
 function closeEncounter(){ ENC.on = false; $('#enc').classList.remove('show'); if (ENC.f) ENC.f.encDone = true; }
 function encRender(dt){ ENC.t += dt; const o = ENC.obj; if (!o) return;
@@ -533,15 +535,29 @@ function encRender(dt){ ENC.t += dt; const o = ENC.obj; if (!o) return;
   o.head.rotation.y = Math.sin(ENC.t * 1.3) * 0.2; o.g.position.y = Math.abs(Math.sin(ENC.t * 2.2)) * 0.03;
   o.arms[1].rotation.z = ENC.t < 2.2 ? 2.6 + Math.sin(ENC.t * 9) * 0.35 : o.arms[1].rotation.z * 0.9;
   if (ENC.f?.gesture === 'crazyeyes' && ENC.t > 1.8){ const j = Math.sin(ENC.t * 23); for (const [w, e] of o.eyes){ w.visible = true; e.scale.setScalar(0.7); e.position.x = w.position.x + j * 0.008 * Math.sign(w.position.x); e.position.y = w.position.y + Math.cos(ENC.t * 31) * 0.008; } o.head.rotation.z = Math.sin(ENC.t * 11) * 0.12; }
+  if (ENC.f?.cop && ENC.t > 2.2){ o.arms[0].rotation.x = -1.25 + Math.sin(ENC.t * 2) * 0.05; o.arms[1].rotation.x = -1.15 + Math.sin(ENC.t * 16) * 0.08; o.arms[1].rotation.z = -0.55 + Math.sin(ENC.t * 9) * 0.05; o.head.rotation.x = 0.35; o.head.rotation.y = 0; }
   if (ENC.f?.gesture === 'facepalm' && ENC.t > 1.8){ const w = Math.min(1, (ENC.t - 1.8) * 4); o.arms[0].rotation.x = -2.2 * w; o.arms[0].rotation.z = 0.8 * w; o.arms[1].rotation.z = 0; o.head.rotation.x = 0.25 * w; o.head.rotation.y = 0; }
   if (ENC.dog){ ENC.dog.tail.rotation.y = Math.sin(ENC.t * 14) * 0.6; ENC.dog.g.position.y = Math.abs(Math.sin(ENC.t * 5)) * 0.05; }
   if (ENC.shown < ENC.txt.length){ ENC.shown = Math.min(ENC.txt.length, ENC.shown + dt * 45); $('#encText').textContent = ENC.txt.slice(0, Math.ceil(ENC.shown)); }
   ENC.r.render(ENC.sc, ENC.cam); }
 $('#encMenu').onclick = e => { const a = e.target.closest('button')?.dataset.a; if (!a || !ENC.f) return; const f = ENC.f;
+  if (f.cop) return copAct(a, f);
   if (a === 'ride'){ closeEncounter(); if (PAX.length >= 4) toast('La Panda è piena: fai scendere qualcuno', 2.2); else pickUp(f); }
   else if (a === 'talk') encSay('«' + ((Math.random() < 0.5 ? line(f, 'idle') : line(f, 'ride')) || line(f, 'idle') || '…') + '»');
   else { closeEncounter(); toast('Sei scappato da ' + (f.tag || f.nick || f.name) + '!', 1.6); } };
-addEventListener('keydown', e => { if (!ENC.on) return; if (e.code === 'Escape'){ e.preventDefault(); closeEncounter(); } if (e.code === 'KeyE'){ e.preventDefault(); e.stopImmediatePropagation(); closeEncounter(); pickUp(ENC.f); } }, true);
+addEventListener('keydown', e => { if (!ENC.on) return; if (ENC.f?.cop){ if (e.code === 'Escape' || e.code === 'KeyE'){ e.preventDefault(); e.stopImmediatePropagation(); copAct('ride', ENC.f); } return; }
+  if (e.code === 'Escape'){ e.preventDefault(); closeEncounter(); } if (e.code === 'KeyE'){ e.preventDefault(); e.stopImmediatePropagation(); closeEncounter(); pickUp(ENC.f); } }, true);
+/* vigile: incontro stile Pokémon con la multa */
+const COP_LOOK = { height: 1.78, skin: '#e7bf9f', hair: { style: 'short', color: '#3a2a20' }, cap: '#f4f4f2', top: { color: '#1f2c4a', sleeves: 'long' }, pants: { color: '#1f2c4a', long: true }, shoes: '#111' };
+function openCop(kmh, eur){ if (ENC.on) return; const cop = { name: 'Vigile', nick: 'Vigile urbano', gender: 'm', lv: 99, cop: { eur, kmh, tries: 0, done: false }, look: COP_LOOK,
+    quote: `Patente e libretto. ${kmh} km/h in centro, dove il limite è 30. Sono ${eur} €.` }; openEncounter(cop); }
+function copAct(a, f){ const c = f.cop; if (c.done) return;
+  const bye = (eur, why, txt) => { c.done = true; encSay(txt); setTimeout(() => { closeEncounter(); fine(eur, why); }, 2200); };
+  if (a === 'ride') bye(c.eur, 'Eccesso di velocità in centro', '«Grazie. Buona serata, e piano col gas.» Il vigile strappa il foglietto.');
+  else if (a === 'talk'){ c.tries++;
+    if (c.tries === 1 && Math.random() < 0.3){ c.eur = Math.round(c.eur * 0.7); encSay(`«Va bene, pagando subito c’è lo sconto del 30%: ${c.eur} €.»`); }
+    else encSay('«' + pickOne(['Le scuse le racconti al giudice di pace.', 'Anche mio cugino aveva fretta. Ha pagato anche lui.', 'Il metano in riserva non è una giustificazione.', 'Non ci provi, ragazzo: conosco tutti a Lugo.', 'Più parla, più scrivo.']) + '»'); }
+  else bye(c.eur + 60, 'Multa più tentata fuga', '«Da un vigile di Lugo non si scappa! Sono altri 60 € per la fuga.»'); }
 addEventListener('resize', () => { if (ENC.on) encSize(); });
 /* ================= STORIA DELLA SERATA =================
    metano all'Esso -> ogni amico: vai a prenderlo, portalo alla sua meta con una piccola sfida -> ritrovo al Pavaglione */
@@ -908,7 +924,7 @@ function eventsStep(dt, time){
   // vigile in centro: oltre i 30 km/h vicino al Pavaglione
   const pv = D.pois.find(p => p.n === 'Pavaglione'); if (pv && kmh > 34 && Math.hypot(pv.x - car.x, pv.z - car.z) < 260 && !(EV.cd.vigile > performance.now())){
     EV.cd.vigile = performance.now() + 120e3; const v = vigile(), a = ahead(25) || { x: car.x, z: car.z, h: car.h }; v.g.position.set(a.x + Math.cos(a.h) * 3, yAt(a.x, a.z), a.z - Math.sin(a.h) * 3); v.g.rotation.y = car.h + Math.PI; v.arms[1].rotation.z = 2.8; evAdd(v.g);
-    setTimeout(() => evDel(v.g), 25e3); toast('Alt! Vigile urbano: in centro si va a 30', 2.4); setTimeout(() => fine(41, 'Eccesso di velocità in centro'), 2500); }
+    setTimeout(() => evDel(v.g), 25e3); toast('Alt! Vigile urbano: in centro si va a 30', 2.4); const k0 = Math.round(kmh); setTimeout(() => openCop(k0, 41), 1500); }
   // autovelox
   const sc = EV.speedCam; if (sc){ sc.t -= dt; const d = Math.hypot(sc.x - car.x, sc.z - car.z); if (!sc.shot && d < 14){ sc.shot = true; if (kmh > 52){ const f = $('#flash'); f.style.transition = 'none'; f.style.opacity = 0.85; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; }); toast('Flash! ' + Math.round(kmh) + ' km/h', 1.8); setTimeout(() => fine(87, 'È arrivata la multa dell’autovelox'), 20000); } }
     if (sc.t <= 0){ evDel(sc.g); EV.speedCam = null; } }
