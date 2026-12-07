@@ -25,6 +25,18 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 #mission p{margin:2px 0 0;font-size:14px;font-weight:500}
 #mission .dist{font-weight:800;font-size:15px;white-space:nowrap}
 #tools{display:flex;flex-wrap:wrap;gap:8px}
+#opt{margin-top:8px;padding:12px 14px;width:min(360px,calc(100vw - 32px));max-height:calc(100vh - 140px);overflow:auto}
+#opt[hidden]{display:none}
+.optHead{display:flex;justify-content:space-between;align-items:center;font-size:17px}
+#optClose{min-width:44px;padding:0}
+.optSec{margin:10px 0 6px;font:800 11px Rubik,sans-serif;letter-spacing:.08em;text-transform:uppercase;opacity:.65}
+.optGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.optGrid .btn{box-shadow:0 2px 0 var(--shade),inset 0 0 0 2px rgba(0,0,0,.08)}
+.optInfo{margin:10px 0 0;font-size:13px;font-weight:700}
+.optKeys{margin:8px 0 0;font-size:12px;line-height:1.6;opacity:.75}
+.optKeys kbd{font:700 11px Rubik,sans-serif;background:rgba(0,0,0,.08);border-radius:4px;padding:1px 5px}
+body.optOpen #hudL{z-index:12}
+@media (max-height:520px),(max-width:560px){#opt{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;width:min(560px,94vw);max-height:92vh;margin:0;box-shadow:0 0 0 100vmax rgba(20,14,10,.45)}.optGrid{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}.optKeys{display:none}}
 .btn{font:700 14px Rubik,sans-serif;color:var(--ink);background:var(--paper);border:0;border-radius:12px;min-height:44px;padding:0 14px;box-shadow:0 3px 0 var(--shade);cursor:pointer}
 .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--shade)}
 .btn:focus-visible{outline:3px solid var(--terra);outline-offset:2px}
@@ -105,7 +117,12 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="flash"></div>
 <div id="talk" aria-live="polite"></div><button class="btn" id="pickBtn"></button>
 <div id="hudL"><div id="mission" class="card" aria-live="polite"><b id="mTitle">Missione</b><p id="mText">…</p><p class="dist" id="mDist"></p></div>
-<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="nightBtn">Notte</button><button class="btn" id="wxBtn">Meteo: sereno</button><button class="btn" id="trafBtn">Traffico: sì</button><button class="btn" id="evBtn">Eventi: sì</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button></div></div>
+<div id="tools"><button class="btn" id="optBtn" aria-expanded="false" aria-controls="opt">☰ Opzioni</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button><button class="btn" id="towBtn" style="display:none">🚚 Carro attrezzi</button></div>
+<div id="opt" class="card" role="dialog" aria-label="Opzioni" hidden><div class="optHead"><b>Opzioni</b><button class="btn" id="optClose" aria-label="Chiudi opzioni">✕</button></div>
+  <p class="optSec">Guida</p><div class="optGrid"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="wheelBtn">Volante telefono</button></div>
+  <p class="optSec">Mondo</p><div class="optGrid"><button class="btn" id="nightBtn">Notte</button><button class="btn" id="wxBtn">Meteo: sereno</button><button class="btn" id="trafBtn">Traffico: sì</button><button class="btn" id="evBtn">Eventi: sì</button></div>
+  <p class="optInfo" id="optFines"></p>
+  <p class="optKeys">Tasti: <kbd>C</kbd> camera · <kbd>R</kbd> rimettimi in strada · <kbd>N</kbd> luce · <kbd>O</kbd> opzioni · <kbd>Shift+Q</kbd> dettaglio Google · <kbd>Shift+T</kbd> alberi</p></div></div>
 <div id="mapWrap" class="card" title="Tocca per ingrandire"><canvas id="mini" width="340" height="340"></canvas></div>
 
 <div id="dash" class="card">
@@ -1045,9 +1062,14 @@ async function openWheel(){
     c.on('close', () => { PHONE.on = false; PHONE.s = PHONE.g = PHONE.b = 0; toast('Volante scollegato: usa la tastiera', 2.5); }); });
   peer.on('error', e => { $('#wheelSt').textContent = 'Errore di collegamento: ' + e.type + '. Puoi sempre usare la tastiera.'; });
 }
+function setOpt(open){ $('#opt').hidden = !open; document.body.classList.toggle('optOpen', open); $('#optBtn').style.display = open ? 'none' : ''; $('#optBtn').setAttribute('aria-expanded', open);
+  if (open){ $('#optFines').textContent = EV.fines ? `Multe prese stasera: ${EV.fines} €` : 'Nessuna multa finora. Bravo Lodo.'; setTimeout(() => $('#optClose').focus(), 0); } else $('#optBtn').focus(); }
+$('#optBtn').onclick = () => setOpt(true); $('#optClose').onclick = () => setOpt(false);
+for (const id of ['camBtn', 'resetBtn', 'wheelBtn']) $('#' + id).addEventListener('click', () => setOpt(false));
+addEventListener('keydown', e => { if (!started || ENC.on) return; if (e.code === 'KeyO'){ setOpt($('#opt').hidden); e.preventDefault(); } else if (e.code === 'Escape' && !$('#opt').hidden){ setOpt(false); e.preventDefault(); } });
 $('#wheelBtn').onclick = openWheel; $('#nightBtn').onclick = () => { nextLight(); NIGHT.tT = 0; }; $('#wxBtn').onclick = () => nextWx();
 /* manda al telefono i pulsanti cliccabili visibili sullo schermo, cosi si toccano dal volante */
-const MIRROR = ['nightBtn', 'wxBtn', 'trafBtn', 'evBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'resetBtn', 'camBtn'];
+const MIRROR = ['optBtn', 'optClose', 'camBtn', 'resetBtn', 'nightBtn', 'wxBtn', 'trafBtn', 'evBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'towBtn', 'resetBtn', 'camBtn'];
 setInterval(() => { const c = PHONE.conn; if (!PHONE.on || !c?.open) return;
   const btns = MIRROR.map(id => document.getElementById(id)).filter(el => el && el.offsetParent !== null && getComputedStyle(el).display !== 'none')
     .map(el => ({ id: el.id, t: el.textContent.replace(/\s*\(E\)\s*$/, '').trim(), big: el.id.startsWith('enc') }));
@@ -1086,7 +1108,7 @@ document.querySelectorAll('.pb').forEach(b => { const k = b.dataset.k, ids = new
   b.addEventListener('contextmenu', e => e.preventDefault()); });
 function toggleCam(){ camMode = (camMode + 1) % 3; toast(['Camera dietro', 'Camera alta', 'Vista dall’alto'][camMode], 1.2); }
 function resetCar(){ placeOnRoad(car.x, car.z); Object.assign(safe, { x: car.x, z: car.z, h: car.h }); toast('Di nuovo in strada', 1.2); }
-$('#camBtn').onclick = toggleCam; $('#resetBtn').onclick = () => { if (car.gas + car.benz <= 0){ placeOnRoad(ESSO.x, ESSO.z); car.benz = 0.1; toast('Carro attrezzi: ti ha lasciato all’Esso', 2.5); } else resetCar(); };
+$('#towBtn').onclick = () => $('#resetBtn').click(); $('#camBtn').onclick = toggleCam; $('#resetBtn').onclick = () => { if (car.gas + car.benz <= 0){ placeOnRoad(ESSO.x, ESSO.z); car.benz = 0.1; toast('Carro attrezzi: ti ha lasciato all’Esso', 2.5); } else resetCar(); };
 $('#mapWrap').onclick = () => { bigMap = !bigMap; };
 
 /* ---------- cartina ---------- */
@@ -1182,7 +1204,7 @@ function step(dt){
   const dist = Math.hypot(dx, dz);
   if (car.gas > 0){ car.gas = Math.max(0, car.gas - dist / GAS_RANGE); if (car.gas === 0) toast('Finito il metano: si va a benzina', 3); }
   else if (car.benz > 0){ car.benz = Math.max(0, car.benz - dist / BENZ_RANGE); if (car.benz === 0) toast('Panda a secco! Premi “Carro attrezzi”', 4); }
-  $('#resetBtn').textContent = empty ? 'Carro attrezzi' : 'Rimettimi in strada';
+  $('#resetBtn').textContent = empty ? 'Carro attrezzi' : 'Rimettimi in strada'; $('#towBtn').style.display = empty ? '' : 'none';
   // urti con gli edifici
   const R = 1.7;
   if (!(G.on && G.ready)) for (let it = 0; it < 2; it++) for (const s of walls.near(car.x, car.z)){ const [d, qx, qz] = segDist(car.x, car.z, s[0], s[1], s[2], s[3]);
