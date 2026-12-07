@@ -103,7 +103,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="wxCredit" style="display:none;position:fixed;left:8px;bottom:4px;font-size:10px;color:rgba(35,26,20,.75);z-index:4">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></div>
 <div id="talk" aria-live="polite"></div><button class="btn" id="pickBtn"></button>
 <div id="hudL"><div id="mission" class="card" aria-live="polite"><b id="mTitle">Missione</b><p id="mText">…</p><p class="dist" id="mDist"></p></div>
-<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="nightBtn">Notte</button><button class="btn" id="wxBtn">Meteo: sereno</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button></div></div>
+<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="nightBtn">Notte</button><button class="btn" id="wxBtn">Meteo: sereno</button><button class="btn" id="trafBtn">Traffico: sì</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button></div></div>
 <div id="mapWrap" class="card" title="Tocca per ingrandire"><canvas id="mini" width="340" height="340"></canvas></div>
 
 <div id="dash" class="card">
@@ -730,6 +730,83 @@ $('#shareBtn').onclick = async () => {
     history.replaceState(null, '', location.pathname); $('#packInfo').textContent += ' · dal link condiviso';
   } catch(e){ $('#packInfo').textContent = 'Link non valido: ' + e.message; } })();
 
+/* ================= TRAFFICO: auto, furgoni, autobus, bici e pedoni ================= */
+const TR = { on: true, cars: [], peds: [], graph: null, carRoads: [], pedRoads: [], bumpT: 0 };
+try { TR.on = localStorage.getItem('traffic') !== '0'; } catch(_){}
+const TRM = {}; const trMat = c => TRM[c] ||= new THREE.MeshLambertMaterial({ color: c });
+const TRG = { box: new THREE.BoxGeometry(1, 1, 1), wheel: new THREE.CylinderGeometry(1, 1, 1, 10).rotateZ(Math.PI / 2) };
+const CARCOL = ['#d8d8d4', '#2b2d31', '#8d9298', '#b3261e', '#1f3c6e', '#f2f0ea', '#4f6b3b', '#c9a227', '#6d1f2c', '#9fb7c9'];
+const KINDS = [ // tipo, peso, lunghezza, larghezza, altezza corpo, altezza cabina, velocita
+  { k: 'utilitaria', w: 5, L: 3.6, W: 1.6, h: 0.75, c: 0.62, v: 11 }, { k: 'berlina', w: 4, L: 4.5, W: 1.8, h: 0.72, c: 0.58, v: 12 },
+  { k: 'station', w: 3, L: 4.7, W: 1.8, h: 0.75, c: 0.62, v: 12, sw: 1 }, { k: 'suv', w: 2, L: 4.4, W: 1.85, h: 0.9, c: 0.7, v: 11 },
+  { k: 'furgone', w: 2, L: 5.0, W: 1.95, h: 1.0, c: 1.15, v: 9, van: 1 }, { k: 'autobus', w: 1, L: 11, W: 2.5, h: 1.2, c: 1.55, v: 8, bus: 1 },
+  { k: 'bici', w: 2, L: 1.75, W: 0.6, v: 4.5, bike: 1 } ];
+function makeCar(K){ const g = new THREE.Group(), B = (w, h, l, x, y, z, m) => { const b = new THREE.Mesh(TRG.box, m); b.scale.set(w, h, l); b.position.set(x, y, z); g.add(b); return b; };
+  if (K.bike){ const r = 0.34, wm = trMat('#1a1a1a'); for (const z of [-0.55, 0.55]){ const w = new THREE.Mesh(TRG.wheel, wm); w.scale.set(0.04, r, r); w.position.set(0, r, z); g.add(w); }
+    B(0.05, 0.05, 1.0, 0, 0.62, 0, trMat(pickOne(CARCOL))); const rider = makePed(); rider.g.position.set(0, 0.35, -0.05); rider.legs.forEach(l => l.rotation.x = -0.6); g.add(rider.g); return { g, K }; }
+  const col = K.bus ? '#e46f1e' : pickOne(CARCOL), body = trMat(col), dark = trMat('#1d2228'), wr = K.bus ? 0.48 : 0.32;
+  B(K.W, K.h, K.L, 0, wr + K.h / 2 - 0.05, 0, body);
+  const cl = K.bus || K.van ? K.L * (K.van ? 0.78 : 0.97) : K.L * (K.sw ? 0.72 : 0.55), cz = K.bus ? 0 : K.van ? -K.L * 0.1 : K.sw ? -K.L * 0.06 : -K.L * 0.04;
+  B(K.W * 0.94, K.c, cl, 0, wr + K.h + K.c / 2 - 0.06, cz, body);
+  B(K.W * 0.95, K.c * 0.62, cl * 0.96, 0, wr + K.h + K.c * 0.5 - 0.06, cz, dark); // finestrini
+  if (K.bus){ B(K.W * 0.96, 0.18, K.L * 0.99, 0, wr + 0.55, 0, trMat('#f4f1ea')); B(K.W * 0.7, 0.3, 0.05, 0, wr + K.h + K.c - 0.25, K.L / 2 + 0.01, trMat('#111')); }
+  const head = trMat('#fff4d6'), tail = trMat('#c4231c');
+  for (const sx of [-1, 1]){ B(0.28, 0.14, 0.05, sx * (K.W / 2 - 0.25), wr + K.h * 0.6, K.L / 2 + 0.01, head); B(0.26, 0.14, 0.05, sx * (K.W / 2 - 0.25), wr + K.h * 0.65, -K.L / 2 - 0.01, tail); }
+  const wm = trMat('#141414'); for (const sx of [-1, 1]) for (const z of K.bus ? [-K.L * 0.32, K.L * 0.3] : [-K.L * 0.33, K.L * 0.32]){ const w = new THREE.Mesh(TRG.wheel, wm); w.scale.set(0.22, wr, wr); w.position.set(sx * (K.W / 2 - 0.08), wr, z); g.add(w); }
+  return { g, K }; }
+const SKINS = ['#f1d0b5', '#e3b394', '#c58d64', '#8d5a3b', '#f4dccb', '#d9a982'], CLOTH = ['#2b3a55', '#7a2e2e', '#3f5a3a', '#c9b48a', '#1d1d1f', '#8a8f96', '#b05a2a', '#e8e2d6', '#5a3d6b'];
+function makePed(){ const g = new THREE.Group(), B = (w, h, l, x, y, z, m, par = g) => { const b = new THREE.Mesh(TRG.box, m); b.scale.set(w, h, l); b.position.set(x, y, z); par.add(b); return b; };
+  const H = 1.55 + Math.random() * 0.35, k = H / 1.75, sk = trMat(pickOne(SKINS)), top = trMat(pickOne(CLOTH)), pants = trMat(pickOne(CLOTH)), hair = trMat(pickOne(['#2a1d16', '#5a3b22', '#a07a4a', '#cfcfcf', '#111']));
+  const legs = []; for (const sx of [-1, 1]){ const L = new THREE.Group(); L.position.set(sx * 0.1 * k, 0.86 * k, 0); g.add(L); B(0.15 * k, 0.84 * k, 0.17 * k, 0, -0.42 * k, 0, pants, L); legs.push(L); }
+  B(0.42 * k, 0.58 * k, 0.24 * k, 0, 1.15 * k, 0, top); for (const sx of [-1, 1]) B(0.11 * k, 0.56 * k, 0.12 * k, sx * 0.27 * k, 1.12 * k, 0, top);
+  B(0.21 * k, 0.25 * k, 0.22 * k, 0, 1.6 * k, 0, sk); B(0.23 * k, 0.08 * k, 0.24 * k, 0, 1.74 * k, -0.01 * k, hair);
+  return { g, legs }; }
+function trGraph(){ if (TR.graph) return; const key = (x, z) => Math.round(x / 2) + ',' + Math.round(z / 2), G_ = new Map();
+  const add = (k, r, end) => { if (!G_.has(k)) G_.set(k, []); G_.get(k).push([r, end]); };
+  for (const r of D.roads){ if (r.p.length < 2) continue; const drive = DRIVE.has(r.t) && r.t !== 'service', walk = drive || ['footway', 'pedestrian', 'path', 'living_street'].includes(r.t);
+    if (drive) TR.carRoads.push(r); if (walk) TR.pedRoads.push(r); if (!drive) continue;
+    const a = r.p[0], b = r.p[r.p.length - 1]; add(key(a[0], a[1]), r, 0); add(key(b[0], b[1]), r, 1); }
+  TR.graph = G_; TR.key = key; }
+function segPos(r, i, t){ const a = r.p[i], b = r.p[i + 1]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[0] - a[0], b[1] - a[1])]; }
+function spawnAgent(list, roads, ped){ for (let tries = 0; tries < 25; tries++){ const r = pickOne(roads), i = Math.floor(Math.random() * (r.p.length - 1)), [x, z] = segPos(r, i, Math.random());
+    const d = Math.hypot(x - car.x, z - car.z); if (d < 90 || d > 330) continue;
+    const dir = Math.random() < 0.5 ? 1 : -1, A = ped ? { ...makePed(), sp: 1.0 + Math.random() * 0.6, side: (Math.random() < 0.5 ? -1 : 1) } : makeCar(KINDS.flatMap(K => Array(K.w).fill(K))[Math.floor(Math.random() * KINDS.reduce((a, K) => a + K.w, 0))]);
+    Object.assign(A, { r, i, t: dir > 0 ? 0 : 1, dir, v: 0, y: groundH(x, z), yT: Math.random() * 0.5, stop: 0 }); scene.add(A.g); list.push(A); return; } }
+function nextRoad(A){ // a fine strada sceglie un'altra strada collegata
+  const end = A.dir > 0 ? A.r.p[A.r.p.length - 1] : A.r.p[0], opts = (TR.graph.get(TR.key(end[0], end[1])) || []).filter(([r]) => r !== A.r);
+  if (!opts.length){ A.dir = -A.dir; return; } const [r, e] = pickOne(opts); A.r = r; A.dir = e === 0 ? 1 : -1; A.i = A.dir > 0 ? 0 : r.p.length - 2; A.t = A.dir > 0 ? 0 : 1; }
+function advance(A, dist, ped){ while (dist > 0){ const a = A.r.p[A.i], b = A.r.p[A.i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01, left = A.dir > 0 ? (1 - A.t) * L : A.t * L;
+    if (dist < left){ A.t += A.dir * dist / L; return; } dist -= left;
+    if (A.dir > 0 && A.i < A.r.p.length - 2){ A.i++; A.t = 0; } else if (A.dir < 0 && A.i > 0){ A.i--; A.t = 1; } else if (ped) A.dir = -A.dir; else nextRoad(A); } }
+function trafficStep(dt, time){
+  if (!TR.on || !started || !D){ return; } trGraph();
+  const nC = TR.carRoads.length ? 16 : 0, nP = 26;
+  while (TR.cars.length < nC) spawnAgent(TR.cars, TR.carRoads, false); while (TR.peds.length < nP) spawnAgent(TR.peds, TR.pedRoads, true);
+  const fx = Math.sin(car.h), fz = Math.cos(car.h);
+  for (const list of [TR.cars, TR.peds]) for (let n = list.length - 1; n >= 0; n--){ const A = list[n], ped = list === TR.peds; let [x, z, h] = segPos(A.r, A.i, A.t); if (A.dir < 0) h += Math.PI;
+    const off = ped ? (A.r.w || 3) / 2 + 1.3 : (A.K.bike ? (A.r.w || 6) / 2 - 0.4 : Math.min(1.8, (A.r.w || 6) / 4 + 0.2)), side = ped ? A.side : 1; // mano destra (le auto vanno a destra)
+    x += Math.cos(h) * off * side; z -= Math.sin(h) * off * side;
+    const dP = Math.hypot(x - car.x, z - car.z); if (dP > 420){ scene.remove(A.g); list.splice(n, 1); continue; }
+    // si ferma se la Panda o un altro veicolo e davanti
+    const hx = Math.sin(h), hz = Math.cos(h), ahead = (ox, oz, R) => { const rx = ox - x, rz = oz - z, f = rx * hx + rz * hz; return f > 0 && f < R && Math.abs(rx * hz - rz * hx) < (ped ? 0.9 : 2.0); };
+    let block = ahead(car.x, car.z, ped ? 3 : 10);
+    if (!ped && !block) for (const B2 of TR.cars) if (B2 !== A && B2.px !== undefined && ahead(B2.px, B2.pz, 6 + A.K.L / 2 + B2.K.L / 2)){ block = true; break; }
+    const vmax = ped ? A.sp : A.K.v * (1 - 0.5 * WX.cur.rain) * (A.r.t === 'residential' ? 0.75 : 1);
+    A.v += ((block ? 0 : vmax) - A.v) * Math.min(1, dt * (block ? 3 : 0.8)); advance(A, A.v * dt, ped);
+    A.px = x; A.pz = z; if ((A.yT -= dt) <= 0){ A.yT = 0.5; A.y = G.on && G.ready && dP < 250 ? groundAt(x, z) : groundH(x, z); }
+    A.g.position.set(x, A.y, z); A.g.rotation.y = h;
+    if (ped || A.K.bike){ const sw = Math.sin(time * 7 + n) * 0.5 * Math.min(1, A.v); const L = ped ? A.legs : null; if (L){ L[0].rotation.x = sw; L[1].rotation.x = -sw; } }
+    // urto con la Panda
+    const R = ped ? 1.3 : (A.K.bike ? 1.4 : A.K.W / 2 + 1.0), along = (car.x - x) * hx + (car.z - z) * hz, lat = (car.x - x) * hz - (car.z - z) * hx;
+    if (Math.abs(lat) < R && Math.abs(along) < (ped ? 1.3 : (A.K.L || 2) / 2 + 1.6)){
+      if (ped){ A.side = -A.side; A.t = Math.min(1, Math.max(0, A.t)); if (Math.abs(car.v) > 2 && performance.now() - TR.bumpT > 2500){ TR.bumpT = performance.now(); toast(pickOne(['Ehi! Guarda dove vai!', 'Oh! C’è il marciapiede!', 'Pirata della strada!']), 1.6); } car.v *= 0.5; }
+      else { const push = Math.sign(lat || 1) * (R - Math.abs(lat)) * 0.6; car.x += hz * push; car.z -= hx * push; if (Math.abs(car.v) > 3 && performance.now() - TR.bumpT > 2500){ TR.bumpT = performance.now(); car.bumps++; friendReact('bump'); toast(pickOne(['Biiip! Ma dove guardi?', 'Ma va’ là, patentato!', 'Frecciaa!']), 1.6); } car.v *= -0.25; A.v = 0; }
+    } }
+}
+function setTraffic(on){ TR.on = on; try { localStorage.setItem('traffic', on ? '1' : '0'); } catch(_){} $('#trafBtn').textContent = 'Traffico: ' + (on ? 'sì' : 'no');
+  if (!on){ for (const A of [...TR.cars, ...TR.peds]) scene.remove(A.g); TR.cars = []; TR.peds = []; } }
+window.__TR = TR; window.__mk = { makeCar, makePed, KINDS }; document.getElementById('trafBtn').onclick = () => setTraffic(!TR.on); document.getElementById('trafBtn').textContent = 'Traffico: ' + (TR.on ? 'sì' : 'no');
+
 function makePanda(){ // Fiat Panda 169 (2003–2012): 3,54 m × 1,58 m × 1,54 m, passo 2,30 m
   const g = new THREE.Group(), S = THREE.DoubleSide;
   const paint = new THREE.MeshPhongMaterial({ color: '#0b0c10', shininess: 110, specular: '#8a8f99' });
@@ -823,7 +900,7 @@ async function openWheel(){
 }
 $('#wheelBtn').onclick = openWheel; $('#nightBtn').onclick = () => { nextLight(); NIGHT.tT = 0; }; $('#wxBtn').onclick = () => nextWx();
 /* manda al telefono i pulsanti cliccabili visibili sullo schermo, cosi si toccano dal volante */
-const MIRROR = ['nightBtn', 'wxBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'resetBtn', 'camBtn'];
+const MIRROR = ['nightBtn', 'wxBtn', 'trafBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'resetBtn', 'camBtn'];
 setInterval(() => { const c = PHONE.conn; if (!PHONE.on || !c?.open) return;
   const btns = MIRROR.map(id => document.getElementById(id)).filter(el => el && el.offsetParent !== null && getComputedStyle(el).display !== 'none')
     .map(el => ({ id: el.id, t: el.textContent.replace(/\s*\(E\)\s*$/, '').trim(), big: el.id.startsWith('enc') }));
@@ -1003,7 +1080,7 @@ function render(dt, time){
     if (tmin < 1){ const f = Math.max(0.18, tmin - 0.06); camPos.x = ax + (camPos.x - ax) * f; camPos.z = az + (camPos.z - az) * f; camPos.y = Math.max(camPos.y, car.y + 2.6 + (1 - f) * 2.5); } }
   TREE.car.value.set(car.x, car.y, car.z); camera.position.copy(camPos); look.set(car.x + fx * 4, 1.2 + car.y, car.z + fz * 4); camera.lookAt(look);
   const t = PASS ? PASS.f.dest : FREE ? null : STORY.on ? storyTarget() : MISSIONS[missionIdx].target();
-  friendsRender(dt, time); nightStep(dt); wxStep(dt);
+  friendsRender(dt, time); nightStep(dt); wxStep(dt); trafficStep(dt, time);
   if (t && G.on && G.ready && (ringT -= dt) <= 0){ ringT = 0.5; G.ray.set(new THREE.Vector3(t.x, 3000, t.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000; const h = G.ray.intersectObject(G.tiles.group, true)[0]; if (h) ring.position.y = h.point.y + 0.4; }
   if (t){ arrow.position.set(car.x, car.y + 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, car.y + 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
   for (const s of labels) s.visible = Math.hypot(s.position.x - car.x, s.position.z - car.z) < 320;
