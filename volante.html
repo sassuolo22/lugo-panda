@@ -18,6 +18,7 @@
   #wheel::before{content:"";position:absolute;left:50%;top:-6px;width:10px;height:34%;margin-left:-5px;background:var(--brk);border-radius:5px}
   #wheel::after{content:"";position:absolute;left:10%;right:10%;top:calc(50% - 6px);height:12px;background:var(--paper);border-radius:6px}
   .small{border:2px solid var(--paper);background:transparent;color:var(--paper);border-radius:12px;font:700 14px system-ui,sans-serif;min-height:44px;padding:0 14px}
+  .small.on{background:var(--paper);color:#222}
   #row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
   .big{min-width:84px;min-height:60px;font-size:26px}.big.on{background:var(--paper);color:var(--ink)}
   #acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
@@ -47,7 +48,7 @@
   <div id="mid">
     <div id="wheel" aria-hidden="true"></div>
     <div id="row" class="arrows" style="display:none"><button class="small big" id="lft">◀</button><button class="small big" id="rgt">▶</button></div>
-    <div id="row"><button class="small" id="center">Centra</button><button class="small" id="inv">Inverti</button></div>
+    <div id="row"><button class="small" id="center">Centra</button><button class="small" id="inv">Inverti</button><button class="small" id="invT" title="Aereo: inverti su/giù">Aereo ↕</button></div>
     <div id="acts"></div><div id="st">Non collegato</div><div id="dbg" style="font-size:12px;opacity:.6"></div>
   </div>
   <button class="pedal" id="gas">GAS</button>
@@ -56,8 +57,8 @@
 <script>
 const $ = s => document.querySelector(s);
 const id = new URLSearchParams(location.search).get('id');
-const S = { s: 0, g: 0, b: 0, roll: 0, zero: 0, inv: 1, conn: null, sens: 0, l: 0, r: 0 };
-try { S.inv = +(localStorage.getItem('wheelInv') || 1); } catch(_){}
+const S = { s: 0, g: 0, b: 0, roll: 0, zero: 0, tilt: 0, tz: 0, tinv: 1, inv: 1, conn: null, sens: 0, l: 0, r: 0 };
+try { S.inv = +(localStorage.getItem('wheelInv') || 1); S.tinv = +(localStorage.getItem('tiltInv') || 1); } catch(_){}
 const MAX = 36 * Math.PI / 180; // angolo per sterzata piena
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -65,8 +66,11 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 //  volante: come la prima versione, rotazione nel piano dello schermo
 function setRoll(ux, uy){ S.roll = Math.atan2(uy, ux); } // rotazione nel piano dello schermo, come un volante
 function onMotion(e){ const g = e.accelerationIncludingGravity; if (!g || g.x == null) return; S.sens = 2; setRoll(g.x, g.y, g.z); }
-function onOrient(e){ if (S.sens === 2 || e.beta == null) return; S.sens = 1;
-  const b = e.beta * Math.PI / 180, c = (e.gamma || 0) * Math.PI / 180; setRoll(-Math.sin(c) * Math.cos(b), Math.sin(b), Math.cos(b) * Math.cos(c)); }
+function onOrient(e){ if (e.beta == null) return; const b = e.beta * Math.PI / 180, c = (e.gamma || 0) * Math.PI / 180, ux = -Math.sin(c) * Math.cos(b), uy = Math.sin(b), uz = Math.cos(b) * Math.cos(c);
+  S.tilt = Math.atan2(uz, Math.hypot(ux, uy)); // inclinazione avanti/indietro (uguale su Android e iPhone): serve per salire/scendere con l'aereo
+  if (S.sens === 2) return; S.sens = 1; setRoll(ux, uy, uz); }
+const TMAX = 25 * Math.PI / 180, TDEAD = 5 * Math.PI / 180;
+function pitch(){ if (!S.sens) return 0; let a = wrap(S.tilt - S.tz); a = Math.abs(a) < TDEAD ? 0 : a - Math.sign(a) * TDEAD; return Math.max(-1, Math.min(1, -a / TMAX * S.tinv)); } // cima del telefono in avanti = scendi
 function steer(){ if (S.l || S.r) return S.r - S.l; if (!S.sens) return 0; let a = wrap(S.roll - S.zero) * S.inv; const dead = 2 * Math.PI / 180;
   a = Math.abs(a) < dead ? 0 : a - Math.sign(a) * dead; return Math.max(-1, Math.min(1, a / MAX)); }
 
@@ -74,7 +78,8 @@ function hold(el, key){ const on = v => { S[key] = v; el.classList.toggle('on', 
   el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch(_){} on(1); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, () => on(0)); }
 hold($('#gas'), 'g'); hold($('#brk'), 'b'); hold($('#lft'), 'l'); hold($('#rgt'), 'r');
-$('#center').onclick = () => { S.zero = S.roll; };
+$('#center').onclick = () => { S.zero = S.roll; S.tz = S.tilt; };
+$('#invT').onclick = () => { S.tinv = -S.tinv; try { localStorage.setItem('tiltInv', S.tinv); } catch(_){} $('#invT').classList.toggle('on', S.tinv < 0); }; $('#invT').classList.toggle('on', S.tinv < 0);
 $('#inv').onclick = () => { S.inv *= -1; try { localStorage.setItem('wheelInv', S.inv); } catch(_){} };
 const press = id => { if (S.conn?.open) S.conn.send({ click: id }); if (navigator.vibrate) navigator.vibrate(25); };
 let lastBtns = '';
@@ -106,14 +111,14 @@ $('#go').onclick = async () => {
   try { await document.documentElement.requestFullscreen?.(); await screen.orientation?.lock?.('landscape'); } catch(_){}
   try { await navigator.wakeLock?.request('screen'); } catch(_){}
   $('#start').style.display = 'none';
-  setTimeout(() => { S.zero = S.roll; }, 400); // la posizione attuale e il centro
+  setTimeout(() => { S.zero = S.roll; S.tz = S.tilt; }, 400); // la posizione attuale e il centro
   connect();
 };
 
 let last = 0;
 (function loop(t){ requestAnimationFrame(loop); const s = steer(); $('#wheel').style.transform = `rotate(${s * 90}deg)`;
-  if (S.sens && t % 500 < 20) $('#dbg').textContent = `sterzo ${(s * 100).toFixed(0)}% · angolo ${(wrap(S.roll - S.zero) * 180 / Math.PI).toFixed(0)}°`;
-  if (S.conn?.open && t - last > 33){ last = t; S.conn.send({ s: +s.toFixed(3), g: S.g, b: S.b }); } })(0);
+  if (S.sens && t % 500 < 20) $('#dbg').textContent = `sterzo ${(s * 100).toFixed(0)}% · angolo ${(wrap(S.roll - S.zero) * 180 / Math.PI).toFixed(0)}° · su/giù ${(pitch() * 100).toFixed(0)}%`;
+  if (S.conn?.open && t - last > 33){ last = t; S.conn.send({ s: +s.toFixed(3), p: +pitch().toFixed(3), g: S.g, b: S.b }); } })(0);
 </script>
 </body>
 </html>

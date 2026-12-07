@@ -82,6 +82,11 @@ body.optOpen #hudL{z-index:12}
 #end.show{display:flex}
 #endCard{background:var(--paper);color:var(--ink);border-radius:18px;padding:20px 22px;max-width:min(460px,92vw);text-align:center;box-shadow:0 6px 0 var(--shade)}
 #endCard h2{margin:0 0 6px;font-size:24px}#endStars{font-size:28px;letter-spacing:2px;margin:6px 0}#endList{font-size:14px;text-align:left;max-height:38vh;overflow:auto;margin:10px 0}
+#boom{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:16}
+#boom.show{display:grid}
+#boom span{font:900 clamp(34px,8vw,96px)/1 Impact,'Arial Black',Rubik,sans-serif;color:#fff2c4;-webkit-text-stroke:3px #7a1400;text-shadow:0 6px 0 #7a1400,0 0 40px #ff6d00;text-align:center;padding:0 4vw;animation:boomIn 4.2s ease-out both}
+@keyframes boomIn{0%{transform:scale(3) rotate(-8deg);opacity:0}8%{transform:scale(.9) rotate(2deg);opacity:1}12%{transform:scale(1.08) rotate(-1deg)}16%,80%{transform:scale(1) rotate(0)}20%,24%,28%{transform:translateX(-6px)}22%,26%{transform:translateX(6px)}100%{transform:scale(1.05);opacity:0}}
+@media (prefers-reduced-motion:reduce){#boom span{animation:none}}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:15;transition:opacity .5s}
 #talk{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);max-width:min(560px,86vw);background:var(--paper);color:var(--ink);border-radius:16px;padding:10px 16px;font-size:16px;line-height:1.35;box-shadow:0 4px 0 var(--shade);opacity:0;transition:opacity .25s;pointer-events:none;z-index:5}
 #talk.show{opacity:1}#talk b{color:#c4502f}
@@ -115,6 +120,7 @@ body.optOpen #hudL{z-index:12}
   <div id="endStars"></div><div id="endList"></div><button class="btn" id="endBtn" type="button">Giro libero</button></div></div>
 <div id="wxCredit" style="display:none;position:fixed;left:8px;bottom:4px;font-size:10px;color:rgba(35,26,20,.75);z-index:4">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></div>
 <div id="flash"></div>
+<div id="boom" aria-live="assertive"><span>NOOO come l’11/09</span></div>
 <div id="talk" aria-live="polite"></div><button class="btn" id="pickBtn"></button>
 <div id="hudL"><div id="mission" class="card" aria-live="polite"><b id="mTitle">Missione</b><p id="mText">…</p><p class="dist" id="mDist"></p></div>
 <div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="optBtn" aria-expanded="false" aria-controls="opt">☰ Opzioni</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button><button class="btn" id="landBtn" style="display:none;background:#2f8f7a;color:#fff">🛬 Atterra</button></div>
@@ -988,15 +994,44 @@ const PRAY = new THREE.Raycaster(), PV = new THREE.Vector3(), PD = new THREE.Vec
 function planeGround(x, z, from){ // quota del primo ostacolo sotto (tetti compresi)
   if (G.on && G.ready){ PRAY.set(PV.set(x, from, z), PD.set(0, -1, 0)); PRAY.far = from + 400; const h = PRAY.intersectObject(G.tiles.group, true)[0]; return h ? h.point.y : PLANE.gnd; }
   return groundH(x, z); }
-function takeOff(){ if (PLANE.on || ENC.on) return; Object.assign(PLANE, { on: true, x: car.x, z: car.z, h: car.h, y: car.y + 25, pitch: 0.15, roll: 0, v: 32, gnd: car.y, crashT: 0 });
+// acquedotto (man_made=water_tower in OSM): in modalità OSM lo disegno io, in Google c'è già nella mesh
+const TOWER = { x: -68.2, z: -152.8, h: 38, th: 9, r: 8.5, sr: 3.2 };
+(() => { const g = new THREE.Group(), cm = new THREE.MeshLambertMaterial({ color: '#c9c3b6' }), dk = new THREE.MeshLambertMaterial({ color: '#a39d90' });
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(TOWER.sr, TOWER.sr * 1.15, TOWER.h - TOWER.th, 20), cm); sh.position.y = (TOWER.h - TOWER.th) / 2; g.add(sh);
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(TOWER.r, TOWER.sr, 4, 24), dk); cone.position.y = TOWER.h - TOWER.th - 2 + 2; g.add(cone);
+  const tank = new THREE.Mesh(new THREE.CylinderGeometry(TOWER.r, TOWER.r, TOWER.th - 2, 24), cm); tank.position.y = TOWER.h - (TOWER.th - 2) / 2; g.add(tank);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(TOWER.r * 0.3, TOWER.r, 1.5, 24), dk); lid.position.y = TOWER.h + 0.75; g.add(lid);
+  g.position.set(TOWER.x, 0, TOWER.z); world.add(g); })();
+const BOOM = { g: null, parts: [], t: 0 };
+function boom(){ const P = PLANE; P.dead = 4.2; BOOM.t = 0; P.g.visible = false; if (BOOM.g) scene.remove(BOOM.g); const g = BOOM.g = new THREE.Group(); g.position.set(P.x, P.y, P.z); scene.add(g); BOOM.parts = [];
+  const add = (geo, c, op, v, sc, life, grow) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false, fog: false })); m.scale.setScalar(sc); g.add(m); BOOM.parts.push({ m, v, life, grow, op, age: 0 }); };
+  const sph = new THREE.SphereGeometry(1, 14, 10), cube = new THREE.BoxGeometry(1, 1, 1);
+  for (let i = 0; i < 26; i++){ const d = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.8 - 0.2, Math.random() - 0.5).normalize(); add(sph, ['#fff3b0', '#ffb300', '#ff6d00', '#e53935'][i % 4], 0.95, d.multiplyScalar(6 + Math.random() * 10), 2 + Math.random() * 2, 1.2 + Math.random() * 0.8, 5 + Math.random() * 4); }
+  for (let i = 0; i < 18; i++){ const d = new THREE.Vector3(Math.random() - 0.5, 0.6 + Math.random(), Math.random() - 0.5).normalize(); add(sph, i % 2 ? '#3a3a3a' : '#5c5550', 0.75, d.multiplyScalar(3 + Math.random() * 4), 3, 3.5 + Math.random(), 3 + Math.random() * 2); }
+  for (let i = 0; i < 30; i++){ const d = new THREE.Vector3(Math.random() - 0.5, Math.random() * 0.9, Math.random() - 0.5).normalize(); add(cube, i % 3 ? '#d9cfae' : '#2b2b2b', 1, d.multiplyScalar(14 + Math.random() * 18), 0.4 + Math.random() * 0.9, 4, 0); }
+  const L = new THREE.PointLight('#ffb040', 60, 220, 1.2); g.add(L); BOOM.light = L;
+  const f = $('#flash'); f.style.transition = 'none'; f.style.opacity = 1; f.style.background = '#ffd28a'; requestAnimationFrame(() => { f.style.transition = 'opacity 1.4s'; f.style.opacity = 0; setTimeout(() => f.style.background = '#fff', 1500); });
+  const b = $('#boom'); b.classList.remove('show'); void b.offsetWidth; b.classList.add('show');
+  if (PAX.length) PAX.forEach((p, i) => setTimeout(() => say(p.f, pickOne(['AAAAAAH!', 'Lodo cosa hai fatto?!', 'L’acquedotto noooo!', 'Mamma mia…']), 2.5), 600 + i * 700));
+  if (navigator.vibrate) navigator.vibrate([200, 80, 300]); }
+function boomStep(dt){ const P = PLANE; BOOM.t += dt; P.dead -= dt;
+  for (const q of BOOM.parts){ q.age += dt; const k = q.age / q.life; q.m.visible = k < 1; if (k >= 1) continue; q.m.position.addScaledVector(q.v, dt); if (!q.grow) q.v.y -= 9.8 * dt; else { q.v.multiplyScalar(1 - dt * 1.5); q.m.scale.addScalar(q.grow * dt); if (q.op < 0.9) q.v.y += 2 * dt; } q.m.material.opacity = q.op * (1 - k * k); }
+  if (BOOM.light) BOOM.light.intensity = 60 * Math.max(0, 1 - BOOM.t / 1.5);
+  if (P.dead <= 0){ scene.remove(BOOM.g); BOOM.g = null; $('#boom').classList.remove('show'); // si riparte lontano dall'acquedotto, girati dall'altra parte
+    const a = Math.atan2(P.x - TOWER.x, P.z - TOWER.z); Object.assign(P, { x: TOWER.x + Math.sin(a) * 160, z: TOWER.z + Math.cos(a) * 160, y: P.gnd + 70, h: a, pitch: 0, roll: 0, v: 32, dead: 0 }); P.g.visible = true; toast('Nuovo aereo, stessa abilità', 2); }
+  car.x = P.x; car.z = P.z; $('#speed').firstChild.nodeValue = 0; $('#street').textContent = 'Acquedotto di Lugo';
+}
+function boomCam(dt){ if (BOOM.g){ const c = BOOM.g.position, d = PCAM.copy(camPos).sub(c); d.y = 0; d.setLength(55); d.y = 14; camPos.lerp(d.add(c), 1 - Math.exp(-dt * 2.5)); } const s = Math.max(0, 1 - BOOM.t / 2) * 1.2; camera.position.set(camPos.x + (Math.random() - 0.5) * s, camPos.y + (Math.random() - 0.5) * s, camPos.z + (Math.random() - 0.5) * s); camera.lookAt(BOOM.g ? BOOM.g.position : look); }
+function takeOff(){ if (PLANE.on || ENC.on) return; Object.assign(PLANE, { dead: 0, on: true, x: car.x, z: car.z, h: car.h, y: car.y + 25, pitch: 0.15, roll: 0, v: 32, gnd: car.y, crashT: 0 });
   car.v = 0; camera.far = 5000; camera.updateProjectionMatrix(); $('#landBtn').style.display = ''; $('#flyBtn').textContent = '🛬 Atterra';
   toast('In volo su Lugo, come Francesco Baracca! ↑↓ sali/scendi, ←→ vira', 3.5); if (PAX.length) say(pickOne(PAX).f, pickOne(['Lodo, da quando la Panda vola?!', 'Ma hai il brevetto?', 'Si vede casa mia da quassù!']), 4); }
-function land(){ if (!PLANE.on) return; PLANE.on = false; camera.far = 1400; camera.updateProjectionMatrix(); $('#landBtn').style.display = 'none'; $('#flyBtn').textContent = '✈️ Vola su Lugo';
+function land(){ if (!PLANE.on || PLANE.dead > 0) return; PLANE.on = false; camera.far = 1400; camera.updateProjectionMatrix(); $('#landBtn').style.display = 'none'; $('#flyBtn').textContent = '✈️ Vola su Lugo';
   car.y = PLANE.y; placeOnRoad(PLANE.x, PLANE.z); if (G.on && G.ready){ const y = gLow(car.x, car.z); car.y = y ?? PLANE.gnd; } else car.y = groundH(car.x, car.z);
   Object.assign(safe, { x: car.x, z: car.z, h: car.h, y: car.y }); camPos.set(0, 0, 0); toast('Atterrato: la Panda ti aspettava qui', 2); }
 function planeStep(dt){
   if (PHONE.on){ const fresh = performance.now() - PHONE.t < 500; keys.gas = fresh && PHONE.g ? 1 : 0; keys.brake = fresh && PHONE.b ? 1 : 0; if (!fresh) PHONE.s = 0; }
-  const P = PLANE, turn = keys.left - keys.right - (PHONE.on ? PHONE.s : 0), climb = keys.gas - keys.brake;
+  if (PLANE.dead > 0) return boomStep(dt);
+  const P = PLANE, turn = keys.left - keys.right - (PHONE.on ? PHONE.s : 0), climb = Math.max(-1, Math.min(1, keys.gas - keys.brake + (PHONE.on && performance.now() - PHONE.t < 500 ? PHONE.p : 0)));
   P.roll += (-turn * 0.75 - P.roll) * Math.min(1, dt * 3); P.h += -P.roll * 0.85 * dt; // virata coordinata
   P.pitch += (climb * 0.42 - P.pitch) * Math.min(1, dt * 2.2);
   P.v += (32 - P.pitch * 14 - P.v) * Math.min(1, dt * 0.8); // in picchiata accelera, in salita rallenta
@@ -1008,6 +1043,8 @@ function planeStep(dt){
   // ostacoli: suolo e tetti sotto, campanili davanti
   if ((P.rayT -= dt) <= 0){ P.rayT = 0.08; P.floor = planeGround(P.x, P.z, P.y + 2);
     if (G.on && G.ready){ PRAY.set(PV.set(P.x, P.y, P.z), PD.set(Math.sin(P.h) * Math.cos(P.pitch), Math.sin(P.pitch), Math.cos(P.h) * Math.cos(P.pitch))); PRAY.far = P.v * 0.35 + 4; P.wall = !!PRAY.intersectObject(G.tiles.group, true)[0]; } else P.wall = false; }
+  { const dt_ = Math.hypot(P.x - TOWER.x, P.z - TOWER.z), alt = P.y - P.gnd; // l'acquedotto di Lugo
+    if ((dt_ < TOWER.r + 3 && alt > TOWER.h - TOWER.th - 1 && alt < TOWER.h + 1.5) || (dt_ < TOWER.sr + 2.5 && alt < TOWER.h) || ((P.wall || P.y < (P.floor ?? P.gnd) + 2.2) && dt_ < 28 && alt > 6)) return boom(); }
   if (P.wall || P.y < (P.floor ?? P.gnd) + 2.2){ P.wall = false; P.y = Math.max(P.y, (P.floor ?? P.gnd)) + 30; P.h += Math.PI * 0.85; P.pitch = 0.3; P.roll = 0;
     const f = $('#flash'); f.style.transition = 'none'; f.style.opacity = 0.7; requestAnimationFrame(() => { f.style.transition = 'opacity .8s'; f.style.opacity = 0; });
     toast(pickOne(['Bum! Per un pelo…', 'Ahia, il campanile!', 'Atterraggio di fortuna mancato: si riprova', 'Baracca non avrebbe fatto così']), 2); if (PAX.length) friendReact('bump'); }
@@ -1015,7 +1052,7 @@ function planeStep(dt){
   P.prop.rotation.z += dt * 60;
   $('#speed').firstChild.nodeValue = Math.round(P.v * 3.6); $('#street').textContent = 'In volo · ' + Math.max(0, Math.round(P.y - P.gnd)) + ' m';
 }
-function planeCam(dt){ const P = PLANE; P.g.position.set(P.x, P.y, P.z); P.g.rotation.order = 'YXZ'; P.g.rotation.set(-P.pitch, P.h, P.roll);
+function planeCam(dt){ const P = PLANE; if (P.dead > 0) return boomCam(dt); P.g.position.set(P.x, P.y, P.z); P.g.rotation.order = 'YXZ'; P.g.rotation.set(-P.pitch, P.h, P.roll);
   const fx = Math.sin(P.h), fz = Math.cos(P.h), dist = camMode === 2 ? 0 : camMode === 1 ? 26 : 16, up = camMode === 2 ? 120 : camMode === 1 ? 9 : 4.5;
   PCAM.set(P.x - fx * dist, P.y + up, P.z - fz * dist + (camMode === 2 ? 40 : 0)); if (!camPos.lengthSq() || camPos.distanceTo(PCAM) > 200) camPos.copy(PCAM); camPos.lerp(PCAM, 1 - Math.exp(-dt * 4));
   TREE.car.value.set(P.x, -999, P.z); camera.position.copy(camPos); look.set(P.x + fx * 10, P.y + 1, P.z + fz * 10); camera.lookAt(look); }
@@ -1109,7 +1146,7 @@ async function openWheel(){
   const peer = PHONE.peer = new Peer('lugopanda-' + Math.random().toString(36).slice(2, 8));
   peer.on('open', show);
   peer.on('connection', c => { PHONE.conn = c; c.on('open', () => { PHONE.on = true; PHONE.sent = ''; PHONE.t = performance.now(); $('#wheelSt').textContent = 'Telefono collegato! Chiudi e guida.'; toast('Volante collegato', 2); setTimeout(() => $('#wheelBox').classList.remove('show'), 1200); });
-    c.on('data', d => { if (d.click){ const el = document.getElementById(d.click); if (el && el.offsetParent !== null) el.click(); return; } if (d.e){ dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); return; } PHONE.s = +d.s || 0; PHONE.g = d.g ? 1 : 0; PHONE.b = d.b ? 1 : 0; PHONE.t = performance.now(); });
+    c.on('data', d => { if (d.click){ const el = document.getElementById(d.click); if (el && el.offsetParent !== null) el.click(); return; } if (d.e){ dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); return; } PHONE.s = +d.s || 0; PHONE.p = +d.p || 0; PHONE.g = d.g ? 1 : 0; PHONE.b = d.b ? 1 : 0; PHONE.t = performance.now(); });
     c.on('close', () => { PHONE.on = false; PHONE.s = PHONE.g = PHONE.b = 0; toast('Volante scollegato: usa la tastiera', 2.5); }); });
   peer.on('error', e => { $('#wheelSt').textContent = 'Errore di collegamento: ' + e.type + '. Puoi sempre usare la tastiera.'; });
 }
@@ -1283,7 +1320,7 @@ function step(dt){
 
 const camPos = new THREE.Vector3(), look = new THREE.Vector3(); let ringT = 0;
 function render(dt, time){
-  panda.g.visible = !PLANE.on; PLANE.g.visible = PLANE.on; panda.g.position.set(car.x, car.y, car.z); panda.g.rotation.order = 'YXZ'; panda.g.rotation.y = car.h; panda.g.rotation.x += (-car.pitch - panda.g.rotation.x) * Math.min(1, dt * 10);
+  panda.g.visible = !PLANE.on; PLANE.g.visible = PLANE.on && !(PLANE.dead > 0); panda.g.position.set(car.x, car.y, car.z); panda.g.rotation.order = 'YXZ'; panda.g.rotation.y = car.h; panda.g.rotation.x += (-car.pitch - panda.g.rotation.x) * Math.min(1, dt * 10);
   for (const w of panda.wheels){ w.w.rotation.x += car.v * dt / 0.33; if (w.front) w.piv.rotation.y = car.steer; }
   if (PLANE.on) planeCam(dt); else {
   const fx = Math.sin(car.h), fz = Math.cos(car.h);
