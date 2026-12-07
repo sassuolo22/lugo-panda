@@ -102,7 +102,7 @@ canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
   <div id="endStars"></div><div id="endList"></div><button class="btn" id="endBtn" type="button">Giro libero</button></div></div>
 <div id="talk" aria-live="polite"></div><button class="btn" id="pickBtn"></button>
 <div id="hudL"><div id="mission" class="card" aria-live="polite"><b id="mTitle">Missione</b><p id="mText">…</p><p class="dist" id="mDist"></p></div>
-<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button></div></div>
+<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="nightBtn">Notte</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button></div></div>
 <div id="mapWrap" class="card" title="Tocca per ingrandire"><canvas id="mini" width="340" height="340"></canvas></div>
 
 <div id="dash" class="card">
@@ -195,8 +195,32 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const scene = new THREE.Scene();
 const SKY = col('#a9cfe6'); scene.background = SKY; scene.fog = new THREE.Fog(SKY, 260, 950);
 const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 1400);
-scene.add(new THREE.HemisphereLight('#e4f0ff', '#8d7b5a', 1.5));
+const hemi = new THREE.HemisphereLight('#e4f0ff', '#8d7b5a', 1.5); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff1d6', 2.1); sun.position.set(-0.6, 1, 0.35); scene.add(sun);
+/* ---------- notte ---------- */
+const NIGHT = { k: 0, on: false, facade: null, spots: [], lamps: null, sky: col('#0c1528'), day: SKY.clone(), u: { value: 0 }, dir: { value: new THREE.Vector2(0, 1) } };
+try { NIGHT.on = localStorage.getItem('night') === '1'; } catch(_){}
+function buildLamps(){ // lampioni lungo le strade carrabili, uno ogni ~32 m alternando i lati
+  const P = []; for (const r of D.roads){ if (!DRIVE.has(r.t)) continue; let acc = 16, side = 1;
+    for (let i = 0; i < r.p.length - 1; i++){ const [ax, az] = r.p[i], [bx, bz] = r.p[i + 1], L = Math.hypot(bx - ax, bz - az); if (!L) continue; const nx = -(bz - az) / L, nz = (bx - ax) / L;
+      while (acc < L){ const t = acc / L, o = r.w / 2 + 1.2; P.push([ax + (bx - ax) * t + nx * o * side, az + (bz - az) * t + nz * o * side]); side = -side; acc += 32; } acc -= L; } }
+  const N = P.length, M4 = new THREE.Matrix4(), g = new THREE.Group();
+  const pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.1, 6, 4, 1, true), new THREE.MeshLambertMaterial({ color: '#3b3f44' }), N);
+  const head = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 5, 3), new THREE.MeshBasicMaterial({ color: '#ffe2a8' }), N);
+  const pool = new THREE.InstancedMesh(new THREE.CircleGeometry(7, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffb661', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), N);
+  const halo = new THREE.InstancedMesh(new THREE.SphereGeometry(1.1, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffcf80', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }), N);
+  P.forEach(([x, z], i) => { const y = groundH(x, z); M4.makeTranslation(x, y + 3, z); pole.setMatrixAt(i, M4); M4.makeTranslation(x, y + 6, z); head.setMatrixAt(i, M4); halo.setMatrixAt(i, M4); M4.makeTranslation(x, y + 0.06, z); pool.setMatrixAt(i, M4); });
+  pool.renderOrder = 2; g.add(pole, head, pool, halo); scene.add(g); NIGHT.lamps = { g, pole, head, pool, halo }; }
+function setNight(on){ NIGHT.on = on; try { localStorage.setItem('night', on ? '1' : ''); } catch(_){} const b = document.getElementById('nightBtn'); if (b) b.textContent = on ? 'Giorno' : 'Notte'; if (on && !NIGHT.lamps && D) buildLamps(); }
+function nightStep(dt){ const k = NIGHT.k += ((NIGHT.on ? 1 : 0) - NIGHT.k) * Math.min(1, dt * 1.5); if (Math.abs(NIGHT.k - (NIGHT.on ? 1 : 0)) < 0.002) NIGHT.k = NIGHT.on ? 1 : 0;
+  SKY.copy(NIGHT.day).lerp(NIGHT.sky, k); scene.fog.color.copy(SKY); scene.fog.far = 950 - 500 * k; scene.fog.near = 260 - 170 * k;
+  hemi.intensity = 1.5 - 1.25 * k; hemi.color.set('#e4f0ff').lerp(col('#7f95c9'), k); sun.intensity = 2.1 - 1.9 * k; sun.color.set('#fff1d6').lerp(col('#9fb4e6'), k);
+  if (NIGHT.facade) NIGHT.facade.emissive.setScalar(k * 0.95);
+  for (const sp of NIGHT.spots) sp.intensity = k * 60;
+  if (NIGHT.lamps){ const L = NIGHT.lamps; L.g.visible = k > 0.01; L.pool.material.opacity = 0.22 * k; L.halo.material.opacity = 0.18 * k; L.head.material.color.set('#9aa0a6').lerp(col('#ffe2a8'), k);
+    const gm = G.on && G.ready; L.pole.visible = L.pool.visible = !gm; }
+  NIGHT.u.value = k; NIGHT.dir.value.set(Math.sin(car.h), Math.cos(car.h)); }
+addEventListener('keydown', e => { if (e.code === 'KeyN' && !e.shiftKey && started) setNight(!NIGHT.on); });
 const world = new THREE.Group(); scene.add(world);
 function resize(){ const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 75 : 62; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
@@ -301,7 +325,11 @@ function buildWorld(){
       RB.tri(V[2], V[3], r0, rc); RB.tri(V[2], r0, r1, rc); RB.tri(V[3], V[0], r0, rc.clone().multiplyScalar(0.92));
     } else { const roof = new Builder(); roof.flat(p, h, rc.clone().multiplyScalar(ind ? 1 : 0.95)); RB.p.push(...roof.p); RB.c.push(...roof.c); }
   });
-  const wm = WB.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, map: ftex, side: THREE.DoubleSide })); wm.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(WB.uv, 2));
+  const nc = document.createElement('canvas'); nc.width = nc.height = 256; const ng = nc.getContext('2d'); ng.fillStyle = '#000'; ng.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (Math.random() < 0.42){ const w = ['#ffd58a', '#ffcf7a', '#fff1c9', '#ffc06a', '#cfe3ff'][Math.floor(Math.random() * 5)];
+    ng.fillStyle = w; ng.fillRect(i * 64 + 21.5, j * 64 + 13.5, 21, 36); ng.fillStyle = '#000'; ng.fillRect(i * 64 + 31, j * 64 + 13.5, 2, 36); ng.fillRect(i * 64 + 21.5, j * 64 + 29, 21, 1.5); }
+  const ntex = new THREE.CanvasTexture(nc); ntex.colorSpace = THREE.SRGBColorSpace; ntex.wrapS = ntex.wrapT = THREE.RepeatWrapping; ntex.repeat.set(0.25, 0.25);
+  const wm = WB.mesh(NIGHT.facade = new THREE.MeshLambertMaterial({ vertexColors: true, map: ftex, emissiveMap: ntex, emissive: '#000000', side: THREE.DoubleSide })); wm.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(WB.uv, 2));
   world.add(wm, PB.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), RB.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
 
   // alberi nei parchi e nei frutteti
@@ -687,6 +715,7 @@ function makePanda(){ // Fiat Panda 169 (2003–2012): 3,54 m × 1,58 m × 1,54 
   return { g, wheels };
 }
 const panda = makePanda(); scene.add(panda.g);
+for (const sx of [-0.55, 0.55]){ const sp = new THREE.SpotLight('#fff2d0', 0, 70, 0.5, 0.45, 1.2); sp.position.set(sx, 0.8, 1.8); sp.target.position.set(sx * 2, 0, 22); panda.g.add(sp, sp.target); NIGHT.spots.push(sp); }
 const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.55, 1.5, 4), new THREE.MeshBasicMaterial({ color: '#c4502f' })); arrow.geometry.rotateX(Math.PI / 2); scene.add(arrow);
 const ring = new THREE.Mesh(new THREE.RingGeometry(9, 11, 40), new THREE.MeshBasicMaterial({ color: '#2f8f7a', transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }));
 ring.rotation.x = -Math.PI / 2; ring.position.y = 0.3; ring.material.depthTest = false; ring.renderOrder = 10; scene.add(ring);
@@ -717,9 +746,9 @@ async function openWheel(){
     c.on('close', () => { PHONE.on = false; PHONE.s = PHONE.g = PHONE.b = 0; toast('Volante scollegato: usa la tastiera', 2.5); }); });
   peer.on('error', e => { $('#wheelSt').textContent = 'Errore di collegamento: ' + e.type + '. Puoi sempre usare la tastiera.'; });
 }
-$('#wheelBtn').onclick = openWheel;
+$('#wheelBtn').onclick = openWheel; $('#nightBtn').onclick = () => setNight(!NIGHT.on);
 /* manda al telefono i pulsanti cliccabili visibili sullo schermo, cosi si toccano dal volante */
-const MIRROR = ['endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'resetBtn', 'camBtn'];
+const MIRROR = ['nightBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'resetBtn', 'camBtn'];
 setInterval(() => { const c = PHONE.conn; if (!PHONE.on || !c?.open) return;
   const btns = MIRROR.map(id => document.getElementById(id)).filter(el => el && el.offsetParent !== null && getComputedStyle(el).display !== 'none')
     .map(el => ({ id: el.id, t: el.textContent.replace(/\s*\(E\)\s*$/, '').trim(), big: el.id.startsWith('enc') }));
@@ -899,7 +928,7 @@ function render(dt, time){
     if (tmin < 1){ const f = Math.max(0.18, tmin - 0.06); camPos.x = ax + (camPos.x - ax) * f; camPos.z = az + (camPos.z - az) * f; camPos.y = Math.max(camPos.y, car.y + 2.6 + (1 - f) * 2.5); } }
   TREE.car.value.set(car.x, car.y, car.z); camera.position.copy(camPos); look.set(car.x + fx * 4, 1.2 + car.y, car.z + fz * 4); camera.lookAt(look);
   const t = PASS ? PASS.f.dest : FREE ? null : STORY.on ? storyTarget() : MISSIONS[missionIdx].target();
-  friendsRender(dt, time);
+  friendsRender(dt, time); nightStep(dt);
   if (t && G.on && G.ready && (ringT -= dt) <= 0){ ringT = 0.5; G.ray.set(new THREE.Vector3(t.x, 3000, t.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000; const h = G.ray.intersectObject(G.tiles.group, true)[0]; if (h) ring.position.y = h.point.y + 0.4; }
   if (t){ arrow.position.set(car.x, car.y + 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, car.y + 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
   for (const s of labels) s.visible = Math.hypot(s.position.x - car.x, s.position.z - car.z) < 320;
@@ -925,10 +954,10 @@ function gWall(x, z, y, h, dir){ const d = new THREE.Vector3(Math.sin(h) * dir, 
 const TREE = { car: { value: new THREE.Vector3() }, on: { value: 0 } };
 try { if (localStorage.getItem('treeCut') === '0') TREE.on.value = 0; } catch(_){}
 function treeCut(mat){ // scarta i pixel verdi sopra 2,5 m dalla Panda entro 70 m: chiome via, facciate e strade restano
-  mat.onBeforeCompile = sh => { sh.uniforms.uCar = TREE.car; sh.uniforms.uTree = TREE.on;
+  mat.onBeforeCompile = sh => { sh.uniforms.uCar = TREE.car; sh.uniforms.uTree = TREE.on; sh.uniforms.uNight = NIGHT.u; sh.uniforms.uDir = NIGHT.dir;
     sh.vertexShader = 'varying vec3 vWG;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWG = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'varying vec3 vWG;\nuniform vec3 uCar;\nuniform float uTree;\n' + sh.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\nif (uTree > 0.5 && vWG.y - uCar.y > 2.5 && distance(vWG.xz, uCar.xz) < 70.0){ vec3 c = diffuseColor.rgb; if (c.g > c.r * 1.08 && c.g > c.b * 1.02) discard; }'); };
+    sh.fragmentShader = 'varying vec3 vWG;\nuniform vec3 uCar;\nuniform float uTree;\nuniform float uNight;\nuniform vec2 uDir;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\nif (uNight > 0.0){ vec2 dv = vWG.xz - uCar.xz; float dd = length(dv); float cone = smoothstep(0.84, 0.97, dot(dv / max(dd, 0.001), uDir)) * smoothstep(60.0, 6.0, dd) * step(vWG.y - uCar.y, 6.0); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float win = step(0.62, lum) * step(3.0, vWG.y - uCar.y) * 0.5; diffuseColor.rgb *= mix(1.0, 0.16 + cone * 1.15 + win, uNight); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.88, 1.15), uNight * (1.0 - cone)); }\nif (uTree > 0.5 && vWG.y - uCar.y > 2.5 && distance(vWG.xz, uCar.xz) < 70.0){ vec3 c = diffuseColor.rgb; if (c.g > c.r * 1.08 && c.g > c.b * 1.02) discard; }'); };
   mat.customProgramCacheKey = () => 'treecut'; return mat; }
 addEventListener('keydown', e => { if (e.shiftKey && e.code === 'KeyT'){ TREE.on.value = 1 - TREE.on.value; try { localStorage.setItem('treeCut', String(TREE.on.value)); } catch(_){} toast(TREE.on.value ? 'Alberi vicini nascosti' : 'Alberi visibili', 1.5); } });
 function gH(x, z, y, step = 0.9){ // quota del terreno della mesh sotto (x,z), cercando poco sopra la Panda
@@ -1000,7 +1029,7 @@ function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.di
     $('#tok').value = window.CESIUM_TOKEN || saved;
     $('#go').onclick = () => { FREE = $('#free').checked; try { localStorage.setItem('freeMode', FREE ? '1' : ''); } catch(_){}
       if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; if ($('#spawn').value) spawnNear($('#spawn').value); } else if (FRIENDS.length) storyStart(LASTPACK);
-      const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true;
+      const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true; setNight(NIGHT.on);
       if (tk){ try { localStorage.setItem('cesiumToken', tk); } catch(_){} toast('Carico la città Google 3D…', 3); startGoogle(tk).catch(e => { toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); }); }
       else toast('Brum brum. Metano in riserva!', 2.2); };
     window.__game = { car, keys, D, roadH, riverD, G };
