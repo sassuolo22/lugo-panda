@@ -61,6 +61,15 @@ body.optOpen #hudL{z-index:12}
 .pb{width:clamp(62px,15vw,84px);height:clamp(62px,15vw,84px);border-radius:50%;border:0;background:rgba(243,230,207,.82);box-shadow:0 4px 0 var(--shade);font:800 26px Rubik,sans-serif;color:var(--ink);display:grid;place-items:center;touch-action:none}
 .pb.on{background:var(--terra);color:#fff;transform:translateY(3px);box-shadow:0 1px 0 var(--shade)}
 #padR{flex-direction:column-reverse}
+#kb{display:none;position:fixed;left:12px;bottom:max(12px,env(safe-area-inset-bottom));padding:10px 12px;gap:8px 14px;grid-template-columns:auto auto;align-items:end}
+.kset{display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:34px 34px;gap:4px}
+.kset b:nth-child(1){grid-area:1/2}.kset b:nth-child(2){grid-area:2/1}.kset b:nth-child(3){grid-area:2/2}.kset b:nth-child(4){grid-area:2/3}
+#kb b{display:grid;place-items:center;border-radius:8px;background:rgba(35,26,20,.08);box-shadow:inset 0 -3px 0 rgba(35,26,20,.18);font:800 14px Rubik,sans-serif;color:var(--ink);transition:background .08s,transform .08s}
+#kb b.on{background:var(--terra);color:#fff;box-shadow:none;transform:translateY(2px)}
+.kspace{grid-column:1/-1;height:28px;font-size:12px!important;font-weight:700!important}
+@media (hover:hover) and (pointer:fine){.pad{display:none!important}#kb{display:grid}}
+body.free .gauges{display:none}
+body.free #dash{grid-template-columns:auto;width:auto;min-width:170px;text-align:center}
 #gasBtn{background:rgba(47,143,122,.88);color:#fff}
 #toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);padding:10px 16px;font-weight:800;font-size:18px;text-align:center;max-width:80vw;opacity:0;transition:opacity .3s;pointer-events:none}
 #toast.show{opacity:1}
@@ -171,6 +180,11 @@ body.optOpen #hudL{z-index:12}
   <p class="optKeys">Tasti: <kbd>C</kbd> camera · <kbd>R</kbd> rimettimi in strada · <kbd>N</kbd> luce · <kbd>O</kbd> opzioni · <kbd>M</kbd> mappa · <kbd>F</kbd> vola/atterra · <kbd>Shift+Q</kbd> dettaglio Google · <kbd>Shift+T</kbd> alberi</p></div></div>
 <div id="mapWrap" class="card" title="Tocca per ingrandire"><canvas id="mini" width="340" height="340"></canvas></div>
 
+<div id="kb" class="card" aria-hidden="true">
+  <div class="kset"><b data-c="KeyW">W</b><b data-c="KeyA">A</b><b data-c="KeyS">S</b><b data-c="KeyD">D</b></div>
+  <div class="kset"><b data-c="ArrowUp">↑</b><b data-c="ArrowLeft">←</b><b data-c="ArrowDown">↓</b><b data-c="ArrowRight">→</b></div>
+  <b class="kspace" data-c="Space">spazio</b>
+</div>
 <div id="dash" class="card">
   <div id="speed">0<small>km/h</small></div>
   <div class="gauges">
@@ -1245,7 +1259,10 @@ addEventListener('keydown', e => { if (G.tiles && e.shiftKey && e.code === 'KeyQ
 addEventListener('keydown', e => { if (G.root && e.shiftKey){ const r = G.root, d = { KeyJ: [-1, 0, 0], KeyL: [1, 0, 0], KeyI: [0, -1, 0], KeyK: [0, 1, 0], KeyU: [0, 0, 0.5], KeyO: [0, 0, -0.5] }[e.code];
     if (d){ r.position.x += d[0]; r.position.z += d[1]; r.rotation.y += d[2] * Math.PI / 180; console.log('allineamento Google 3D', r.position.x, r.position.z, (r.rotation.y * 180 / Math.PI).toFixed(1)); return; } }
   if (KM[e.code]){ keys[KM[e.code]] = 1; e.preventDefault(); } if (e.code === 'KeyC') toggleCam(); if (e.code === 'KeyR') resetCar(); });
-addEventListener('keyup', e => { if (KM[e.code]) keys[KM[e.code]] = 0; });
+addEventListener('keyup', e => { if (KM[e.code]) keys[KM[e.code]] = 0; kbLit(e.code, false); });
+const KB = Object.fromEntries([...document.querySelectorAll('#kb b')].map(b => [b.dataset.c, b]));
+function kbLit(code, on){ KB[code]?.classList.toggle('on', on); }
+addEventListener('keydown', e => kbLit(e.code, true)); addEventListener('blur', () => Object.values(KB).forEach(b => b.classList.remove('on')));
 document.querySelectorAll('.pb').forEach(b => { const k = b.dataset.k, ids = new Set();
   const upd = () => { keys[k] = ids.size ? 1 : 0; b.classList.toggle('on', ids.size > 0); };
   b.addEventListener('pointerdown', e => { e.preventDefault(); ids.add(e.pointerId); try { b.setPointerCapture(e.pointerId); } catch(_){} upd(); });
@@ -1497,7 +1514,7 @@ function showSaveRow(){ const S = loadSave(); $('#saveRow').hidden = !S; if (S){
 const TUT = { i: 0, steps: [] };
 function tutSteps(){ const touch = matchMedia('(pointer:coarse)').matches;
   return [
-    { t: touch ? 'Benvenuto a bordo! Sterzi con ◀ ▶, acceleri con ▲, freni (e fai retro) con ▼.' : 'Benvenuto a bordo! Guidi con le frecce o WASD: ↓ o spazio frenano e, da fermo, fanno retromarcia.', el: touch ? '#padL' : null },
+    { t: touch ? 'Benvenuto a bordo! Sterzi con ◀ ▶, acceleri con ▲, freni (e fai retro) con ▼.' : 'Benvenuto a bordo! Guidi con le frecce o WASD: ↓ o spazio frenano e, da fermo, fanno retromarcia.', el: touch ? '#padL' : '#kb' },
     FREE ? { t: 'Sei in giro libero: metano infinito, niente missioni. Vai dove vuoi, gli amici sono in giro per Lugo.', el: null }
          : { t: 'Qui c’è cosa fare adesso. Segui la freccia sopra la Panda e il cerchio rosso sulla strada.', el: '#mission' },
     { t: 'Tocca la cartina per aprire la mappa grande: vedi dove sono gli amici e puoi segnare una tappa' + (touch ? '.' : ' (tasto M).'), el: '#mapWrap' },
@@ -1529,6 +1546,7 @@ function tilesPurge(dt){ const c = G.tiles.lruCache; G.purgeT += dt; if (G.purge
   console.info('tile dopo atterraggio:', c.itemList.length, 'tile,', Math.round(c.cachedBytes / 1e6), 'MB, piena:', c.isFull(), 'errorTarget', G.tiles.errorTarget); }
 let last = performance.now(), mapT = 0;
 function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (document.body.classList.contains('free') !== FREE) document.body.classList.toggle('free', FREE);
   if (started && !ENC.on && !FM.on) (PLANE.on ? planeStep : step)(dt); if (FM.on) drawFull(); if (started && (SAVE.t += dt) > 10){ SAVE.t = 0; saveGame(); } if (ENC.on) encRender(dt);
   if (G.tiles && (G.attrT += dt) > 2){ G.attrT = 0; const a = G.tiles.getAttributions().map(x => typeof x.value === 'string' ? x.value : '').filter(Boolean).join(' · ');
     $('#credit').textContent = 'Google · ' + (a || 'Dati mappa ©2026 Google') + ' · OSM'; }
@@ -1626,7 +1644,7 @@ function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.di
       modeLabel(); let tdone = false; try { tdone = !!localStorage.getItem('tutDone'); } catch(_){} if (!tdone) setTimeout(tutStart, 1800);
       const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true; setNight(NIGHT.mode); setWx(WX.mode);
       if (tk){ try { localStorage.setItem('cesiumToken', tk); } catch(_){} toast('Carico la città Google 3D…', 3); startGoogle(tk).catch(e => { toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); }); }
-      else toast(S ? 'Bentornato!' : 'Brum brum. Metano in riserva!', 2.2); saveGame(); };
+      else toast(S ? 'Bentornato!' : FREE ? 'Brum brum! Giro libero per Lugo' : 'Brum brum. Metano in riserva!', 2.2); saveGame(); };
     $('#go').onclick = () => launch(null); $('#contBtn').onclick = () => launch(SAVED);
     window.__game = { car, keys, D, roadH, riverD, G, world, THREE };
   } catch (e){ errOut('Non riesco a caricare: ' + e.message); }
