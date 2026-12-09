@@ -90,18 +90,23 @@ function onPC(d){ if (!d.btns) return; const key = JSON.stringify(d.btns) + d.ta
   $('#encB').replaceChildren(...enc.map(b => { const e = document.createElement('button'); e.textContent = b.t; e.onclick = () => press(b.id); return e; }));
   $('#acts').replaceChildren(...rest.map(b => { const e = document.createElement('button'); e.textContent = b.t; e.onclick = () => press(b.id); return e; })); }
 
+let peer = null, tries = 0, openT = null;
 function connect(){
   if (!id){ $('#st').textContent = 'Manca il codice: inquadra il QR dal PC.'; return; }
-  if (!window.Peer){ $('#st').textContent = 'Non riesco a caricare il collegamento (PeerJS).'; return; }
-  $('#st').textContent = 'Mi collego…';
-  const peer = new Peer();
-  peer.on('open', () => { const c = peer.connect(id, { reliable: false, serialization: 'json' }); S.conn = c;
-    c.on('open', () => { $('#st').textContent = 'Collegato! Gira il telefono per sterzare.'; if (navigator.vibrate) navigator.vibrate(60); });
-    c.on('data', onPC);
-    c.on('close', () => { $('#st').textContent = 'Scollegato. Ricarica la pagina per riprovare.'; });
-    c.on('error', e => { $('#st').textContent = 'Errore: ' + e.type; }); });
-  peer.on('error', e => { $('#st').textContent = e.type === 'peer-unavailable' ? 'Il PC non risponde: riapri il QR sul PC e riprova.' : 'Errore di rete: ' + e.type; });
-}
+  if (!window.Peer){ $('#st').textContent = 'Non riesco a caricare il collegamento (PeerJS): controlla la connessione e ricarica.'; return; }
+  $('#st').textContent = tries ? `Riprovo a collegarmi… (${tries}/10)` : 'Mi collego…';
+  if (!peer || peer.destroyed){ peer = new Peer(); peer.on('disconnected', () => { if (!peer.destroyed) peer.reconnect(); }); peer.on('error', onErr); peer.on('open', dial); }
+  else if (peer.disconnected) peer.reconnect(); else if (peer.open) dial(); }
+function dial(){ const prev = S.conn; S.conn = null; try { prev?.close(); } catch(_){}
+  const c = peer.connect(id, { reliable: false, serialization: 'json' }); S.conn = c; clearTimeout(openT);
+  openT = setTimeout(() => { if (!c.open) retry('il PC non risponde'); }, 9000); // a volte la connessione resta appesa: si riprova
+  c.on('open', () => { clearTimeout(openT); tries = 0; $('#st').textContent = 'Collegato! Gira il telefono per sterzare.'; if (navigator.vibrate) navigator.vibrate(60); });
+  c.on('data', onPC);
+  c.on('close', () => { if (S.conn === c) retry('collegamento perso'); });
+  c.on('error', e => retry(e.type)); }
+function onErr(e){ if (e.type === 'peer-unavailable') retry('il PC non risponde'); else if (['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'].includes(e.type)) retry('rete: ' + e.type); else $('#st').textContent = 'Errore: ' + e.type; }
+function retry(why){ clearTimeout(openT); if (++tries > 10){ $('#st').textContent = `Non riesco a collegarmi (${why}). Sul PC chiudi e riapri “Volante telefono”, poi inquadra il nuovo QR.`; return; }
+  $('#st').textContent = `${why[0].toUpperCase() + why.slice(1)}: riprovo… (${tries}/10)`; setTimeout(connect, Math.min(1000 * tries, 4000)); }
 
 $('#go').onclick = async () => {
   // iPhone: chiede il permesso; Android: nessun popup, i sensori sono gia attivi (se il sito non li ha bloccati)

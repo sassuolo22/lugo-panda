@@ -1210,13 +1210,18 @@ async function openWheel(){
   const show = id => { const url = new URL('volante.html?id=' + encodeURIComponent(id), location.href).href, q = qrcode(0, 'M'); q.addData(url); q.make();
     $('#wheelQr').innerHTML = q.createImgTag(6, 8, 'QR del volante'); $('#wheelUrl').textContent = url;
     $('#wheelSt').textContent = PHONE.on ? 'Telefono collegato.' : 'Inquadra il QR col telefono (stesso Wi-Fi è meglio).'; };
-  if (PHONE.peer && !PHONE.peer.destroyed && PHONE.peer.id) return show(PHONE.peer.id);
+  const old = PHONE.peer; // se la pagina è rimasta aperta a lungo il PC può essersi staccato dal server: si ricollega, o si rifà da capo
+  if (old && !old.destroyed && old.open) return show(old.id);
+  if (old && !old.destroyed && old.disconnected && old.id){ $('#wheelSt').textContent = 'Mi ricollego al server…'; old.reconnect(); setTimeout(() => { if (!old.open){ old.destroy(); PHONE.peer = null; openWheel(); } }, 6000); return; }
+  if (old) try { old.destroy(); } catch(_){}
   const peer = PHONE.peer = new Peer('lugopanda-' + Math.random().toString(36).slice(2, 8));
-  peer.on('open', show);
+  peer.on('open', () => show(peer.id)); peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => peer.disconnected && !peer.destroyed && peer.reconnect(), 1000); });
+  const slow = setTimeout(() => { if (!peer.open) $('#wheelSt').textContent = 'Il server del collegamento è lento a rispondere… controlla la connessione.'; }, 8000); peer.on('open', () => clearTimeout(slow));
   peer.on('connection', c => { PHONE.conn = c; c.on('open', () => { PHONE.on = true; PHONE.sent = ''; PHONE.t = performance.now(); $('#wheelSt').textContent = 'Telefono collegato! Chiudi e guida.'; toast('Volante collegato', 2); setTimeout(() => $('#wheelBox').classList.remove('show'), 1200); });
     c.on('data', d => { if (d.click){ const el = document.getElementById(d.click); if (el && el.offsetParent !== null) el.click(); return; } if (d.e){ dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); return; } PHONE.s = +d.s || 0; PHONE.p = +d.p || 0; PHONE.g = d.g ? 1 : 0; PHONE.b = d.b ? 1 : 0; PHONE.t = performance.now(); });
     c.on('close', () => { PHONE.on = false; PHONE.s = PHONE.g = PHONE.b = 0; toast('Volante scollegato: usa la tastiera', 2.5); }); });
-  peer.on('error', e => { $('#wheelSt').textContent = 'Errore di collegamento: ' + e.type + '. Puoi sempre usare la tastiera.'; });
+  peer.on('error', e => { if (e.type === 'unavailable-id'){ peer.destroy(); PHONE.peer = null; return openWheel(); }
+    if (e.type === 'peer-unavailable') return; $('#wheelSt').textContent = 'Errore di collegamento: ' + e.type + '. Riprovo… (intanto puoi usare la tastiera)'; if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) setTimeout(() => { if (!peer.open){ peer.destroy(); PHONE.peer = null; if ($('#wheelBox').classList.contains('show')) openWheel(); } }, 3000); });
 }
 function setOpt(open){ $('#opt').hidden = !open; document.body.classList.toggle('optOpen', open); $('#optBtn').style.display = open ? 'none' : ''; $('#optBtn').setAttribute('aria-expanded', open);
   if (open){ $('#optFines').textContent = EV.fines ? `Multe prese stasera: ${EV.fines} €` : 'Nessuna multa finora. Bravo Lodo.'; setTimeout(() => $('#optClose').focus(), 0); } else $('#optBtn').focus(); }
@@ -1225,7 +1230,7 @@ for (const id of ['wheelBtn', 'flyBtn', 'mapBtn', 'tutBtn', 'installBtn']) $('#'
 addEventListener('keydown', e => { if (!started || ENC.on) return; if (e.code === 'KeyO'){ setOpt($('#opt').hidden); e.preventDefault(); } else if (e.code === 'Escape' && !$('#opt').hidden){ setOpt(false); e.preventDefault(); } });
 $('#wheelBtn').onclick = openWheel; $('#nightBtn').onclick = () => { nextLight(); NIGHT.tT = 0; }; $('#wxBtn').onclick = () => nextWx();
 /* manda al telefono i pulsanti cliccabili visibili sullo schermo, cosi si toccano dal volante */
-const MIRROR = ['tutNext', 'tutSkip', 'fmClose', 'fmMe', 'fmClear', 'optBtn', 'optClose', 'modeBtn', 'mapBtn', 'tutBtn', 'camBtn', 'resetBtn', 'nightBtn', 'wxBtn', 'trafBtn', 'evBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'landBtn', 'flyBtn', 'resetBtn', 'camBtn'];
+const MIRROR = ['tutNext', 'tutSkip', 'fmClose', 'fmMe', 'fmClear', 'optBtn', 'optClose', 'modeBtn', 'mapBtn', 'tutBtn', 'camBtn', 'resetBtn', 'nightBtn', 'wxBtn', 'trafBtn', 'evBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'landBtn', 'flyBtn'];
 setInterval(() => { const c = PHONE.conn; if (!PHONE.on || !c?.open) return;
   const btns = MIRROR.map(id => document.getElementById(id)).filter(el => el && el.offsetParent !== null && getComputedStyle(el).display !== 'none')
     .map(el => ({ id: el.id, t: el.textContent.replace(/\s*\(E\)\s*$/, '').trim(), big: el.id.startsWith('enc') }));
