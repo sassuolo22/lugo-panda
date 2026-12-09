@@ -3,7 +3,7 @@
   "short_name": "Medjugorje 2017",
   "description": "In Panda a metano per Lugo e San Potito, a prendere gli amici.",
   "lang": "it",
-  "start_url": "./index.html",
+  "start_url": "./index.html?app=1",
   "scope": "./",
   "display": "standalone",
   "display_override": [
