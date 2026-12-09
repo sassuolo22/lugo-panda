@@ -1203,26 +1203,34 @@ const keys = { gas: 0, brake: 0, left: 0, right: 0 };
 /* volante col telefono: collegamento diretto WebRTC tramite PeerJS, il telefono apre volante.html?id=… */
 const PHONE = { on: false, s: 0, g: 0, b: 0, t: 0, peer: null };
 const loadJS = src => new Promise((ok, ko) => { if ([...document.scripts].some(x => x.src === src)) return ok(); const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = () => ko(new Error('non carico ' + src)); document.head.append(e); });
-async function openWheel(){
-  $('#wheelBox').classList.add('show'); $('#wheelSt').textContent = 'Preparo il collegamento…';
-  try { await loadJS('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'); await loadJS('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'); }
-  catch(e){ $('#wheelSt').textContent = 'Non riesco a caricare le librerie: ' + e.message; return; }
-  const show = id => { const url = new URL('volante.html?id=' + encodeURIComponent(id), location.href).href, q = qrcode(0, 'M'); q.addData(url); q.make();
-    $('#wheelQr').innerHTML = q.createImgTag(6, 8, 'QR del volante'); $('#wheelUrl').textContent = url;
-    $('#wheelSt').textContent = PHONE.on ? 'Telefono collegato.' : 'Inquadra il QR col telefono (stesso Wi-Fi è meglio).'; };
-  const old = PHONE.peer; // se la pagina è rimasta aperta a lungo il PC può essersi staccato dal server: si ricollega, o si rifà da capo
-  if (old && !old.destroyed && old.open) return show(old.id);
-  if (old && !old.destroyed && old.disconnected && old.id){ $('#wheelSt').textContent = 'Mi ricollego al server…'; old.reconnect(); setTimeout(() => { if (!old.open){ old.destroy(); PHONE.peer = null; openWheel(); } }, 6000); return; }
-  if (old) try { old.destroy(); } catch(_){}
-  const peer = PHONE.peer = new Peer('lugopanda-' + Math.random().toString(36).slice(2, 8));
-  peer.on('open', () => show(peer.id)); peer.on('disconnected', () => { if (!peer.destroyed) setTimeout(() => peer.disconnected && !peer.destroyed && peer.reconnect(), 1000); });
-  const slow = setTimeout(() => { if (!peer.open) $('#wheelSt').textContent = 'Il server del collegamento è lento a rispondere… controlla la connessione.'; }, 8000); peer.on('open', () => clearTimeout(slow));
-  peer.on('connection', c => { PHONE.conn = c; c.on('open', () => { PHONE.on = true; PHONE.sent = ''; PHONE.t = performance.now(); $('#wheelSt').textContent = 'Telefono collegato! Chiudi e guida.'; toast('Volante collegato', 2); setTimeout(() => $('#wheelBox').classList.remove('show'), 1200); });
+/* volante: il PC tiene sempre lo stesso codice (salvato), cosi se ricarichi la pagina il telefono si ricollega da solo */
+const wheelBoxOpen = () => $('#wheelBox').classList.contains('show');
+function wheelSay(t){ PHONE.st = t; if (wheelBoxOpen()) $('#wheelSt').textContent = t; }
+function wheelId(fresh){ let id = ''; try { id = fresh ? '' : localStorage.getItem('wheelId') || ''; } catch(_){} if (!id){ id = 'lugopanda-' + Math.random().toString(36).slice(2, 8); try { localStorage.setItem('wheelId', id); } catch(_){} } return id; }
+async function wheelLibs(){ await loadJS('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'); await loadJS('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'); }
+function wheelShow(){ const peer = PHONE.peer; if (!wheelBoxOpen() || !peer?.id || !window.qrcode) return; const url = new URL('volante.html?id=' + encodeURIComponent(peer.id), location.href).href;
+  if ($('#wheelUrl').textContent !== url){ const q = qrcode(0, 'M'); q.addData(url); q.make(); $('#wheelQr').innerHTML = q.createImgTag(6, 8, 'QR del volante'); $('#wheelUrl').textContent = url; }
+  $('#wheelSt').textContent = PHONE.on ? 'Telefono collegato.' : peer.open ? 'Pronto ✓ Inquadra il QR col telefono (stesso Wi-Fi è meglio).' : (PHONE.st || 'Mi collego al server…'); }
+function startPeer(id, attempt = 0){ const peer = PHONE.peer = new Peer(id); PHONE.st = 'Mi collego al server…';
+  peer.on('open', () => { PHONE.st = ''; wheelShow(); });
+  peer.on('disconnected', () => { wheelSay('Server perso, mi ricollego…'); setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 1000); });
+  peer.on('connection', c => { wheelSay('Il telefono ha bussato: apro la connessione diretta…');
+    const stuck = setTimeout(() => { if (!c.open) wheelSay('Il telefono è arrivato ma la connessione diretta non parte: prova a mettere PC e telefono sullo stesso Wi-Fi, o il telefono sui dati.'); }, 8000);
+    c.on('open', () => { clearTimeout(stuck); try { if (PHONE.conn && PHONE.conn !== c) PHONE.conn.close(); } catch(_){} PHONE.conn = c; PHONE.on = true; PHONE.sent = ''; PHONE.t = performance.now(); try { localStorage.setItem('wheelUsed', '1'); } catch(_){}
+      wheelSay('Telefono collegato! Chiudi e guida.'); toast('Volante collegato', 2); setTimeout(() => $('#wheelBox').classList.remove('show'), 1200); });
     c.on('data', d => { if (d.click){ const el = document.getElementById(d.click); if (el && el.offsetParent !== null) el.click(); return; } if (d.e){ dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); return; } PHONE.s = +d.s || 0; PHONE.p = +d.p || 0; PHONE.g = d.g ? 1 : 0; PHONE.b = d.b ? 1 : 0; PHONE.t = performance.now(); });
-    c.on('close', () => { PHONE.on = false; PHONE.s = PHONE.g = PHONE.b = 0; toast('Volante scollegato: usa la tastiera', 2.5); }); });
-  peer.on('error', e => { if (e.type === 'unavailable-id'){ peer.destroy(); PHONE.peer = null; return openWheel(); }
-    if (e.type === 'peer-unavailable') return; $('#wheelSt').textContent = 'Errore di collegamento: ' + e.type + '. Riprovo… (intanto puoi usare la tastiera)'; if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) setTimeout(() => { if (!peer.open){ peer.destroy(); PHONE.peer = null; if ($('#wheelBox').classList.contains('show')) openWheel(); } }, 3000); });
-}
+    c.on('close', () => { if (PHONE.conn !== c) return; PHONE.on = false; PHONE.s = PHONE.g = PHONE.b = 0; toast('Volante scollegato: usa la tastiera', 2.5); }); });
+  peer.on('error', e => { console.warn('volante', e.type, e.message);
+    if (e.type === 'peer-unavailable') return;
+    if (e.type === 'unavailable-id'){ // il vecchio collegamento di questo PC non è ancora scaduto sul server: aspetto e riprovo, poi cambio codice
+      peer.destroy(); wheelSay('Riprendo il codice di prima…'); setTimeout(() => startPeer(attempt < 4 ? id : wheelId(true), attempt + 1), 2500); return; }
+    wheelSay('Problema col server (' + e.type + '): riprovo… Intanto puoi usare la tastiera.');
+    if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(e.type)) setTimeout(() => { if (!peer.open && !peer.destroyed){ peer.destroy(); startPeer(id, attempt + 1); } }, 3000); });
+  setTimeout(() => { if (!peer.open && !peer.destroyed && PHONE.peer === peer) wheelSay('Il server del collegamento non risponde… controlla la connessione del PC.'); }, 8000); }
+async function ensurePeer(){ try { await wheelLibs(); } catch(e){ wheelSay('Non riesco a caricare le librerie: ' + e.message); return false; }
+  const p = PHONE.peer; if (!p || p.destroyed) startPeer(wheelId()); else if (p.disconnected) p.reconnect(); return true; }
+async function openWheel(){ $('#wheelBox').classList.add('show'); $('#wheelSt').textContent = PHONE.st || 'Preparo il collegamento…'; if (await ensurePeer()) wheelShow(); }
+setInterval(() => { if (wheelBoxOpen()) wheelShow(); }, 1000);
 function setOpt(open){ $('#opt').hidden = !open; document.body.classList.toggle('optOpen', open); $('#optBtn').style.display = open ? 'none' : ''; $('#optBtn').setAttribute('aria-expanded', open);
   if (open){ $('#optFines').textContent = EV.fines ? `Multe prese stasera: ${EV.fines} €` : 'Nessuna multa finora. Bravo Lodo.'; setTimeout(() => $('#optClose').focus(), 0); } else $('#optBtn').focus(); }
 $('#optBtn').onclick = () => setOpt(true); $('#optClose').onclick = () => setOpt(false);
@@ -1651,6 +1659,7 @@ function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.di
       if (tk){ try { localStorage.setItem('cesiumToken', tk); } catch(_){} toast('Carico la città Google 3D…', 3); startGoogle(tk).catch(e => { toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); }); }
       else toast(S ? 'Bentornato!' : FREE ? 'Brum brum! Giro libero per Lugo' : 'Brum brum. Metano in riserva!', 2.2); saveGame(); };
     $('#go').onclick = () => launch(null); $('#contBtn').onclick = () => launch(SAVED);
+    try { if (localStorage.getItem('wheelUsed')) setTimeout(ensurePeer, 1500); } catch(_){} // il telefono di prima si ricollega da solo
     window.__game = { car, keys, D, roadH, riverD, G, world, THREE };
   } catch (e){ errOut('Non riesco a caricare: ' + e.message); }
   requestAnimationFrame(loop);

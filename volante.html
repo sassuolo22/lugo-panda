@@ -99,14 +99,14 @@ function connect(){
   else if (peer.disconnected) peer.reconnect(); else if (peer.open) dial(); }
 function dial(){ const prev = S.conn; S.conn = null; try { prev?.close(); } catch(_){}
   const c = peer.connect(id, { reliable: false, serialization: 'json' }); S.conn = c; clearTimeout(openT);
-  openT = setTimeout(() => { if (!c.open) retry('il PC non risponde'); }, 9000); // a volte la connessione resta appesa: si riprova
+  openT = setTimeout(() => { if (!c.open) retry('PC trovato ma la connessione diretta non parte (rete?)'); }, 9000); // a volte la connessione resta appesa: si riprova
   c.on('open', () => { clearTimeout(openT); tries = 0; $('#st').textContent = 'Collegato! Gira il telefono per sterzare.'; if (navigator.vibrate) navigator.vibrate(60); });
   c.on('data', onPC);
   c.on('close', () => { if (S.conn === c) retry('collegamento perso'); });
   c.on('error', e => retry(e.type)); }
-function onErr(e){ if (e.type === 'peer-unavailable') retry('il PC non risponde'); else if (['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'].includes(e.type)) retry('rete: ' + e.type); else $('#st').textContent = 'Errore: ' + e.type; }
-function retry(why){ clearTimeout(openT); if (++tries > 10){ $('#st').textContent = `Non riesco a collegarmi (${why}). Sul PC chiudi e riapri “Volante telefono”, poi inquadra il nuovo QR.`; return; }
-  $('#st').textContent = `${why[0].toUpperCase() + why.slice(1)}: riprovo… (${tries}/10)`; setTimeout(connect, Math.min(1000 * tries, 4000)); }
+function onErr(e){ if (e.type === 'peer-unavailable') retry('il server non trova il PC (gioco chiuso o ricaricato?)'); else if (['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'].includes(e.type)) retry('rete: ' + e.type); else $('#st').textContent = 'Errore: ' + e.type; }
+function retry(why){ clearTimeout(openT); tries++; // riprova sempre: se ricarichi il gioco sul PC il codice resta lo stesso e il telefono si ricollega da solo
+  $('#st').textContent = `${why[0].toUpperCase() + why.slice(1)}: riprovo… (${tries})`; setTimeout(connect, Math.min(1000 * tries, 4000)); }
 
 $('#go').onclick = async () => {
   // iPhone: chiede il permesso; Android: nessun popup, i sensori sono gia attivi (se il sito non li ha bloccati)
