@@ -1598,7 +1598,12 @@ addEventListener('appinstalled', () => { installEvt = null; installUI(); toast('
 const doInstall = async () => { if (installEvt){ installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; installUI(); }
   else if (isIOS){ const m = 'Su iPhone: tocca Condividi (il quadrato con la freccia in Safari) → “Aggiungi alla schermata Home”. Poi apri l’app e scegli il file amici.json.'; if (started) toast(m, 7); else $('#packInfo').textContent = m; } };
 $('#installBtn').onclick = doInstall; $('#installBtn2').onclick = doInstall; installUI();
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(e => console.warn('service worker', e));
+if ('serviceWorker' in navigator && location.protocol === 'https:'){
+  const hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => { reg.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); }).catch(e => console.warn('service worker', e));
+  // arriva una versione nuova del gioco: se non si sta ancora giocando ricarico subito, altrimenti alla prossima apertura
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadSW) return; if (!started){ try { if (sessionStorage.getItem('swReloaded')) return; sessionStorage.setItem('swReloaded', '1'); } catch(_){} location.reload(); } else toast('C’è una versione nuova del gioco: chiudi e riapri per averla', 4); });
+}
 
 // dopo l'atterraggio: butto via i tile caricati in volo (non piu usati) cosi la cache ha posto per quelli dettagliati vicino alla Panda
 function tilesPurge(dt){ const c = G.tiles.lruCache; G.purgeT += dt; if (G.purgeT < G.purge[0]) return; G.purge.shift(); if (!G.purge.length) G.purge = null;
