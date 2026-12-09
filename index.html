@@ -147,9 +147,9 @@ body.free #dash{grid-template-columns:auto;width:auto;min-width:170px;text-align
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 @media (pointer:coarse){.pad{bottom:calc(max(34px,env(safe-area-inset-bottom)) + 10px)}#padL{left:22px}#padR{right:22px}#dash{bottom:calc(max(34px,env(safe-area-inset-bottom)) + 10px)}}
 @media (pointer:coarse) and (orientation:portrait){#dash{bottom:calc(max(34px,env(safe-area-inset-bottom)) + 10px + clamp(64px,calc((100vw - 104px) / 4),92px) + 22px)}.pb{width:clamp(64px,calc((100vw - 104px) / 4),92px)!important;height:clamp(64px,calc((100vw - 104px) / 4),92px)!important}}
-body.app .pad{bottom:calc(max(64px,env(safe-area-inset-bottom)) + 12px)}body.app #dash{bottom:calc(max(64px,env(safe-area-inset-bottom)) + 12px)}
+body.app .pad{bottom:calc(max(64px,env(safe-area-inset-bottom)) + 12px)}body.app #padL{bottom:calc(max(64px,env(safe-area-inset-bottom)) + 40px);left:40px} /* lontano dal bordo sinistro, dove Android prende il gesto 'indietro' */body.app #dash{bottom:calc(max(64px,env(safe-area-inset-bottom)) + 12px)}
 @media (pointer:coarse) and (orientation:landscape) and (max-height:520px){#padR{flex-direction:row}.pb{width:clamp(56px,17vh,80px);height:clamp(56px,17vh,80px)}.pad{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 8px)!important}#dash{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 8px)!important}}
-@media (orientation:portrait){body.app #dash{bottom:calc(max(64px,env(safe-area-inset-bottom)) + 12px + clamp(64px,calc((100vw - 104px) / 4),92px) + 22px)}}
+@media (orientation:portrait){body.app #dash{bottom:calc(max(64px,env(safe-area-inset-bottom)) + 40px + clamp(64px,calc((100vw - 104px) / 4),92px) + 18px)}body.app #padL{left:34px}}
 /* nell'app i tasti stanno lontani dal bordo dove Android ruba i tocchi per i gesti */
 </style>
 </head>
