@@ -1560,9 +1560,9 @@ function tilesPurge(dt){ const c = G.tiles.lruCache; G.purgeT += dt; if (G.purge
   if (c.isFull()){ c.maxBytesSize = Math.min(0.9e9, c.maxBytesSize * 1.3); c.minBytesSize = c.maxBytesSize * 0.75; c.maxSize = Math.min(16000, Math.round(c.maxSize * 1.3)); c.minSize = Math.round(c.maxSize * 0.75); }
   console.info('tile dopo atterraggio:', c.itemList.length, 'tile,', Math.round(c.cachedBytes / 1e6), 'MB, piena:', c.isFull(), 'errorTarget', G.tiles.errorTarget); }
 let last = performance.now(), mapT = 0;
-function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now;
+function loop(now){ const dt = Math.min(0.12, (now - last) / 1000); last = now; // se il dispositivo fa pochi fotogrammi la fisica si fa a passi piccoli: la Panda va alla stessa velocità reale
   if (document.body.classList.contains('free') !== FREE) document.body.classList.toggle('free', FREE);
-  if (started && !ENC.on && !FM.on) (PLANE.on ? planeStep : step)(dt); if (FM.on) drawFull(); if (started && (SAVE.t += dt) > 10){ SAVE.t = 0; saveGame(); } if (ENC.on) encRender(dt);
+  if (started && !ENC.on && !FM.on){ const n = Math.min(3, Math.ceil(dt / 0.04)); for (let i = 0; i < n; i++) (PLANE.on ? planeStep : step)(dt / n); } if (FM.on) drawFull(); if (started && (SAVE.t += dt) > 10){ SAVE.t = 0; saveGame(); } if (ENC.on) encRender(dt);
   if (G.tiles && (G.attrT += dt) > 2){ G.attrT = 0; const a = G.tiles.getAttributions().map(x => typeof x.value === 'string' ? x.value : '').filter(Boolean).join(' · ');
     $('#credit').textContent = 'Google · ' + (a || 'Dati mappa ©2026 Google') + ' · OSM'; }
   if (toastT > 0 && (toastT -= dt) <= 0) $('#toast').classList.remove('show');

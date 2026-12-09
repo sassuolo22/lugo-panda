@@ -1,6 +1,6 @@
 // Medjugorje 2017: service worker. I file del gioco si prendono dalla rete se c'è (cosi gli aggiornamenti arrivano subito)
 // e dalla cache se non c'è; le librerie dal CDN restano in cache. Le città di Google, Cesium, meteo e PeerJS non passano da qui.
-const CACHE = 'mj2017-v1';
+const CACHE = 'mj2017-v2';
 const CORE = ['./', 'index.html', 'volante.html', 'lugo.json', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

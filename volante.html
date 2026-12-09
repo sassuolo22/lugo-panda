@@ -111,6 +111,7 @@ function retry(why){ clearTimeout(openT); tries++; // riprova sempre: se ricaric
   $('#st').textContent = `${why[0].toUpperCase() + why.slice(1)}: riprovo… (${tries})`; setTimeout(connect, Math.min(1000 * tries, 4000)); }
 
 $('#go').onclick = async () => {
+  try { await screen.orientation?.lock?.('landscape'); } catch(_){} // nell'app installata (che parte in verticale) il volante si gira da solo in orizzontale
   // iPhone: chiede il permesso; Android: nessun popup, i sensori sono gia attivi (se il sito non li ha bloccati)
   for (const E of [window.DeviceMotionEvent, window.DeviceOrientationEvent]) try { if (E?.requestPermission) await E.requestPermission(); } catch(_){}
   addEventListener('devicemotion', onMotion); addEventListener('deviceorientation', onOrient);
