@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Panda a metano: Lugo</title>
+<title>Medjugorje 2017</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#231a14">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Medjugorje 2017">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -87,6 +92,31 @@ body.optOpen #hudL{z-index:12}
 #boom span{font:900 clamp(34px,8vw,96px)/1 Impact,'Arial Black',Rubik,sans-serif;color:#fff2c4;-webkit-text-stroke:3px #7a1400;text-shadow:0 6px 0 #7a1400,0 0 40px #ff6d00;text-align:center;padding:0 4vw;animation:boomIn 4.2s ease-out both}
 @keyframes boomIn{0%{transform:scale(3) rotate(-8deg);opacity:0}8%{transform:scale(.9) rotate(2deg);opacity:1}12%{transform:scale(1.08) rotate(-1deg)}16%,80%{transform:scale(1) rotate(0)}20%,24%,28%{transform:translateX(-6px)}22%,26%{transform:translateX(6px)}100%{transform:scale(1.05);opacity:0}}
 @media (prefers-reduced-motion:reduce){#boom span{animation:none}}
+#fmap{position:fixed;inset:0;z-index:18;background:#cfd4a4;touch-action:none}
+#fmap[hidden]{display:none}
+#fmapC{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#fmapC:active{cursor:grabbing}
+.fmHead{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 8px 8px 14px}
+.fmHead b{display:block;font-size:16px}
+#fmHint{display:block;font-size:12px;opacity:.7}
+#fmClose{min-width:44px;padding:0}
+.fmZoom{position:absolute;right:10px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.fmZoom .btn{min-width:48px;font-size:20px;padding:0 10px}
+#fmClear{font-size:14px}
+.fmLeg{position:absolute;left:10px;bottom:max(14px,env(safe-area-inset-bottom));padding:8px 12px;font-size:12px;line-height:1.7;max-width:min(320px,60vw)}
+.fmLeg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+@media (max-height:520px){.fmLeg{display:none}}
+#tut{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:17;width:min(440px,calc(100vw - 24px));padding:14px 16px}
+#tut[hidden]{display:none}
+#tutText{margin:0 0 10px;font-size:16px;line-height:1.4}
+.tutRow{display:flex;gap:8px;align-items:center}
+#tutN{flex:1;font-size:12px;opacity:.6;font-weight:700}
+#tutSkip{background:transparent;box-shadow:inset 0 0 0 2px rgba(0,0,0,.15)}
+#tutNext{background:#2f8f7a;color:#fff}
+.tutHi{outline:3px solid #c4502f!important;outline-offset:3px;animation:tutP 1.1s ease-in-out infinite}
+@keyframes tutP{50%{outline-offset:7px}}
+@media (prefers-reduced-motion:reduce){.tutHi{animation:none}}
+@media (max-height:520px){#tut{bottom:auto;top:50%;transform:translate(-50%,-50%)}}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:15;transition:opacity .5s}
 #talk{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);max-width:min(560px,86vw);background:var(--paper);color:var(--ink);border-radius:16px;padding:10px 16px;font-size:16px;line-height:1.35;box-shadow:0 4px 0 var(--shade);opacity:0;transition:opacity .25s;pointer-events:none;z-index:5}
 #talk.show{opacity:1}#talk b{color:#c4502f}
@@ -99,6 +129,8 @@ body.optOpen #hudL{z-index:12}
 #start ul{margin:8px 0 14px;padding-left:18px;font-size:15px}
 #go{font-size:18px;background:var(--terra);color:#fff;width:100%;min-height:52px}
 #go:disabled{background:#9a8b7a}
+#contBtn{font-size:18px;background:var(--terra);color:#fff;width:100%;min-height:52px;margin-top:6px}
+#go.second{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);font-size:16px;min-height:46px}
 #credit{position:fixed;right:8px;bottom:2px;font-size:10px;color:rgba(35,26,20,.7);pointer-events:none}
 #err{color:var(--terra);font-weight:700}
 @media (max-width:600px) and (orientation:portrait){#dash{width:min(330px,94vw);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 84px)}#hudL{max-width:58vw}#padR{flex-direction:row}#mission p{font-size:13px}}
@@ -119,16 +151,24 @@ body.optOpen #hudL{z-index:12}
 <div id="end" role="dialog" aria-modal="true" aria-labelledby="endTtl"><div id="endCard"><h2 id="endTtl">Serata completata!</h2>
   <div id="endStars"></div><div id="endList"></div><button class="btn" id="endBtn" type="button">Giro libero</button></div></div>
 <div id="wxCredit" style="display:none;position:fixed;left:8px;bottom:4px;font-size:10px;color:rgba(35,26,20,.75);z-index:4">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></div>
+<div id="fmap" role="dialog" aria-label="Mappa di Lugo e San Potito" hidden>
+  <canvas id="fmapC"></canvas>
+  <div class="fmHead card"><div><b>Mappa · Lugo &amp; San Potito</b><span id="fmHint">Trascina per spostarti · rotella o due dita per lo zoom · tocca per segnare una tappa</span></div><button class="btn" id="fmClose" aria-label="Chiudi mappa">✕</button></div>
+  <div class="fmZoom"><button class="btn" id="fmIn" aria-label="Avvicina">+</button><button class="btn" id="fmOut" aria-label="Allontana">−</button><button class="btn" id="fmMe" aria-label="Centra sulla Panda">◎</button><button class="btn" id="fmClear" hidden>Togli tappa</button></div>
+  <div class="fmLeg card" id="fmLeg"></div>
+</div>
+<div id="tut" class="card" role="dialog" aria-live="polite" hidden><p id="tutText"></p><div class="tutRow"><span id="tutN"></span><button class="btn" id="tutSkip" type="button">Salta</button><button class="btn" id="tutNext" type="button">Avanti</button></div></div>
 <div id="flash"></div>
 <div id="boom" aria-live="assertive"><span>NOOO come l’11/09</span></div>
 <div id="talk" aria-live="polite"></div><button class="btn" id="pickBtn"></button>
 <div id="hudL"><div id="mission" class="card" aria-live="polite"><b id="mTitle">Missione</b><p id="mText">…</p><p class="dist" id="mDist"></p></div>
 <div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="optBtn" aria-expanded="false" aria-controls="opt">☰ Opzioni</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button><button class="btn" id="landBtn" style="display:none;background:#2f8f7a;color:#fff">🛬 Atterra</button></div>
 <div id="opt" class="card" role="dialog" aria-label="Opzioni" hidden><div class="optHead"><b>Opzioni</b><button class="btn" id="optClose" aria-label="Chiudi opzioni">✕</button></div>
+  <p class="optSec">Partita</p><div class="optGrid"><button class="btn" id="modeBtn">Modalità: storia</button><button class="btn" id="mapBtn">🗺 Mappa</button><button class="btn" id="tutBtn">Tutorial</button><button class="btn" id="newBtn">Nuova partita</button><button class="btn" id="installBtn" hidden>📲 Installa app</button></div>
   <p class="optSec">Guida</p><div class="optGrid"><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="flyBtn">✈️ Vola su Lugo</button></div>
   <p class="optSec">Mondo</p><div class="optGrid"><button class="btn" id="nightBtn">Notte</button><button class="btn" id="wxBtn">Meteo: sereno</button><button class="btn" id="trafBtn">Traffico: sì</button><button class="btn" id="evBtn">Eventi: sì</button></div>
   <p class="optInfo" id="optFines"></p>
-  <p class="optKeys">Tasti: <kbd>C</kbd> camera · <kbd>R</kbd> rimettimi in strada · <kbd>N</kbd> luce · <kbd>O</kbd> opzioni · <kbd>F</kbd> vola/atterra · <kbd>Shift+Q</kbd> dettaglio Google · <kbd>Shift+T</kbd> alberi</p></div></div>
+  <p class="optKeys">Tasti: <kbd>C</kbd> camera · <kbd>R</kbd> rimettimi in strada · <kbd>N</kbd> luce · <kbd>O</kbd> opzioni · <kbd>M</kbd> mappa · <kbd>F</kbd> vola/atterra · <kbd>Shift+Q</kbd> dettaglio Google · <kbd>Shift+T</kbd> alberi</p></div></div>
 <div id="mapWrap" class="card" title="Tocca per ingrandire"><canvas id="mini" width="340" height="340"></canvas></div>
 
 <div id="dash" class="card">
@@ -147,27 +187,23 @@ body.optOpen #hudL{z-index:12}
 <div id="credit">Mappa © contributori OpenStreetMap</div>
 
 <div id="start"><div class="card">
-  <h1>Panda a metano: <span>Lugo &amp; San Potito</span></h1>
-  <p>Una Panda nera del 2011, il metano in riserva e tutta Lugo da girare.</p>
-  <ul>
-    <li>Telefono: ◀ ▶ per sterzare, ▲ gas, ▼ freno e retro.</li>
-    <li>Tastiera: frecce o WASD, spazio freno, C camera, R rimettiti in strada.</li>
-    <li>Tocca la cartina per vederla tutta.</li>
-  </ul>
-  <p style="font-size:13px">Versione 0.1: mappa e Panda. Gli amici arrivano nella prossima.</p>
+  <h1>Medjugorje <span>2017</span></h1>
+  <p>Una Panda nera del 2011 a metano, tutta Lugo e San Potito da girare e gli amici da caricare.</p>
+  <div id="saveRow" hidden><button class="btn" id="contBtn" type="button">▶ Continua</button><p id="saveInfo" style="font-size:13px;margin:6px 0 10px;opacity:.8"></p></div>
   <label for="tok" style="display:block;font-size:14px;font-weight:700;margin:4px 0">Città Google 3D (facoltativo)</label>
   <input id="tok" type="password" autocomplete="off" placeholder="Token Cesium ion" style="width:100%;min-height:44px;font:16px Rubik,sans-serif;border-radius:10px;border:2px solid #d9c9ad;padding:0 10px;margin-bottom:10px;background:#fffaf0;color:#231a14">
   <label style="display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;margin:2px 0 12px;min-height:44px;cursor:pointer"><input id="free" type="checkbox" style="width:22px;height:22px;accent-color:#2f8f7a"> Giro libero: metano infinito, niente missioni</label>
   <label style="display:block;font-size:14px;font-weight:700;margin:0 0 10px">Pacchetto amici (.json, resta solo su questo dispositivo)
     <input id="pack" type="file" accept=".json,application/json" style="display:block;margin-top:6px;font:14px Rubik,sans-serif;min-height:44px"></label>
-  <details style="margin:-4px 0 10px;font-size:14px"><summary style="cursor:pointer;font-weight:700;min-height:32px">…oppure incolla il testo del pacchetto</summary>
-    <textarea id="packText" rows="4" placeholder='{"friends": [ … ]}' style="width:100%;font:13px ui-monospace,monospace;border-radius:10px;border:2px solid #d9c9ad;padding:8px;margin-top:6px"></textarea>
-    <button class="btn" id="packPaste" type="button" style="margin-top:6px">Usa il testo incollato</button></details>
+  <details style="margin:-4px 0 10px;font-size:14px"><summary style="cursor:pointer;font-weight:700;min-height:32px">…oppure incolla il link che ti ho mandato (o il testo del pacchetto)</summary>
+    <textarea id="packText" rows="4" placeholder='https://…#p=…  oppure  {"friends": [ … ]}' style="width:100%;font:13px ui-monospace,monospace;border-radius:10px;border:2px solid #d9c9ad;padding:8px;margin-top:6px"></textarea>
+    <button class="btn" id="packPaste" type="button" style="margin-top:6px">Usa quello incollato</button></details>
   <p id="packInfo" style="margin:-4px 0 10px;font-size:13px;opacity:.8"></p>
   <button class="btn" id="shareBtn" type="button" style="margin:0 0 10px">Condividi link con amici e token</button>
   <label id="spawnRow" style="display:none;font-size:14px;font-weight:700;margin:0 0 12px">Parti vicino a
     <select id="spawn" style="display:block;width:100%;min-height:44px;font:16px Rubik,sans-serif;border-radius:10px;border:2px solid #d9c9ad;padding:0 8px;margin-top:6px"><option value="">San Potito (partenza normale)</option></select></label>
   <button class="btn" id="go" disabled>Carico Lugo…</button>
+  <button class="btn" id="installBtn2" type="button" hidden style="margin-top:10px;background:transparent;box-shadow:inset 0 0 0 2px var(--ink)">📲 Installa l’app sul telefono</button>
   <p id="err"></p>
 </div></div>
 
@@ -687,7 +723,9 @@ function spawnFriends(pack){
 }
 function loadPack(text){ try { const p = JSON.parse(text); spawnFriends(p); LASTPACK = p; try { localStorage.setItem('friendsPack', text); } catch(_){ $('#packInfo').textContent += ' (troppo grande per essere ricordato: ricaricalo a ogni avvio)'; } return true; } catch(e){ $('#packInfo').textContent = 'File non valido: ' + e.message; return false; } }
 $('#pack').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(loadPack); };
-$('#packPaste').onclick = () => { const t = $('#packText').value.trim(); if (t && loadPack(t)) $('#packText').value = ''; };
+$('#packPaste').onclick = async () => { const t = $('#packText').value.trim(); if (!t) return; const m = t.match(/#p=([A-Za-z0-9_-]+)/); // va bene anche il link condiviso (serve nell'app installata su iPhone, che non vede i dati di Safari)
+  if (m){ try { await applyShare(m[1]); $('#packText').value = ''; $('#packInfo').textContent += ' · dal link incollato'; } catch(e){ $('#packInfo').textContent = 'Link non valido: ' + e.message; } return; }
+  if (loadPack(t)) $('#packText').value = ''; };
 /* passeggeri: fino a 4 nella Panda; PASS = il primo salito (decide la meta mostrata) */
 let PAX = []; const SEATS = [[-0.36, 0.12], [0.36, -0.78], [-0.36, -0.78], [0, -0.78]]; let TALKQ = [];
 const nameOf = f => f.tag || f.nick || f.name, aboard = f => PAX.some(p => p.f === f);
@@ -761,9 +799,13 @@ $('#shareBtn').onclick = async () => {
   const tok = $('#tok').value.trim(); if (!pack && !tok){ $('#packInfo').textContent = 'Carica prima il pacchetto amici o il token.'; return; }
   const payload = JSON.stringify({ pack: pack ? JSON.parse(pack) : null, tok });
   const url = location.origin + location.pathname + '#p=' + b64u(await zip(payload));
-  try { if (navigator.share){ await navigator.share({ title: 'Lugo in Panda', text: 'Apri e gioca:', url }); return; } } catch(e){ if (e.name === 'AbortError') return; }
+  try { if (navigator.share){ await navigator.share({ title: 'Medjugorje 2017', text: 'Medjugorje 2017: apri e gioca', url }); return; } } catch(e){ if (e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); $('#packInfo').textContent = 'Link copiato (' + Math.round(url.length / 1000) + ' kB): incollalo nel gruppo.'; }
   catch(_){ prompt('Copia questo link:', url); } };
+async function applyShare(code){ const d = JSON.parse(await unzip(ub64(code)));
+  if (d.pack) loadPack(JSON.stringify(d.pack));
+  if (d.tok){ try { localStorage.setItem('cesiumToken', d.tok); } catch(_){} const t = document.getElementById('tok'); if (t) t.value = d.tok; } }
+window.__applyShare = applyShare;
 (async () => { const m = location.hash.match(/^#p=(.+)$/); if (!m) return;
   try { const d = JSON.parse(await unzip(ub64(m[1])));
     if (d.pack) loadPack(JSON.stringify(d.pack));
@@ -1165,17 +1207,20 @@ async function openWheel(){
 function setOpt(open){ $('#opt').hidden = !open; document.body.classList.toggle('optOpen', open); $('#optBtn').style.display = open ? 'none' : ''; $('#optBtn').setAttribute('aria-expanded', open);
   if (open){ $('#optFines').textContent = EV.fines ? `Multe prese stasera: ${EV.fines} €` : 'Nessuna multa finora. Bravo Lodo.'; setTimeout(() => $('#optClose').focus(), 0); } else $('#optBtn').focus(); }
 $('#optBtn').onclick = () => setOpt(true); $('#optClose').onclick = () => setOpt(false);
-for (const id of ['wheelBtn', 'flyBtn']) $('#' + id).addEventListener('click', () => setOpt(false));
+for (const id of ['wheelBtn', 'flyBtn', 'mapBtn', 'tutBtn', 'installBtn']) $('#' + id).addEventListener('click', () => setOpt(false));
 addEventListener('keydown', e => { if (!started || ENC.on) return; if (e.code === 'KeyO'){ setOpt($('#opt').hidden); e.preventDefault(); } else if (e.code === 'Escape' && !$('#opt').hidden){ setOpt(false); e.preventDefault(); } });
 $('#wheelBtn').onclick = openWheel; $('#nightBtn').onclick = () => { nextLight(); NIGHT.tT = 0; }; $('#wxBtn').onclick = () => nextWx();
 /* manda al telefono i pulsanti cliccabili visibili sullo schermo, cosi si toccano dal volante */
-const MIRROR = ['optBtn', 'optClose', 'camBtn', 'resetBtn', 'nightBtn', 'wxBtn', 'trafBtn', 'evBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'landBtn', 'flyBtn', 'resetBtn', 'camBtn'];
+const MIRROR = ['tutNext', 'tutSkip', 'fmClose', 'fmMe', 'fmClear', 'optBtn', 'optClose', 'modeBtn', 'mapBtn', 'tutBtn', 'camBtn', 'resetBtn', 'nightBtn', 'wxBtn', 'trafBtn', 'evBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'landBtn', 'flyBtn', 'resetBtn', 'camBtn'];
 setInterval(() => { const c = PHONE.conn; if (!PHONE.on || !c?.open) return;
   const btns = MIRROR.map(id => document.getElementById(id)).filter(el => el && el.offsetParent !== null && getComputedStyle(el).display !== 'none')
     .map(el => ({ id: el.id, t: el.textContent.replace(/\s*\(E\)\s*$/, '').trim(), big: el.id.startsWith('enc') }));
   const key = JSON.stringify(btns); if (key !== PHONE.sent || performance.now() - (PHONE.sentT || 0) > 3000){ PHONE.sent = key; PHONE.sentT = performance.now(); c.send({ btns, talk: ENC.on ? $('#encText').textContent : '' }); } }, 250); $('#wheelClose').onclick = () => $('#wheelBox').classList.remove('show');
 let LAKES = [];
 const safe = { x: 0, z: 0, h: 0, y: 0 }; let safeT = 0;
+let WP = null; // tappa segnata sulla mappa grande: un punto o un amico
+const wpPos = () => WP && (WP.f ? { x: WP.f.x, z: WP.f.z } : WP);
+function curTarget(){ return EV.bar ? EV.bar.p : PASS ? PASS.f.dest : FREE ? (EV.call ? EV.call.f : wpPos()) : STORY.on ? storyTarget() : MISSIONS[missionIdx].target(); }
 let camMode = 0, bigMap = false, started = false, missionIdx = 0, refuel = 0, lastBumpMsg = 0;
 
 function nearestRoad(x, z, onlyDrive){ let best = null, bd = 1e9;
@@ -1209,7 +1254,7 @@ document.querySelectorAll('.pb').forEach(b => { const k = b.dataset.k, ids = new
 function toggleCam(){ camMode = (camMode + 1) % 3; toast(['Camera dietro', 'Camera alta', 'Vista dall’alto'][camMode], 1.2); }
 function resetCar(){ placeOnRoad(car.x, car.z); Object.assign(safe, { x: car.x, z: car.z, h: car.h }); toast('Di nuovo in strada', 1.2); }
 $('#camBtn').onclick = toggleCam; $('#resetBtn').onclick = () => { if (car.gas + car.benz <= 0){ placeOnRoad(ESSO.x, ESSO.z); car.benz = 0.1; toast('Carro attrezzi: ti ha lasciato all’Esso', 2.5); } else resetCar(); };
-$('#mapWrap').onclick = () => { bigMap = !bigMap; };
+$('#mapWrap').onclick = () => openMap();
 
 /* ---------- cartina ---------- */
 const mini = $('#mini'), mg = mini.getContext('2d'); let mapImg, MS;
@@ -1227,8 +1272,9 @@ function drawMap(){ const W = mini.width, [x0, z0, x1, z1] = D.bounds; mg.clearR
   else { s = W / 650; ox = car.x - 325; oz = car.z - 325; const k = MS; mg.drawImage(mapImg, (ox - x0) * k, (oz - z0) * k, 650 * k, 650 * k, 0, 0, W, W); }
   if (GM.ok) drawGMap(ox, oz, s, W);
   const P = (x, z) => [(x - ox) * s, (z - oz) * s];
-  for (const p of D.pois){ if (p.k !== 'metano' && p.k !== 'place') continue; const [u, v] = P(p.x, p.z); mg.fillStyle = p.k === 'metano' ? '#2f8f7a' : '#231a14'; mg.beginPath(); mg.arc(u, v, p.k === 'metano' ? 9 : 5, 0, 7); mg.fill(); if (p.k === 'metano'){ mg.fillStyle = '#fff'; mg.font = '800 11px Rubik'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('M', u, v + 1); } }
-  const t = EV.bar ? EV.bar.p : PASS ? PASS.f.dest : FREE ? (EV.call ? EV.call.f : null) : STORY.on ? storyTarget() : MISSIONS[missionIdx].target(); if (t){ let [u, v] = P(t.x, t.z); u = Math.max(8, Math.min(W - 8, u)); v = Math.max(8, Math.min(W - 8, v)); mg.fillStyle = '#c4502f'; mg.beginPath(); mg.arc(u, v, 8, 0, 7); mg.fill(); }
+  for (const p of D.pois){ if (p.k !== 'metano' && p.k !== 'place') continue; const [u, v] = P(p.x, p.z); mg.fillStyle = p.k === 'metano' ? '#2f8f7a' : '#231a14'; mg.beginPath(); mg.arc(u, v, p.k === 'metano' ? 9 : 5, 0, 7); mg.fill(); if (p.k === 'metano'){ mg.fillStyle = '#fff'; mg.font = '800 11px Rubik, sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle'; mg.fillText('M', u, v + 1); } }
+  const t = curTarget(); if (t){ let [u, v] = P(t.x, t.z); u = Math.max(8, Math.min(W - 8, u)); v = Math.max(8, Math.min(W - 8, v)); mg.fillStyle = '#c4502f'; mg.beginPath(); mg.arc(u, v, 8, 0, 7); mg.fill(); }
+  if (WP && t !== wpPos()){ const w = wpPos(), [u, v] = P(w.x, w.z); flag(mg, u, v, 1); }
   const [u, v] = P(car.x, car.z); mg.translate(u, v); mg.rotate(-car.h + Math.PI); mg.fillStyle = '#231a14'; mg.strokeStyle = '#fff'; mg.lineWidth = 2; mg.beginPath(); mg.moveTo(0, -11); mg.lineTo(8, 9); mg.lineTo(0, 4); mg.lineTo(-8, 9); mg.closePath(); mg.fill(); mg.stroke(); mg.restore(); }
 
 /* ---------- minimappa Google Maps 2D via Cesium ion ---------- */
@@ -1253,14 +1299,14 @@ function gTile(zm, tx, ty){ const k = zm + '/' + tx + '/' + ty; let t = GM.tiles
   fetch(GM.url + k + GM.q, GM.auth ? { headers: { Authorization: 'Bearer ' + GM.auth } } : {}).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
     .then(b => createImageBitmap(b)).then(im => { t.img = im; }).catch(err => { console.warn('tile Google 2D', k, err.message); }).finally(() => GM.busy--);
   return null; }
-function drawGMap(ox, oz, s, W){ // s = pixel di canvas per metro
-  const [la0, lo0] = toLL(ox, oz), [la1, lo1] = toLL(ox + W / s, oz + W / s);
+function drawGMap(ox, oz, s, W, H = W, ctx = mg){ // s = pixel di canvas per metro
+  const [la0, lo0] = toLL(ox, oz), [la1, lo1] = toLL(ox + W / s, oz + H / s);
   const mpp = 1 / s, zm = Math.max(12, Math.min(19, Math.round(Math.log2(156543 * Math.cos(la0 * Math.PI / 180) / mpp) - 0.3)));
   const [ax, ay] = llTile(la0, lo0, zm), [bx, by] = llTile(la1, lo1, zm);
   for (let ty = Math.floor(ay); ty <= Math.floor(by); ty++) for (let tx = Math.floor(ax); tx <= Math.floor(bx); tx++){
     const im = gTile(zm, tx, ty); if (!im) continue;
     const [nla, nlo] = tileLL(tx, ty, zm), [sla, slo] = tileLL(tx + 1, ty + 1, zm), [u0x, u0z] = toXZ(nla, nlo), [u1x, u1z] = toXZ(sla, slo);
-    const u = (u0x - ox) * s, v = (u0z - oz) * s; mg.drawImage(im, u, v, (u1x - u0x) * s + 0.5, (u1z - u0z) * s + 0.5); } }
+    const u = (u0x - ox) * s, v = (u0z - oz) * s; ctx.drawImage(im, u, v, (u1x - u0x) * s + 0.5, (u1z - u0z) * s + 0.5); } }
 
 /* ---------- simulazione ---------- */
 function step(dt){
@@ -1349,14 +1395,132 @@ function render(dt, time){
       const t = ((s[0] - ax) * sz - (s[1] - az) * sx) / den, w = ((s[0] - ax) * rz - (s[1] - az) * rx) / den; if (t > 0 && t < tmin && w >= 0 && w <= 1) tmin = t; }
     if (tmin < 1){ const f = Math.max(0.18, tmin - 0.06); camPos.x = ax + (camPos.x - ax) * f; camPos.z = az + (camPos.z - az) * f; camPos.y = Math.max(camPos.y, car.y + 2.6 + (1 - f) * 2.5); } }
   TREE.car.value.set(car.x, car.y, car.z); camera.position.copy(camPos); look.set(car.x + fx * 4, 1.2 + car.y, car.z + fz * 4); camera.lookAt(look); }
-  const t = EV.bar ? EV.bar.p : PASS ? PASS.f.dest : FREE ? (EV.call ? EV.call.f : null) : STORY.on ? storyTarget() : MISSIONS[missionIdx].target();
-  friendsRender(dt, time); nightStep(dt); wxStep(dt); trafficStep(dt, time); if (started && !ENC.on && !PLANE.on) eventsStep(dt, time); if (PLANE.on){ scene.fog.far *= 3.2; scene.fog.near *= 3.5; }
+  const t = curTarget();
+  friendsRender(dt, time); nightStep(dt); wxStep(dt); trafficStep(dt, time); if (started && !ENC.on && !PLANE.on && !FM.on) eventsStep(dt, time); if (WP && FREE && !WP.f && Math.hypot(WP.x - car.x, WP.z - car.z) < 18){ WP = null; toast('Sei arrivato alla tappa', 1.8); } if (WP?.f && aboard(WP.f)) WP = null; if (PLANE.on){ scene.fog.far *= 3.2; scene.fog.near *= 3.5; }
   if (t && G.on && G.ready && (ringT -= dt) <= 0){ ringT = 0.5; G.ray.set(new THREE.Vector3(t.x, 3000, t.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000; const h = G.ray.intersectObject(G.tiles.group, true)[0]; if (h) ring.position.y = h.point.y + 0.4; }
-  arrow.visible = !!t && !PLANE.on; if (t){ arrow.position.set(car.x, car.y + 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, car.y + 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
+  ring.visible = !!t; if (t){ ring.position.x = t.x; ring.position.z = t.z; } arrow.visible = !!t && !PLANE.on; if (t){ arrow.position.set(car.x, car.y + 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, car.y + 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
   for (const s of labels) s.visible = Math.hypot(s.position.x - car.x, s.position.z - car.z) < 320;
   if (G.tiles){ camera.updateMatrixWorld(); G.tiles.update(); if (G.purge) tilesPurge(dt); }
   renderer.render(scene, camera);
 }
+
+/* ================= MAPPA GRANDE stile GTA ================= */
+const FM = { on: false, cx: 0, cz: 0, s: 0.5, ptr: new Map(), moved: 0, pinch: 0 }, fmc = $('#fmapC'), fg = fmc.getContext('2d');
+function flag(g, u, v, k = 1){ g.save(); g.translate(u, v); g.scale(k, k); g.strokeStyle = '#231a14'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -22); g.stroke();
+  g.fillStyle = '#e8b931'; g.beginPath(); g.moveTo(0, -22); g.lineTo(15, -17); g.lineTo(0, -11); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+function openMap(){ if (!D || !started) return; if (matchMedia('(pointer:coarse)').matches) $('#fmHint').textContent = 'Trascina per spostarti · due dita per lo zoom · tocca per segnare una tappa'; FM.on = true; FM.cx = car.x; FM.cz = car.z; FM.s = Math.min(innerWidth, innerHeight) / 1700; $('#fmap').hidden = false; setOpt(false); fmSize(); legend(); setTimeout(() => $('#fmClose').focus(), 0); }
+function closeMap(){ FM.on = false; $('#fmap').hidden = true; FM.ptr.clear(); }
+function fmSize(){ const d = Math.min(2, devicePixelRatio || 1); fmc.width = Math.round(innerWidth * d); fmc.height = Math.round(innerHeight * d); FM.d = d; }
+addEventListener('resize', () => FM.on && fmSize());
+const fmW2S = (x, z) => [(x - FM.cx) * FM.s * FM.d + fmc.width / 2, (z - FM.cz) * FM.s * FM.d + fmc.height / 2];
+const fmS2W = (u, v) => [(u * FM.d - fmc.width / 2) / (FM.s * FM.d) + FM.cx, (v * FM.d - fmc.height / 2) / (FM.s * FM.d) + FM.cz];
+function fmZoom(k, u = innerWidth / 2, v = innerHeight / 2){ const [wx, wz] = fmS2W(u, v); FM.s = Math.max(0.08, Math.min(6, FM.s * k)); const [nx, nz] = fmS2W(u, v); FM.cx += wx - nx; FM.cz += wz - nz; }
+function friendState(f){ if (aboard(f)) return 'car'; const st = STORY.on && storyCur(); if (st && st.f === f) return 'next'; if (f.done) return 'done'; return 'free'; }
+const FCOL = { next: '#c4502f', free: '#2f6fd6', done: '#8b8579', car: '#2f8f7a' };
+function legend(){ const n = FRIENDS.length; $('#fmLeg').innerHTML = (n ? `<div><i style="background:${FCOL.free}"></i>amici da trovare</div>` + (STORY.on ? `<div><i style="background:${FCOL.next}"></i>prossimo della storia</div><div><i style="background:${FCOL.done}"></i>già portati</div>` : '') : '<div>Carica il pacchetto amici per vederli sulla mappa</div>') +
+  `<div><i style="background:#2f8f7a;border-radius:3px"></i>metano</div><div><i style="background:#e8b931;border-radius:2px"></i>tappa segnata</div>`; $('#fmClear').hidden = !WP; }
+function drawFull(){ const W = fmc.width, H = fmc.height, d = FM.d, s = FM.s * d, [x0, z0] = D.bounds, ox = FM.cx - W / 2 / s, oz = FM.cz - H / 2 / s, g = fg, time = performance.now() / 1000;
+  g.fillStyle = '#cfd4a4'; g.fillRect(0, 0, W, H); const k = MS; g.imageSmoothingEnabled = true;
+  g.drawImage(mapImg, (ox - x0) * k, (oz - z0) * k, W / s * k, H / s * k, 0, 0, W, H);
+  if (GM.ok) drawGMap(ox, oz, s, W, H, g);
+  const P = (x, z) => [(x - ox) * s, (z - oz) * s];
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const p of D.pois){ const [u, v] = P(p.x, p.z); if (u < -50 || v < -50 || u > W + 50 || v > H + 50) continue;
+    if (p.k === 'metano'){ g.fillStyle = '#2f8f7a'; g.beginPath(); g.roundRect(u - 10 * d, v - 10 * d, 20 * d, 20 * d, 5 * d); g.fill(); g.fillStyle = '#fff'; g.font = `800 ${12 * d}px Rubik, sans-serif`; g.fillText('M', u, v + d); }
+    else if (p.k === 'place' || (FM.s > 1.1 && (p.k === 'storia' || p.k === 'bar'))){ g.font = `${p.k === 'place' ? 800 : 600} ${(p.k === 'place' ? 14 : 11) * d}px Rubik, sans-serif`; g.lineWidth = 3 * d; g.strokeStyle = 'rgba(255,250,240,.85)'; g.strokeText(p.n, u, v); g.fillStyle = p.k === 'place' ? '#231a14' : '#5b4a3a'; g.fillText(p.n, u, v); } }
+  if (STORY.meet && STORY.on){ const [u, v] = P(STORY.meet.x, STORY.meet.z); g.font = `${20 * d}px sans-serif`; g.fillText('🏁', u, v); }
+  const t = curTarget(); if (t){ const [u, v] = P(t.x, t.z); g.strokeStyle = '#c4502f'; g.lineWidth = 3 * d; g.beginPath(); g.arc(u, v, (12 + Math.sin(time * 4) * 3) * d, 0, 7); g.stroke(); }
+  if (WP){ const w = wpPos(), [u, v] = P(w.x, w.z); flag(g, u, v, d * 1.2); }
+  g.font = `800 ${12 * d}px Rubik, sans-serif`;
+  for (const f of FRIENDS){ const st = friendState(f); if (st === 'car') continue; const [u, v] = P(f.x, f.z); if (u < -40 || v < -40 || u > W + 40 || v > H + 40) continue;
+    const r = (st === 'next' ? 9 + Math.sin(time * 5) * 2 : 7) * d; g.fillStyle = FCOL[st]; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * d; g.beginPath(); g.arc(u, v, r, 0, 7); g.fill(); g.stroke();
+    const name = nameOf(f), tw = g.measureText(name).width + 10 * d; g.fillStyle = 'rgba(35,26,20,.82)'; g.beginPath(); g.roundRect(u - tw / 2, v - r - 22 * d, tw, 18 * d, 6 * d); g.fill(); g.fillStyle = '#fff'; g.fillText(name, u, v - r - 13 * d); }
+  const [u, v] = P(car.x, car.z); g.save(); g.translate(u, v); g.rotate(-car.h + Math.PI); g.scale(d * 1.3, d * 1.3); g.fillStyle = PLANE.on ? '#2f6fd6' : '#231a14'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fill(); g.stroke(); g.restore();
+  if (PAX.length){ g.font = `700 ${12 * d}px Rubik, sans-serif`; const txt = '🚗 ' + PAX.map(p => nameOf(p.f)).join(', '); const tw = g.measureText(txt).width + 14 * d; g.fillStyle = 'rgba(47,143,122,.92)'; g.beginPath(); g.roundRect(u - tw / 2, v + 16 * d, tw, 20 * d, 7 * d); g.fill(); g.fillStyle = '#fff'; g.fillText(txt, u, v + 26 * d); } }
+function fmTap(cu, cv){ const [wx, wz] = fmS2W(cu, cv), hitR = 22 / FM.s; let best = null, bd = hitR;
+  for (const f of FRIENDS){ if (aboard(f)) continue; const dd = Math.hypot(f.x - wx, f.z - wz); if (dd < bd){ bd = dd; best = f; } }
+  if (WP && !best){ const w = wpPos(); if (Math.hypot(w.x - wx, w.z - wz) < hitR){ WP = null; legend(); toast('Tappa tolta', 1.2); return; } }
+  WP = best ? { f: best } : { x: wx, z: wz }; legend(); toast(best ? 'Tappa: ' + nameOf(best) + (FREE ? '' : ' (in storia la segui sulla cartina)') : 'Tappa segnata' + (FREE ? '' : ' sulla cartina'), 1.8); }
+fmc.addEventListener('pointerdown', e => { fmc.setPointerCapture(e.pointerId); FM.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); FM.moved = 0; if (FM.ptr.size === 2){ const [a, b] = [...FM.ptr.values()]; FM.pinch = Math.hypot(a.x - b.x, a.y - b.y); } });
+fmc.addEventListener('pointermove', e => { const p = FM.ptr.get(e.pointerId); if (!p) return;
+  if (FM.ptr.size === 1){ const dx = e.clientX - p.x, dy = e.clientY - p.y; FM.cx -= dx / FM.s; FM.cz -= dy / FM.s; FM.moved += Math.abs(dx) + Math.abs(dy); }
+  p.x = e.clientX; p.y = e.clientY;
+  if (FM.ptr.size === 2){ const [a, b] = [...FM.ptr.values()], dd = Math.hypot(a.x - b.x, a.y - b.y); if (FM.pinch) fmZoom(dd / FM.pinch, (a.x + b.x) / 2, (a.y + b.y) / 2); FM.pinch = dd; FM.moved = 99; } });
+const fmUp = e => { if (FM.ptr.size === 1 && FM.moved < 8 && e.type === 'pointerup') fmTap(e.clientX, e.clientY); FM.ptr.delete(e.pointerId); FM.pinch = 0; };
+fmc.addEventListener('pointerup', fmUp); fmc.addEventListener('pointercancel', fmUp);
+fmc.addEventListener('wheel', e => { e.preventDefault(); fmZoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+$('#fmIn').onclick = () => fmZoom(1.4); $('#fmOut').onclick = () => fmZoom(1 / 1.4); $('#fmMe').onclick = () => { FM.cx = car.x; FM.cz = car.z; };
+$('#fmClear').onclick = () => { WP = null; legend(); }; $('#fmClose').onclick = closeMap; $('#mapBtn').onclick = openMap;
+addEventListener('keydown', e => { if (!started || ENC.on) return; if (e.code === 'KeyM'){ FM.on ? closeMap() : openMap(); e.preventDefault(); } else if (FM.on && e.code === 'Escape'){ closeMap(); e.preventDefault(); e.stopImmediatePropagation(); }
+  else if (FM.on && (e.key === '+' || e.key === '=')) fmZoom(1.3); else if (FM.on && e.key === '-') fmZoom(1 / 1.3); }, true);
+
+/* ================= MODALITÀ: storia / giro libero (anche a partita in corso) ================= */
+function modeLabel(){ $('#modeBtn').textContent = 'Modalità: ' + (FREE ? 'giro libero' : FRIENDS.length ? 'storia' : 'missioni'); }
+function storyResumeLeg(){ const st = storyCur(); if (st?.f && aboard(st.f) && !STORY.leg) storyPick(st.f); }
+function setMode(free){ if (free === FREE) return; FREE = free; try { localStorage.setItem('freeMode', free ? '1' : ''); } catch(_){} $('#free').checked = free;
+  if (free){ if (STORY.on){ STORY.on = false; STORY.paused = true; STORY.leg = null; } $('#mission').style.display = 'none'; toast('Giro libero: metano infinito, niente missioni', 2.4); }
+  else { WP = null;
+    if (FRIENDS.length){ if (STORY.paused && !STORY.ended){ STORY.paused = false; STORY.on = true; storyShow(); storyResumeLeg(); toast('Si riprende la storia ' + (STORY.i === 0 ? 'dal prologo' : STORY.i > STORY.steps.length - 2 ? 'dal finale' : 'dal capitolo ' + STORY.i), 2.4); }
+      else { FRIENDS.forEach(f => { f.done = false; f.encDone = false; }); STORY.ended = false; storyStart(LASTPACK); toast(STORY.steps.length ? 'Storia della serata: si parte!' : 'Storia', 2.4); } }
+    else { $('#mission').style.display = ''; setMission(missionIdx); toast('Missioni attive', 2); } }
+  modeLabel(); saveGame(); }
+$('#modeBtn').onclick = () => setMode(!FREE);
+let newArm = 0; $('#newBtn').onclick = () => { if (performance.now() - newArm > 3000){ newArm = performance.now(); $('#newBtn').textContent = 'Sicuro? Tocca ancora'; setTimeout(() => $('#newBtn').textContent = 'Nuova partita', 3000); return; }
+  try { localStorage.removeItem('save'); } catch(_){} SAVE.off = true; location.reload(); };
+
+/* ================= SALVATAGGIO dei progressi (sul dispositivo) ================= */
+const SAVE = { t: 0, off: false };
+function saveGame(){ if (!started || !D || SAVE.off || PLANE.on) return;
+  const S = { v: 1, at: Date.now(), free: FREE, car: { x: car.x, z: car.z, h: car.h, gas: car.gas, benz: car.benz }, fines: EV.fines, missionIdx,
+    story: STORY.steps.length ? { ids: STORY.steps.filter(q => q.f).map(q => q.f.id), i: STORY.i, stars: STORY.stars, log: STORY.log.map(l => ({ id: l.f.id, ok: l.ok, el: Math.round(l.el) })), ended: !!STORY.ended } : null,
+    met: FRIENDS.filter(f => f.encDone).map(f => f.id) };
+  try { localStorage.setItem('save', JSON.stringify(S)); } catch(_){} }
+addEventListener('pagehide', saveGame); document.addEventListener('visibilitychange', () => document.hidden && saveGame());
+function loadSave(){ try { const S = JSON.parse(localStorage.getItem('save') || 'null'); return S && S.v === 1 && S.car ? S : null; } catch(_){ return null; } }
+function saveText(S){ const d = new Date(S.at), when = d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  let what = S.free ? 'giro libero' : 'missioni'; if (!S.free && S.story){ const n = S.story.ids.length; what = S.story.ended ? `storia finita · ${'★'.repeat(S.story.stars)}` : S.story.i === 0 ? 'storia: prologo' : S.story.i > n ? `storia: finale · ★ ${S.story.stars}` : `storia: capitolo ${Math.min(S.story.i, n)}/${n} · ★ ${S.story.stars}`; }
+  return `Ultima partita: ${when} · ${what}` + (S.fines ? ` · multe ${S.fines} €` : ''); }
+function restoreGame(S){ FREE = !!S.free; $('#free').checked = FREE; Object.assign(car, { x: S.car.x, z: S.car.z, h: S.car.h, gas: S.car.gas ?? 1, benz: S.car.benz ?? 1, v: 0 }); Object.assign(safe, { x: car.x, z: car.z, h: car.h });
+  EV.fines = S.fines || 0; const byId = Object.fromEntries(FRIENDS.map(f => [f.id, f])); (S.met || []).forEach(id => byId[id] && (byId[id].encDone = true));
+  const order = S.story?.ids.map(id => byId[id]);
+  if (S.story && FRIENDS.length && order.length === FRIENDS.length && order.every(Boolean)){ storyBuild(LASTPACK);
+    STORY.steps = [{ k: 'refuel' }, ...order.map(f => ({ k: 'friend', f })), { k: 'final' }]; STORY.i = Math.min(S.story.i, STORY.steps.length - 1); STORY.stars = S.story.stars || 0;
+    STORY.log = (S.story.log || []).map(l => ({ f: byId[l.id], ok: l.ok, el: l.el })).filter(l => l.f); STORY.ended = !!S.story.ended;
+    STORY.steps.slice(1, STORY.ended ? -1 : STORY.i).forEach(q => { if (q.f){ q.f.done = true; q.f.x = q.f.dest.x; q.f.z = q.f.dest.z; } });
+    if (!STORY.ended){ if (FREE) STORY.paused = true; else { STORY.on = true; storyShow(); } } }
+  else if (!FREE && FRIENDS.length) storyStart(LASTPACK);
+  if (!FREE && !FRIENDS.length) setMission(Math.min(S.missionIdx || 0, MISSIONS.length - 1));
+  if (FREE || STORY.ended){ $('#mission').style.display = 'none'; } }
+function showSaveRow(){ const S = loadSave(); $('#saveRow').hidden = !S; if (S){ $('#saveInfo').textContent = saveText(S); $('#go').textContent = 'Nuova partita (ricomincia da capo)'; $('#go').classList.add('second'); } return S; }
+
+/* ================= TUTORIAL della prima volta ================= */
+const TUT = { i: 0, steps: [] };
+function tutSteps(){ const touch = matchMedia('(pointer:coarse)').matches;
+  return [
+    { t: touch ? 'Benvenuto a bordo! Sterzi con ◀ ▶, acceleri con ▲, freni (e fai retro) con ▼.' : 'Benvenuto a bordo! Guidi con le frecce o WASD: ↓ o spazio frenano e, da fermo, fanno retromarcia.', el: touch ? '#padL' : null },
+    FREE ? { t: 'Sei in giro libero: metano infinito, niente missioni. Vai dove vuoi, gli amici sono in giro per Lugo.', el: null }
+         : { t: 'Qui c’è cosa fare adesso. Segui la freccia sopra la Panda e il cerchio rosso sulla strada.', el: '#mission' },
+    { t: 'Tocca la cartina per aprire la mappa grande: vedi dove sono gli amici e puoi segnare una tappa' + (touch ? '.' : ' (tasto M).'), el: '#mapWrap' },
+    { t: 'Fermati vicino a un amico per incontrarlo e farlo salire: in macchina ci stanno in quattro. Quando arrivi scendono da soli.', el: null },
+    { t: 'Se ti incastri: “Rimettimi in strada”. “Camera” cambia la vista.', el: '#resetBtn' },
+    { t: 'In Opzioni trovi la modalità (storia o giro libero), notte, meteo, traffico, l’aereo ✈️ e il volante col telefono. Buona serata!', el: '#optBtn' } ]; }
+function tutShow(){ document.querySelectorAll('.tutHi').forEach(e => e.classList.remove('tutHi')); const st = TUT.steps[TUT.i]; if (!st) return tutEnd();
+  $('#tut').hidden = false; $('#tutText').textContent = st.t; $('#tutN').textContent = (TUT.i + 1) + ' / ' + TUT.steps.length; $('#tutNext').textContent = TUT.i === TUT.steps.length - 1 ? 'Si parte!' : 'Avanti';
+  const el = st.el && document.querySelector(st.el); if (el && el.offsetParent !== null) el.classList.add('tutHi'); }
+function tutStart(){ TUT.steps = tutSteps(); TUT.i = 0; setOpt(false); tutShow(); }
+function tutEnd(){ $('#tut').hidden = true; document.querySelectorAll('.tutHi').forEach(e => e.classList.remove('tutHi')); try { localStorage.setItem('tutDone', '1'); } catch(_){} }
+$('#tutNext').onclick = () => { TUT.i++; tutShow(); }; $('#tutSkip').onclick = tutEnd; $('#tutBtn').onclick = tutStart;
+
+/* ================= APP installabile (PWA) ================= */
+let installEvt = null; const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+function installUI(){ const show = !standalone && (installEvt || isIOS); for (const id of ['installBtn', 'installBtn2']) $('#' + id).hidden = !show; }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; installUI(); });
+addEventListener('appinstalled', () => { installEvt = null; installUI(); toast('App installata: la trovi tra le app del telefono', 3); });
+const doInstall = async () => { if (installEvt){ installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; installUI(); }
+  else if (isIOS){ const m = 'Su iPhone: tocca Condividi (il quadrato con la freccia in Safari) → “Aggiungi alla schermata Home”. Poi apri l’app e incolla il link che ti ho mandato.'; if (started) toast(m, 7); else $('#packInfo').textContent = m; } };
+$('#installBtn').onclick = doInstall; $('#installBtn2').onclick = doInstall; installUI();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(e => console.warn('service worker', e));
 
 // dopo l'atterraggio: butto via i tile caricati in volo (non piu usati) cosi la cache ha posto per quelli dettagliati vicino alla Panda
 function tilesPurge(dt){ const c = G.tiles.lruCache; G.purgeT += dt; if (G.purgeT < G.purge[0]) return; G.purge.shift(); if (!G.purge.length) G.purge = null;
@@ -1365,7 +1529,7 @@ function tilesPurge(dt){ const c = G.tiles.lruCache; G.purgeT += dt; if (G.purge
   console.info('tile dopo atterraggio:', c.itemList.length, 'tile,', Math.round(c.cachedBytes / 1e6), 'MB, piena:', c.isFull(), 'errorTarget', G.tiles.errorTarget); }
 let last = performance.now(), mapT = 0;
 function loop(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (started && !ENC.on) (PLANE.on ? planeStep : step)(dt); if (ENC.on) encRender(dt);
+  if (started && !ENC.on && !FM.on) (PLANE.on ? planeStep : step)(dt); if (FM.on) drawFull(); if (started && (SAVE.t += dt) > 10){ SAVE.t = 0; saveGame(); } if (ENC.on) encRender(dt);
   if (G.tiles && (G.attrT += dt) > 2){ G.attrT = 0; const a = G.tiles.getAttributions().map(x => typeof x.value === 'string' ? x.value : '').filter(Boolean).join(' · ');
     $('#credit').textContent = 'Google · ' + (a || 'Dati mappa ©2026 Google') + ' · OSM'; }
   if (toastT > 0 && (toastT -= dt) <= 0) $('#toast').classList.remove('show');
@@ -1452,13 +1616,18 @@ function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.di
     setMission(0);
     Object.assign(safe, { x: car.x, z: car.z, h: car.h, y: 0 });
     $('#go').disabled = false; $('#go').textContent = 'Accendi la Panda';
+    window.__save = { saveGame, loadSave, setMode, openMap, closeMap, FM, tutStart, get WP(){ return WP; } };
     let saved = ''; try { saved = localStorage.getItem('cesiumToken') || ''; } catch(_){}
     $('#tok').value = window.CESIUM_TOKEN || saved;
-    $('#go').onclick = () => { FREE = $('#free').checked; try { localStorage.setItem('freeMode', FREE ? '1' : ''); } catch(_){}
-      if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; if ($('#spawn').value) spawnNear($('#spawn').value); } else if (FRIENDS.length) storyStart(LASTPACK);
+    const SAVED = showSaveRow();
+    const launch = S => { FREE = $('#free').checked; try { localStorage.setItem('freeMode', FREE ? '1' : ''); } catch(_){}
+      if (S) restoreGame(S);
+      else if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; if ($('#spawn').value) spawnNear($('#spawn').value); } else if (FRIENDS.length) storyStart(LASTPACK);
+      modeLabel(); let tdone = false; try { tdone = !!localStorage.getItem('tutDone'); } catch(_){} if (!tdone) setTimeout(tutStart, 1800);
       const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true; setNight(NIGHT.mode); setWx(WX.mode);
       if (tk){ try { localStorage.setItem('cesiumToken', tk); } catch(_){} toast('Carico la città Google 3D…', 3); startGoogle(tk).catch(e => { toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); }); }
-      else toast('Brum brum. Metano in riserva!', 2.2); };
+      else toast(S ? 'Bentornato!' : 'Brum brum. Metano in riserva!', 2.2); saveGame(); };
+    $('#go').onclick = () => launch(null); $('#contBtn').onclick = () => launch(SAVED);
     window.__game = { car, keys, D, roadH, riverD, G, world, THREE };
   } catch (e){ errOut('Non riesco a caricare: ' + e.message); }
   requestAnimationFrame(loop);
