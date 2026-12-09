@@ -164,6 +164,24 @@ body.free #dash{grid-template-columns:auto;width:auto;min-width:170px;text-align
   body.app,:root{--padB:calc(max(24px,env(safe-area-inset-bottom)) + 8px)}
   #padR{flex-direction:row}.pb{width:clamp(56px,17vh,80px)!important;height:clamp(56px,17vh,80px)!important}
 }
+/* telefono: HUD compatto per lasciare vedere la strada */
+@media (pointer:coarse){
+  #hudL{max-width:min(60vw,300px)!important;gap:6px}
+  #mission{padding:6px 10px!important;cursor:pointer}
+  #mission b{font-size:11px!important}
+  #mission p{font-size:12px!important;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #mission.open p{display:block}
+  #mission .dist{font-size:13px!important}
+  #tools{gap:6px}
+  #tools .btn{min-height:40px;font-size:13px;padding:0 10px;border-radius:12px}
+  #tools .btn.ico{font-size:0!important;width:44px;min-width:44px;padding:0;display:grid;place-items:center}
+  #tools .btn.ico::before{content:attr(data-ico);font-size:20px;line-height:1}
+  #talk{font-size:13px!important;max-width:min(72vw,420px)!important;padding:6px 10px!important}
+  #hudL{max-width:min(calc(100vw - 132px),320px)!important}
+  #dropBtn{font-size:0!important;padding:0 12px}#dropBtn::before{content:'⬇ Scendi';font-size:13px}
+  .gauges .bar,.g .bar{width:56px}
+  #toast{font-size:15px!important;padding:8px 12px!important;max-width:70vw}
+}
 </style>
 </head>
 <body>
@@ -192,7 +210,7 @@ body.free #dash{grid-template-columns:auto;width:auto;min-width:170px;text-align
 <div id="boom" aria-live="assertive"><span>NOOO come l’11/09</span></div>
 <div id="talk" aria-live="polite"></div><button class="btn" id="pickBtn"></button>
 <div id="hudL"><div id="mission" class="card" aria-live="polite"><b id="mTitle">Missione</b><p id="mText">…</p><p class="dist" id="mDist"></p></div>
-<div id="tools"><button class="btn" id="camBtn">Camera</button><button class="btn" id="resetBtn">Rimettimi in strada</button><button class="btn" id="optBtn" aria-expanded="false" aria-controls="opt">☰ Opzioni</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button><button class="btn" id="landBtn" style="display:none;background:#2f8f7a;color:#fff">🛬 Atterra</button></div>
+<div id="tools"><button class="btn ico" id="camBtn" data-ico="📷" aria-label="Camera">Camera</button><button class="btn ico" id="resetBtn" data-ico="↺" aria-label="Rimettimi in strada">Rimettimi in strada</button><button class="btn ico" id="optBtn" data-ico="☰" aria-expanded="false" aria-controls="opt">☰ Opzioni</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button><button class="btn" id="landBtn" style="display:none;background:#2f8f7a;color:#fff">🛬 Atterra</button></div>
 <div id="opt" class="card" role="dialog" aria-label="Opzioni" hidden><div class="optHead"><b>Opzioni</b><button class="btn" id="optClose" aria-label="Chiudi opzioni">✕</button></div>
   <p class="optSec">Partita</p><div class="optGrid"><button class="btn" id="modeBtn">Modalità: storia</button><button class="btn" id="mapBtn">🗺 Mappa</button><button class="btn" id="tutBtn">Tutorial</button><button class="btn" id="newBtn">Nuova partita</button><button class="btn" id="installBtn" hidden>📲 Installa app</button></div>
   <p class="optSec">Guida</p><div class="optGrid"><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="flyBtn">✈️ Vola su Lugo</button></div>
@@ -1314,7 +1332,7 @@ document.querySelectorAll('.pad').forEach(pad => { const btns = [...pad.querySel
 function toggleCam(){ camMode = (camMode + 1) % 3; toast(['Camera dietro', 'Camera alta', 'Vista dall’alto'][camMode], 1.2); }
 function resetCar(){ placeOnRoad(car.x, car.z); Object.assign(safe, { x: car.x, z: car.z, h: car.h }); toast('Di nuovo in strada', 1.2); }
 $('#camBtn').onclick = toggleCam; $('#resetBtn').onclick = () => { if (car.gas + car.benz <= 0){ placeOnRoad(ESSO.x, ESSO.z); car.benz = 0.1; toast('Carro attrezzi: ti ha lasciato all’Esso', 2.5); } else resetCar(); };
-$('#mapWrap').onclick = () => openMap();
+$('#mapWrap').onclick = () => openMap(); $('#mission').addEventListener('click', () => $('#mission').classList.toggle('open'));
 
 /* ---------- cartina ---------- */
 const mini = $('#mini'), mg = mini.getContext('2d'); let mapImg, MS;
@@ -1410,7 +1428,7 @@ function step(dt){
   const dist = Math.hypot(dx, dz);
   if (car.gas > 0){ car.gas = Math.max(0, car.gas - dist / GAS_RANGE); if (car.gas === 0) toast('Finito il metano: si va a benzina', 3); }
   else if (car.benz > 0){ car.benz = Math.max(0, car.benz - dist / BENZ_RANGE); if (car.benz === 0) toast('Panda a secco! Premi “Carro attrezzi”', 4); }
-  $('#resetBtn').textContent = empty ? 'Carro attrezzi' : 'Rimettimi in strada';
+  $('#resetBtn').textContent = empty ? 'Carro attrezzi' : 'Rimettimi in strada'; $('#resetBtn').dataset.ico = empty ? '🚚' : '↺';
   // urti con gli edifici
   const R = 1.7;
   if (!(G.on && G.ready)) for (let it = 0; it < 2; it++) for (const s of walls.near(car.x, car.z)){ const [d, qx, qz] = segDist(car.x, car.z, s[0], s[1], s[2], s[3]);
@@ -1562,8 +1580,8 @@ function tutSteps(){ const touch = matchMedia('(pointer:coarse)').matches;
          : { t: 'Qui c’è cosa fare adesso. Segui la freccia sopra la Panda e il cerchio rosso sulla strada.', el: '#mission' },
     { t: 'Tocca la cartina per aprire la mappa grande: vedi dove sono gli amici e puoi segnare una tappa' + (touch ? '.' : ' (tasto M).'), el: '#mapWrap' },
     { t: 'Fermati vicino a un amico per incontrarlo e farlo salire: in macchina ci stanno in quattro. Quando arrivi scendono da soli.', el: null },
-    { t: 'Se ti incastri: “Rimettimi in strada”. “Camera” cambia la vista.', el: '#resetBtn' },
-    { t: 'In Opzioni trovi la modalità (storia o giro libero), notte, meteo, traffico, l’aereo ✈️ e il volante col telefono. Buona serata!', el: '#optBtn' } ]; }
+    { t: touch ? 'Se ti incastri tocca ↺: ti rimette in strada. 📷 cambia la vista. Tocca la missione per leggerla tutta.' : 'Se ti incastri: “Rimettimi in strada”. “Camera” cambia la vista.', el: '#resetBtn' },
+    { t: (touch ? 'In ☰ Opzioni' : 'In Opzioni') + ' trovi la modalità (storia o giro libero), notte, meteo, traffico, l’aereo ✈️ e il volante col telefono. Buona serata!', el: '#optBtn' } ]; }
 function tutShow(){ document.querySelectorAll('.tutHi').forEach(e => e.classList.remove('tutHi')); const st = TUT.steps[TUT.i]; if (!st) return tutEnd();
   $('#tut').hidden = false; $('#tutText').textContent = st.t; $('#tutN').textContent = (TUT.i + 1) + ' / ' + TUT.steps.length; $('#tutNext').textContent = TUT.i === TUT.steps.length - 1 ? 'Si parte!' : 'Avanti';
   const el = st.el && document.querySelector(st.el); if (el && el.offsetParent !== null) el.classList.add('tutHi'); }
