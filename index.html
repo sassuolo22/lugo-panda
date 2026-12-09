@@ -227,7 +227,7 @@ body.free #dash{grid-template-columns:auto;width:auto;min-width:170px;text-align
   <label for="tok" style="display:block;font-size:14px;font-weight:700;margin:4px 0">Città Google 3D (facoltativo)</label>
   <input id="tok" type="password" autocomplete="off" placeholder="Token Cesium ion" style="width:100%;min-height:44px;font:16px Rubik,sans-serif;border-radius:10px;border:2px solid #d9c9ad;padding:0 10px;margin-bottom:10px;background:#fffaf0;color:#231a14">
   <input id="free" type="checkbox" checked hidden><!-- si parte sempre in giro libero: la modalità si cambia da Opzioni -->
-  <label style="display:block;font-size:14px;font-weight:700;margin:0 0 10px">Pacchetto amici (.json, resta solo su questo dispositivo)
+  <label style="display:block;font-size:14px;font-weight:700;margin:0 0 10px">Amici già inclusi · se vuoi puoi caricare un altro pacchetto (.json)
     <input id="pack" type="file" accept=".json,application/json" style="display:block;margin-top:6px;font:14px Rubik,sans-serif;min-height:44px"></label>
   <details hidden style="margin:-4px 0 10px;font-size:14px"><summary style="cursor:pointer;font-weight:700;min-height:32px">…oppure incolla il link che ti ho mandato (o il testo del pacchetto)</summary>
     <textarea id="packText" rows="4" placeholder='https://…#p=…  oppure  {"friends": [ … ]}' style="width:100%;font:13px ui-monospace,monospace;border-radius:10px;border:2px solid #d9c9ad;padding:8px;margin-top:6px"></textarea>
@@ -757,7 +757,7 @@ function spawnFriends(pack){
   window.__FR = FRIENDS; $('#packInfo').textContent = FRIENDS.length ? 'Amici caricati: ' + FRIENDS.map(f => f.tag || f.nick || f.name).join(', ') : '';
 }
 function loadPack(text){ try { const p = JSON.parse(text); spawnFriends(p); LASTPACK = p; try { localStorage.setItem('friendsPack', text); } catch(_){ $('#packInfo').textContent += ' (troppo grande per essere ricordato: ricaricalo a ogni avvio)'; } return true; } catch(e){ $('#packInfo').textContent = 'File non valido: ' + e.message; return false; } }
-$('#pack').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(loadPack); };
+$('#pack').onchange = e => { const f = e.target.files[0]; if (f) f.text().then(t => { if (loadPack(t)) try { localStorage.setItem('friendsPackSrc', 'file'); } catch(_){} }); };
 $('#packPaste').onclick = async () => { const t = $('#packText').value.trim(); if (!t) return; const m = t.match(/#p=([A-Za-z0-9_-]+)/); // va bene anche il link condiviso (serve nell'app installata su iPhone, che non vede i dati di Safari)
   if (m){ try { await applyShare(m[1]); $('#packText').value = ''; $('#packInfo').textContent += ' · dal link incollato'; } catch(e){ $('#packInfo').textContent = 'Link non valido: ' + e.message; } return; }
   if (loadPack(t)) $('#packText').value = ''; };
@@ -823,7 +823,11 @@ function friendsRender(dt, time){
     if (f.catObj){ const c = f.catObj.g; c.position.set(f.x - 1.3, f.y ?? 0, f.z + 0.8); c.rotation.y = 0.8; f.catObj.tail.rotation.z = Math.sin(time * 2) * 0.3; } }
   for (const f of FRIENDS) if (!aboard(f)){ const d = Math.hypot(f.x - car.x, f.z - car.z); f.obj.g.visible = d < 400; f.lab.visible = d < 400; if (f.dog) f.dog.g.visible = d < 400; if (f.catObj) f.catObj.g.visible = d < 400; }
 }
-try { const s0 = localStorage.getItem('friendsPack'); if (s0) loadPack(s0); } catch(_){}
+// amici inclusi nel gioco (amici.json nel repo, con il consenso di tutti): si caricano da soli; un file scelto a mano ha la precedenza
+(async () => { let s0 = null, src = ''; try { s0 = localStorage.getItem('friendsPack'); src = localStorage.getItem('friendsPackSrc') || ''; } catch(_){}
+  if (src === 'file' && s0){ loadPack(s0); return; }
+  try { const r = await fetch('amici.json', { cache: 'no-cache' }); if (r.ok){ const t = await r.text(); if (FRIENDS.length && src === 'file') return; if (loadPack(t)){ try { localStorage.setItem('friendsPackSrc', 'repo'); } catch(_){} return; } } } catch(_){}
+  if (s0) loadPack(s0); })();
 /* link di condivisione: pacchetto + token compressi nel frammento #p=… (non arriva mai al server) */
 const b64u = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode(...u8.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const ub64 = t => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };

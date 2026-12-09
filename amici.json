@@ -1,0 +1,1866 @@
+{
+ "version": 1,
+ "friends": [
+  {
+   "id": "albi",
+   "name": "Alberto",
+   "nick": "Albi",
+   "quote": "Partitina a beach?",
+   "home": {
+    "x": 237,
+    "z": -392,
+    "addr": "Via Don Leo Commissari 62"
+   },
+   "dest": {
+    "name": "al campo da beach volley",
+    "x": 475,
+    "z": -249
+   },
+   "look": {
+    "height": 1.86,
+    "build": "athletic",
+    "skin": "#e3b394",
+    "hair": {
+     "style": "curly",
+     "color": "#4a3122"
+    },
+    "cap": "#e9dfc9",
+    "top": {
+     "color": "#f6f6f3",
+     "sleeves": "short"
+    },
+    "pants": {
+     "color": "#8e9b85",
+     "long": true,
+     "wide": true
+    },
+    "shoes": "#f3f3ef",
+    "backpack": "#b8332b"
+   },
+   "dog": {
+    "name": "Checco",
+    "breed": "maltese",
+    "color": "#f6f4ee",
+    "size": 0.72,
+    "fluffy": true
+   },
+   "lines": {
+    "idle": [
+     "Partitina a beach?",
+     "Mi date dell’autistico solo perché so tutte le date. Ve lo ricordo: 14 marzo, ore 21:40, la prima volta che me l’avete detto.",
+     "Ho scritto nel gruppo «stasera si esce?» tre ore fa. Visualizzato da nove persone. Zero risposte.",
+     "Ci sono 38 gradi, mezzogiorno: condizioni perfette per una partitina.",
+     "Checco, seduto! …Checco. CHECCO.",
+     "Oggi petto. Domani anche."
+    ],
+    "board": [
+     "Finalmente qualcuno che risponde! Al beach, veloce, che il sole è ancora a picco.",
+     "Ok ma chi perde paga lo spritz. Tu perdi."
+    ],
+    "ride": [
+     "Lo sai che Francesco Baracca è nato qui a Lugo il 9 maggio 1888? Ovvio che non lo sai.",
+     "Rossini è nato il 29 febbraio 1792: compie gli anni ogni quattro anni, come le volte che rispondete nel gruppo.",
+     "Fantacalcio: capitano sbagliato per la terza settimana di fila. Colpa dell’arbitro.",
+     "Ho l’esame di anatomia tra dieci giorni e sto andando a giocare a beach. Medicina è uno stile di vita.",
+     "Guarda quella! …No dai, troppo poco Barbie.",
+     "Domani riparto per l’università. Chi viene stasera? …Nessuno, eh.",
+     "Checco a casa mi aspetta. Lui sì che risponde ai messaggi.",
+     "Sì, sono autistico per le date, ma intanto il compleanno di tutti me lo ricordo solo io."
+    ],
+    "bump": [
+     "Oh! Ho un esame di anatomia, non voglio studiarlo sulle mie ossa!",
+     "Piano! Il fantacalcio lo voglio vincere da vivo.",
+     "Questo botto me lo segno: data, ora, minuto."
+    ],
+    "fast": [
+     "Rallenta, che se mi salta il crociato perdo la stagione di beach.",
+     "Ok veloce, ma non così veloce: sono un futuro medico, non un futuro paziente."
+    ],
+    "arrive": [
+     "Perfetto! Due contro due, chi perde paga lo spritz.",
+     "Sabbia bollente, sole a picco: si gioca."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Ok, ci vado a piedi. Anche questo me lo segno."
+    ]
+   },
+   "near": [
+    {
+     "x": -931,
+     "z": -472,
+     "r": 45,
+     "line": "Teatro Rossini: inaugurato nel 1761. Prego, cultura gratis."
+    },
+    {
+     "x": -768,
+     "z": -618,
+     "r": 45,
+     "line": "La Meridiana dei Popoli: 21 metri d’acciaio. Io me la ricordo, la data di inaugurazione. Tu no."
+    }
+   ],
+   "lv": 22,
+   "challenge": {
+    "type": "time",
+    "text": "Prima che cali il sole",
+    "ok": "In tempo! Sabbia ancora bollente, si gioca.",
+    "ko": "Il sole è calato. Me lo segno: data, ora, minuto."
+   }
+  },
+  {
+   "id": "ali",
+   "name": "Alicia",
+   "nick": "Ali",
+   "quote": "你有可口可乐吗?",
+   "home": {
+    "x": 244,
+    "z": -466,
+    "addr": "Via Don Leo Commissari 20"
+   },
+   "dest": {
+    "name": "al Doc a prendere una Coca",
+    "x": -892,
+    "z": -418
+   },
+   "look": {
+    "height": 1.65,
+    "skin": "#f1d2bf",
+    "hair": {
+     "style": "bob",
+     "color": "#2e211b",
+     "bangs": true
+    },
+    "top": {
+     "color": "#1c1f2b",
+     "sleeves": "long"
+    },
+    "pants": {
+     "color": "#c9d6e3",
+     "long": true,
+     "wide": true
+    },
+    "shoes": "#1b1b1b",
+    "scarf": "#7d2a2a",
+    "earrings": "#d4a73c",
+    "hunch": true,
+    "smile": true
+   },
+   "lines": {
+    "idle": [
+     "你有可口可乐吗?",
+     "…Ok, lo dico in italiano: hai una Coca?",
+     "Uscite stasera? Dove? Con chi? Perché nessuno me l’ha detto?!",
+     "Non sono gobba, sono in modalità risparmio energetico.",
+     "Ho appena finito una serie su un serial killer. Tu abiti da solo, vero?"
+    ],
+    "board": [
+     "Finalmente! Pensavo foste usciti senza di me.",
+     "Prima tappa: una Coca. Poi decidiamo tutto il resto."
+    ],
+    "ride": [
+     "Studio cinese da anni, ma se un cinese mi parla faccio finta di essere al telefono.",
+     "Il piacere più alto della vita? Coca-Cola ghiacciata. Il secondo: Coca-Cola non ghiacciata.",
+     "Nell’ultima serie che ho visto il killer guidava una Panda nera. Niente, così per dire.",
+     "«Raddrizzati Gollum», dicono. Io sto comodissima così.",
+     "Il mio tesssoro… è la Coca-Cola.",
+     "Treno tutti i giorni per l’università: ormai il controllore mi saluta per nome.",
+     "Gulma mi ha scritto. Gli dico che sono con voi, così ha la FOMO anche lui.",
+     "Aspetta, devo rifare questo trend di TikTok… no dai, lo faccio dopo. Forse.",
+     "Se state organizzando qualcosa nel gruppo senza di me, lo vengo a sapere. Lo so sempre."
+    ],
+    "bump": [
+     "Ahia! Mi si è versata la Coca. Questo è un crimine, e di crimini me ne intendo.",
+     "Ok, se muoio fatemi un documentario true crime."
+    ],
+    "fast": [
+     "Rallenta! Non voglio diventare un episodio di una serie true crime.",
+     "Piano, che ho la Coca aperta!"
+    ],
+    "arrive": [
+     "Grazie! E se uscite dopo, AVVISATEMI.",
+     "你好… no, mi vergogno. Ciao, grazie!"
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Ok, ma se uscite senza di me lo scopro."
+    ]
+   },
+   "near": [
+    {
+     "x": 237,
+     "z": -392,
+     "r": 25,
+     "line": "Lì abita Albi. Ora ci chiede una partitina a beach, scappa."
+    }
+   ],
+   "gender": "f",
+   "lv": 22,
+   "challenge": {
+    "type": "nobump",
+    "text": "Ha la Coca aperta: niente urti",
+    "ok": "Neanche una goccia versata. Ti stimo.",
+    "ko": "Mi hai versato la Coca. Questo è un crimine, e io ne so qualcosa."
+   }
+  },
+  {
+   "id": "davide",
+   "name": "Davide",
+   "nick": "Davide",
+   "quote": "Non giocare col figlio del vicino.",
+   "home": {
+    "x": 1483,
+    "z": -1572,
+    "addr": "Via Perseo 12, San Potito"
+   },
+   "dest": {
+    "name": "in stazione: c’è lezione di economia",
+    "x": -525,
+    "z": 228
+   },
+   "look": {
+    "height": 1.75,
+    "skin": "#efc7ad",
+    "hair": {
+     "style": "curly",
+     "color": "#2f1f17"
+    },
+    "top": {
+     "color": "#f2f2f0",
+     "sleeves": "short",
+     "trim": "#1f2f5c"
+    },
+    "pants": {
+     "color": "#1b1b1d",
+     "long": false
+    },
+    "shoes": "#f2f2ee"
+   },
+   "dog": {
+    "name": "Merlino",
+    "breed": "jack russell",
+    "color": "#f4f2ec",
+    "muzzle": "#1d1a18",
+    "size": 0.78
+   },
+   "lines": {
+    "idle": [
+     "Non giocare col figlio del vicino.",
+     "Merlino! Lascia stare il gatto. MERLINO.",
+     "Forza Toro. Sempre, anche quando fa male.",
+     "Vuoi un sorso di mate? No? Più per me."
+    ],
+    "board": [
+     "Portami in stazione, ho lezione. Economia non si studia da sola.",
+     "Allaccio la cintura. Nera, ovviamente."
+    ],
+    "ride": [
+     "Cintura nera di judo: se freni di colpo ti proietto fuori dal finestrino. Con tecnica impeccabile.",
+     "Kaaa… meee… haaa… meee… niente, il metano non regge.",
+     "Costo opportunità di questo passaggio: altissimo. Però ti voglio bene.",
+     "Ho del rafano nello zaino. Sì, per merenda.",
+     "Il Toro non è una squadra, è un percorso di crescita personale. Chiedi a Sammi.",
+     "4 maggio 1949, Superga. Albi la data la sa a memoria, io la porto nel cuore.",
+     "Alice mi ha scritto: dice di non farmi guidare da te.",
+     "Questa curva in un film di Refn sarebbe al rallentatore, con la musica synth.",
+     "Merlino stamattina ha mangiato una ciabatta. Intera. È un jack russell, è normale."
+    ],
+    "bump": [
+     "Ok, questo era un ippon. Hai vinto tu, ma il muro di più.",
+     "Ahi! Mi si è rovesciato il mate."
+    ],
+    "fast": [
+     "Piano! La sceneggiatura non prevede la morte del protagonista.",
+     "Rallenta: questa scena l'ho già vista in un film, e finiva male."
+    ],
+    "arrive": [
+     "Grazie! Ci vediamo stasera: porto il mate.",
+     "Perfetto. Ora treno, lezione e un panino col rafano."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Va be’, proseguo a piedi: il judo allena anche le gambe."
+    ]
+   },
+   "near": [
+    {
+     "x": 1430,
+     "z": -1649,
+     "r": 40,
+     "line": "San Potito: il centro del mondo. Dopo Torino, ovviamente."
+    },
+    {
+     "x": -931,
+     "z": -472,
+     "r": 45,
+     "line": "Il Teatro Rossini: un giorno ci proiettano il mio film. Sarà lunghissimo."
+    }
+   ],
+   "lv": 22,
+   "challenge": {
+    "type": "time",
+    "text": "Il treno parte: corri",
+    "ok": "Preso il treno! Merlino sarebbe fiero.",
+    "ko": "Treno perso. Era un ippon, e l’ha vinto Trenitalia."
+   }
+  },
+  {
+   "id": "meri",
+   "name": "Maria Luisa",
+   "nick": "Meri",
+   "gender": "f",
+   "lv": 22,
+   "quote": "No, devi stare fermo.",
+   "home": {
+    "x": -1509,
+    "z": -700,
+    "addr": "Via Moruzzi 4"
+   },
+   "dest": {
+    "name": "alla Biblioteca Trisi",
+    "x": -960,
+    "z": -444
+   },
+   "look": {
+    "height": 1.63,
+    "skin": "#f0cdb4",
+    "hair": {
+     "style": "bob",
+     "color": "#3a2a22",
+     "bangs": true
+    },
+    "top": {
+     "color": "#22232a",
+     "sleeves": "long"
+    },
+    "pants": {
+     "color": "#7a6a35",
+     "skirt": true
+    },
+    "shoes": "#2a1e18",
+    "earrings": "#d4a73c"
+   },
+   "dog": {
+    "name": "Gea",
+    "breed": "labrador",
+    "color": "#f3efe6",
+    "size": 1.3
+   },
+   "lines": {
+    "idle": [
+     "No, devi stare fermo.",
+     "Gea! Gea, no. GEA. …Ok, ha vinto lei.",
+     "Marco? È il mio gemello. Quello simpatico sono io, è scientifico."
+    ],
+    "board": [
+     "Allez! Cioè, andiamo. Un anno in Francia e mi è rimasto solo questo.",
+     "Biblioteca, grazie. E no, non parliamo di lettere."
+    ],
+    "ride": [
+     "Ho studiato lettere. Fine dell’argomento, parliamo d’altro.",
+     "Marco dice che guida meglio lui. Marco dice tante cose.",
+     "Un anno in Francia e ancora chiedo scusa prima di ordinare un caffè.",
+     "Se mi chiedi cosa si fa con una laurea in lettere, scendo in corsa.",
+     "Questa curva l’hai presa come un verso di Leopardi: lunga e un po’ triste.",
+     "Gea si è mangiata i miei appunti di filologia. Anche lei non voleva sentirne parlare.",
+     "Io e Marco siamo gemelli: stesso compleanno, una sola torta, tanta rabbia."
+    ],
+    "bump": [
+     "No, devi stare fermo! …Il muro, intendo.",
+     "Pardon! Cioè: AHIA."
+    ],
+    "fast": [
+     "Rallenta, che se muoio Marco eredita tutto.",
+     "Piano! In Francia ti avrebbero già fischiato."
+    ],
+    "arrive": [
+     "Merci! Cioè, grazie. Cioè… ci vediamo stasera.",
+     "Perfetto. Ora entro, faccio finta di studiare e guardo i francesi su Instagram."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Tranquillo, Gea mi trova sempre."
+    ]
+   },
+   "near": [
+    {
+     "x": -931,
+     "z": -472,
+     "r": 45,
+     "line": "Il Teatro Rossini: l’unico posto dove la mia laurea in lettere serve a qualcosa."
+    }
+   ],
+   "challenge": {
+    "type": "maxbump",
+    "n": 1,
+    "text": "Gea è in macchina: massimo un urto",
+    "ok": "Gea è tranquilla. Anche io, quasi.",
+    "ko": "No, devi stare fermo! Gea è sotto shock."
+   }
+  },
+  {
+   "id": "chiara",
+   "name": "Chiara",
+   "nick": "chiararossiliceolinguisticolugo04",
+   "tag": "Chiara",
+   "gender": "f",
+   "lv": 22,
+   "quote": "Per me una bottiglia di acqua naturale, grazie.",
+   "home": {
+    "x": -1926,
+    "z": -343,
+    "addr": "Via Villa 29"
+   },
+   "dest": {
+    "name": "al Chicco d’Oro: turno di lavoro",
+    "x": -62,
+    "z": -123
+   },
+   "look": {
+    "height": 1.68,
+    "skin": "#efcfba",
+    "hair": {
+     "style": "long",
+     "color": "#8a6a4f"
+    },
+    "top": {
+     "color": "#151517",
+     "sleeves": "short"
+    },
+    "pants": {
+     "color": "#a9b6c4",
+     "long": true,
+     "wide": true
+    },
+    "shoes": "#f0f0ec",
+    "earrings": "#d4a73c",
+    "sunglasses": true,
+    "backpack": "#7a4a2a"
+   },
+   "dog": {
+    "name": "Nina",
+    "color": "#1c1a19",
+    "belly": "#8a5a32",
+    "size": 1.05
+   },
+   "cat": {
+    "name": "Polonio",
+    "color": "#f2f0ea",
+    "size": 0.6
+   },
+   "lines": {
+    "idle": [
+     "Per me una bottiglia di acqua naturale, grazie.",
+     "Il nuoto sincronizzato È uno sport. Provate voi a sorridere a testa in giù per tre minuti.",
+     "Nina, giù! Polonio, tu invece resta pure lì: tanto nessuno ti accarezza."
+    ],
+    "board": [
+     "Al Chicco d’Oro, ho il turno. È davanti all’ospedale: se guidi male, siamo già comodi."
+    ],
+    "ride": [
+     "Il sincronizzato è uno sport olimpico. Ridete pure, ma in apnea non durereste dieci secondi.",
+     "Stasera vi faccio vedere la mossa del cigno. Fate spazio, servono almeno due metri.",
+     "Polonio non è brutto, è… particolare. Ok, è brutto.",
+     "Gue dice di salutarvi. Non è vero, ma lo dico io per lui.",
+     "Scienze motorie: sì, si studia. No, non è solo palestra.",
+     "Metti i Måneskin. Non ridete. METTETE I MÅNESKIN.",
+     "Al Chicco d’Oro tutti vogliono il caffè. Io acqua naturale. Si chiama coerenza.",
+     "Lo so che prendete in giro sempre me. Vuol dire che mi volete più bene, giusto? …Giusto?"
+    ],
+    "bump": [
+     "Ahia! Meno male che lavoro davanti all’ospedale.",
+     "Ok, questa era una figura del sincronizzato: la Panda capovolta."
+    ],
+    "fast": [
+     "Rallenta! In acqua sono veloce io, in macchina no grazie."
+    ],
+    "arrive": [
+     "Grazie! Ti offro un caffè. Scherzo, paghi.",
+     "Turno iniziato. Per me una bottiglia di acqua naturale, come sempre."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Arrivo a nuoto. Sincronizzato."
+    ]
+   },
+   "near": [
+    {
+     "x": -123,
+     "z": -1,
+     "r": 50,
+     "line": "L’ospedale. Il Chicco d’Oro è proprio davanti: comodo per i clienti, e per te se continui a guidare così."
+    }
+   ],
+   "challenge": {
+    "type": "time",
+    "text": "Il turno al Chicco d’Oro sta per iniziare",
+    "ok": "In orario! Ora un’acqua naturale per festeggiare.",
+    "ko": "In ritardo. Il capo mi guarda come guardate voi il sincronizzato."
+   }
+  },
+  {
+   "id": "mario",
+   "name": "Mario",
+   "nick": "Mauro",
+   "lv": 22,
+   "gesture": "facepalm",
+   "quote": "Madonna Chiara.",
+   "home": {
+    "x": -1522,
+    "z": 520,
+    "addr": "Via Po 28"
+   },
+   "dest": {
+    "name": "al Chicco d’Oro, a vedere Chiara che ordina un’acqua naturale",
+    "x": -62,
+    "z": -123
+   },
+   "look": {
+    "height": 1.68,
+    "build": "athletic",
+    "skin": "#eec6ad",
+    "hair": {
+     "style": "short",
+     "color": "#3a2a20"
+    },
+    "beard": true,
+    "beardColor": "#6b3f26",
+    "cap": "#e6dccb",
+    "top": {
+     "color": "#1d1d20",
+     "sleeves": "short"
+    },
+    "pants": {
+     "color": "#151517",
+     "long": false
+    },
+    "shoes": "#9aa0a6",
+    "sack": "#c8102e"
+   },
+   "dog": {
+    "name": "Pepe",
+    "breed": "corgi",
+    "color": "#2a2420",
+    "belly": "#f3eee6",
+    "muzzle": "#c98a4a",
+    "size": 1.0,
+    "shortLegs": true,
+    "bigEars": true
+   },
+   "lines": {
+    "idle": [
+     "Madonna Chiara.",
+     "Pepe, vieni qua. PEPE. Ha le zampe corte ma è più veloce di te.",
+     "Mi date del terrone, ma il piccante non lo reggo. Sono un terrone difettoso.",
+     "Ho una rosa al fantacalcio che fa paura. A me, soprattutto."
+    ],
+    "board": [
+     "Grazie del passaggio. A piedi ci mettevo uguale, ma grazie.",
+     "Al Chicco d’Oro: voglio vedere Chiara che ordina un’acqua naturale."
+    ],
+    "ride": [
+     "Forza Inter. Lo dico anche davanti a Davide, così soffre.",
+     "Fantacalcio: ho venduto il capitano ieri, oggi ha fatto doppietta. Classico.",
+     "Allevo corgi. Sì, sul serio. Pepe è il capo dell’allevamento, io sono lo stagista.",
+     "Calabrese di sangue, ma la ’nduja la lascio a voi.",
+     "Giocavo a calcio. Ero un fantasista: nel senso che i gol me li immaginavo.",
+     "C’è un meme di YouTube per ogni situazione. Per come guidi tu ce ne sono almeno tre.",
+     "Metti Caparezza. Fidati, è cultura.",
+     "Io di solito vado a piedi. Lugo–San Potito andata e ritorno: è il mio cardio.",
+     "Chiara dice che il sincronizzato è uno sport. Madonna Chiara.",
+     "Una volta Chiara mi ha fatto la mossa del cigno a mezzo centimetro dalla faccia. Madonna Chiara.",
+     "Se Pepe fosse un personaggio di Dragon Ball sarebbe Oolong: basso, furbo e sempre affamato."
+    ],
+    "bump": [
+     "Madonna! …No, stavolta non è colpa di Chiara.",
+     "C’è un meme per questo. Si intitola «Lodo al volante».",
+     "Ok, scendo e vado a piedi. Come sempre, del resto."
+    ],
+    "fast": [
+     "Rallenta, che io sono abituato ai 5 all’ora a piedi."
+    ],
+    "arrive": [
+     "Perfetto. Ora chiedo a Chiara un caffè e lei mi porta un’acqua naturale.",
+     "Grazie! Il ritorno lo faccio a piedi, è il mio sport."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Benissimo, cammino: è quello che faccio meglio."
+    ]
+   },
+   "near": [
+    {
+     "x": -62,
+     "z": -123,
+     "r": 45,
+     "line": "Il Chicco d’Oro. Se Chiara è al bancone, preparati."
+    }
+   ],
+   "challenge": {
+    "type": "time",
+    "text": "Battilo: a piedi ci metterebbe poco di più",
+    "ok": "Ok, in macchina si va più veloci. Per stavolta.",
+    "ko": "Madonna Chiara… cioè, madonna Lodo. A piedi arrivavo prima."
+   }
+  },
+  {
+   "id": "cavalla",
+   "name": "Chiara",
+   "nick": "Cavalla",
+   "gender": "f",
+   "lv": 22,
+   "quote": "Se non fate nel weekend ci sono.",
+   "home": {
+    "x": -298,
+    "z": -1246,
+    "addr": "Via Bernardino Bagnoli 1"
+   },
+   "dest": {
+    "name": "al palazzetto Lumagni: c’è una partita di pallavolo",
+    "x": -871,
+    "z": 215
+   },
+   "look": {
+    "height": 1.72,
+    "skin": "#efc9b2",
+    "hair": {
+     "style": "long",
+     "color": "#3a2820",
+     "bangs": true
+    },
+    "top": {
+     "color": "#b56fa3",
+     "sleeves": "long",
+     "vest": "#5c1a32"
+    },
+    "pants": {
+     "color": "#5c1a32",
+     "long": true,
+     "wide": true
+    },
+    "shoes": "#151515"
+   },
+   "lines": {
+    "idle": [
+     "Se non fate nel weekend ci sono.",
+     "Pallavolo: ci ho giocato per anni. Chiedetemi del bagher, ho tutto il tempo.",
+     "Stasera turno da Punto Pizza: la margherita la faccio io, e si vede."
+    ],
+    "board": [
+     "Mi porti al Lumagni? C’è una partita di pallavolo. Ovviamente."
+    ],
+    "ride": [
+     "Ho studiato scienze motorie: sì, so come si chiamano tutti i tuoi muscoli. No, non ti dico quali ti mancano.",
+     "In pallavolo ho fatto tutto: battuta, ricezione, schiacciata. Ne parlo spesso? Ne parlo il giusto. Cioè spesso.",
+     "Alla festa dell’Unità servo i cappelletti. In brodo o al ragù: altre opzioni non sono previste.",
+     "Da Punto Pizza ho sfornato più pizze di quante curve hai sbagliato tu. Per ora.",
+     "La frangetta non si tocca. Chiudi il finestrino, grazie.",
+     "Se organizzate qualcosa: nel weekend ci sono. In settimana no. Nel weekend sì. Chiaro?",
+     "Cavalla, dicono. Io dico atletica. È diverso."
+    ],
+    "bump": [
+     "Ahia! In pallavolo questo si chiama muro. E l’ha vinto il muro.",
+     "Piano! Queste mani mi servono per le pizze.",
+     "Ok, fuori! Era fuori, la palla. Cioè, la Panda."
+    ],
+    "fast": [
+     "Rallenta: alla pizza bastano 90 secondi di forno, a noi serve arrivare interi."
+    ],
+    "arrive": [
+     "Grazie! Se non fate nel weekend, ci sono.",
+     "Perfetto. Ora tifo, poi dritta in pizzeria."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Nessun problema, sono allenata: corro."
+    ]
+   },
+   "challenge": {
+    "type": "time",
+    "text": "La partita sta per iniziare",
+    "ok": "In tempo per il primo servizio!",
+    "ko": "Primo set perso. E non per colpa della squadra."
+   }
+  },
+  {
+   "id": "fafi",
+   "name": "Francesca",
+   "nick": "Fafi",
+   "gender": "f",
+   "lv": 22,
+   "quote": "Ciao pisella!",
+   "home": {
+    "x": -1109,
+    "z": -509,
+    "addr": "Viale G. Miraglia 6"
+   },
+   "dest": {
+    "name": "al Teatro Rossini: prove di violino",
+    "x": -931,
+    "z": -472
+   },
+   "look": {
+    "height": 1.7,
+    "skin": "#efcbb3",
+    "hair": {
+     "style": "bob",
+     "color": "#8a6648",
+     "bangs": true
+    },
+    "top": {
+     "color": "#d1252e",
+     "sleeves": "short"
+    },
+    "pants": {
+     "color": "#3d5f8f",
+     "long": true,
+     "wide": true
+    },
+    "shoes": "#f1efe8",
+    "earrings": "#5b7fa6",
+    "sack": "#d85a2a"
+   },
+   "lines": {
+    "idle": [
+     "Ciao pisella!",
+     "Che bella giornata, eh? Anche quando piove, è bella.",
+     "Brenno? Sì, ci somigliamo. Lo so. Lo sappiamo."
+    ],
+    "board": [
+     "Al Teatro Rossini, ho le prove di violino. Il violino davanti, io dietro."
+    ],
+    "ride": [
+     "Medicina in inglese: so dire «stethoscope» con un accento bellissimo.",
+     "Le Converse le ho sempre. Anche ai matrimoni. Soprattutto ai matrimoni.",
+     "Questa Panda è un bene comune, compagni. Socializziamo il metano.",
+     "Il capitalismo è finito. Ok, il caffè lo offro io, ma solo per oggi.",
+     "Io e Brenno ci somigliamo così tanto che al bar ci chiedono se siamo fratelli. Rispondiamo «compagni».",
+     "Il violino calma l’anima. Il mio vicino non è d’accordo.",
+     "Vivere senza regole è bellissimo. Tranne il codice della strada: quello rispettalo, grazie.",
+     "Ciao pisella! …Scusa, saluto tutti così. Anche i semafori."
+    ],
+    "bump": [
+     "Ahia! Il violino sta bene? Il violino sta bene.",
+     "Ok pace e amore, ma anche un po’ di freno."
+    ],
+    "fast": [
+     "Rallenta! L’universo non ha fretta, e neanche io."
+    ],
+    "arrive": [
+     "Grazie compagno! Ciao pisella!",
+     "Perfetto, vado a suonare. Se senti stonare, era il violino."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Benissimo, vado a piedi scalza. No dai, con le Converse."
+    ]
+   },
+   "challenge": {
+    "type": "nobump",
+    "text": "Il violino è dietro: guida dolce",
+    "ok": "Il violino è intatto! Ciao pisella, ti amo.",
+    "ko": "Il violino ha preso una botta. Il capitalismo ci ha rovinati."
+   }
+  },
+  {
+   "id": "sammi",
+   "name": "Samuele",
+   "nick": "Sammi",
+   "lv": 22,
+   "quote": "Sprizzettino?",
+   "home": {
+    "x": -605,
+    "z": -1120,
+    "addr": "Via Antonio Gramsci 106"
+   },
+   "dest": {
+    "name": "al campo: calcetto goliardico, chi perde paga gli spritz",
+    "x": -747,
+    "z": -156
+   },
+   "look": {
+    "height": 1.78,
+    "build": "athletic",
+    "skin": "#c58d64",
+    "hair": {
+     "style": "curly",
+     "color": "#17110e"
+    },
+    "top": {
+     "color": "#e9e1d2",
+     "sleeves": "short",
+     "trim": "#f7f4ee"
+    },
+    "pants": {
+     "color": "#9ea3a9",
+     "long": true
+    },
+    "shoes": "#f2f2ee"
+   },
+   "lines": {
+    "idle": [
+     "Sprizzettino?",
+     "Il GOAT è arrivato. Potete applaudire.",
+     "Forza Toro. E stasera, sprizzettino.",
+     "Un attimo, finisco la Terea e arrivo. Due minuti. Facciamo cinque."
+    ],
+    "board": [
+     "Al campo, che c’è il calcetto. Chi perde paga gli spritz, e io non perdo."
+    ],
+    "ride": [
+     "Messi è più forte di Ronaldo. Dillo a Bert, che ci soffre.",
+     "Forza Toro. Con Davide ci capiamo: si soffre insieme.",
+     "Fantacalcio: la mia rosa è perfetta. Il problema sono i giocatori.",
+     "Sprizzettino prima, vino dopo, calcetto in mezzo. È un sistema.",
+     "Ho scommesso che arriviamo in meno di cinque minuti. Non deludermi.",
+     "Fafi dice che la Panda è un bene comune. Per me è proprietà privata. Tua, quindi il metano lo paghi tu.",
+     "Beach al mare con Albi: lui gioca, io mi abbronzo. Divisione dei compiti.",
+     "Mi chiamano il GOAT. Non l’ho deciso io, l’ha deciso il popolo.",
+     "Calcetto stasera: tunnel, colpo di tacco, poi sprizzettino. In quest’ordine.",
+     "Accosta un attimo: devo farmi una Terea. È un bisogno fisiologico, come respirare. Anzi, al posto di respirare.",
+     "Ho finito lo snus. Questa è un’emergenza: cambiamo destinazione, prima il tabaccaio.",
+     "Tranquillo, in macchina non la accendo. La Terea la tengo in mano e la guardo. Mi basta. Quasi.",
+     "Senza snus non ragiono. Con lo snus ragiono uguale, ma più sereno."
+    ],
+    "bump": [
+     "Ahia! Il GOAT non si tocca.",
+     "Ok, questa la mettiamo nelle scommesse: quante altre volte sbatti?",
+     "Fallo! Rigore! Cartellino rosso al muro.",
+     "Ahia! Mi è caduto lo snus. Fermi tutti, nessuno si muova."
+    ],
+    "fast": [
+     "Vai vai! …No ok, rallenta, che ho scommesso che arriviamo vivi."
+    ],
+    "arrive": [
+     "Grazie! Se vinco, sprizzettino offerto. Se perdo, non ci conosciamo.",
+     "Perfetto. Ora entra il GOAT."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Va be’, ci arrivo palleggiando."
+    ]
+   },
+   "challenge": {
+    "type": "time",
+    "text": "Ha scommesso sul tuo tempo",
+    "ok": "Scommessa vinta! Sprizzettino offerto da me. Forse.",
+    "ko": "Scommessa persa. Il GOAT non perdona."
+   }
+  },
+  {
+   "id": "beda",
+   "name": "Chiara",
+   "nick": "Beda",
+   "gender": "f",
+   "lv": 22,
+   "quote": "Non ci sono, devo badare i nipoti.",
+   "home": {
+    "x": -1531,
+    "z": -343,
+    "addr": "Via Francesco Petrarca 2"
+   },
+   "dest": {
+    "name": "alla Collegiata: c’è un matrimonio, il terzo del mese",
+    "x": -752,
+    "z": -190
+   },
+   "look": {
+    "height": 1.6,
+    "skin": "#efc6ae",
+    "hair": {
+     "style": "bob",
+     "color": "#3a2a20"
+    },
+    "cap": "#f2a7bf",
+    "top": {
+     "color": "#1f5fd6",
+     "sleeves": "long",
+     "trim": "#9be03a"
+    },
+    "pants": {
+     "color": "#7d8466",
+     "long": true,
+     "wide": true
+    },
+    "shoes": "#3a3a3a",
+    "backpack": "#cfc6b4"
+   },
+   "lines": {
+    "idle": [
+     "Non ci sono, devo badare i nipoti.",
+     "Undici nipoti. Undici. Li conto ogni sera, per sicurezza.",
+     "Oggi babysitter, domani tirocinio all’asilo, sabato matrimonio. Domenica? Messa, poi nipoti."
+    ],
+    "board": [
+     "Mi porti alla Collegiata? C’è un matrimonio. Sì, un altro. È il terzo del mese."
+    ],
+    "ride": [
+     "Ho cinque o sei tra fratelli e sorelle. Il numero esatto dipende da chi ha litigato con chi.",
+     "Undici nipoti: per la tombola di Natale non serve invitare nessun altro.",
+     "Faccio la babysitter a mezza Lugo. Se vedi un bambino, probabilmente lo conosco.",
+     "Tirocinio all’asilo: oggi ho fatto pace tra due bambini di tre anni. Meglio dell’ONU.",
+     "Io non bestemmio mai. Neanche quando guidi così. Prego per te, però.",
+     "Un matrimonio al mese, minimo. Ho più abiti da cerimonia che jeans.",
+     "Olli mi insegna il portoghese. Finora so dire «obrigada» e «dove sono i nipoti».",
+     "Scienze della comunicazione: ho studiato come si comunica. Con i bambini comunque funziona solo la merenda."
+    ],
+    "bump": [
+     "Santo cielo! …Visto? Neanche adesso.",
+     "Ahia! Per fortuna i nipoti non erano in macchina.",
+     "Madonnina santa, piano! Questa è preghiera, non bestemmia."
+    ],
+    "fast": [
+     "Rallenta! Ho undici nipoti che mi aspettano, non posso mancare."
+    ],
+    "arrive": [
+     "Grazie! Ora sposi, pranzo, torta… e alle sei di nuovo nipoti.",
+     "Grazie mille, sei un angelo. Ok, un angelo che guida male."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Va bene, ci arrivo a piedi. Sono abituata a inseguire bambini."
+    ]
+   },
+   "challenge": {
+    "type": "time",
+    "text": "Il matrimonio inizia: non arrivare dopo la sposa",
+    "ok": "Prima della sposa! Grazie, sei un angelo.",
+    "ko": "La sposa è arrivata prima di me. Santo cielo."
+   }
+  },
+  {
+   "id": "vergno",
+   "name": "Mattia",
+   "nick": "Vergno",
+   "lv": 22,
+   "gesture": "crazyeyes",
+   "quote": "Calcestruzzo.",
+   "home": {
+    "x": -1606,
+    "z": 68,
+    "addr": "Via Filippo Corridoni 88"
+   },
+   "dest": {
+    "name": "al ponte sul Senio di viale Dante: vuole controllare il calcestruzzo",
+    "x": 1320,
+    "z": -84
+   },
+   "look": {
+    "height": 1.83,
+    "skin": "#f0cdb6",
+    "hair": {
+     "style": "short",
+     "color": "#9a7a55"
+    },
+    "glasses": true,
+    "top": {
+     "color": "#1f2433",
+     "sleeves": "long",
+     "coat": "#7a5a3e"
+    },
+    "neckScarf": "#161616",
+    "pants": {
+     "color": "#2a2e38",
+     "long": true
+    },
+    "shoes": "#2a2a2a"
+   },
+   "lines": {
+    "idle": [
+     "Calcestruzzo.",
+     "Burdèl, guardate che getto. Che getto, ragazzi.",
+     "Bona lè. Si parte?"
+    ],
+    "board": [
+     "Portami al ponte sul Senio, devo controllare il calcestruzzo. Non chiedere."
+    ],
+    "ride": [
+     "Ingegneria civile: tutti pensano ai ponti. Io penso al calcestruzzo che c’è dentro i ponti.",
+     "Senti che bel marciapiede: Rck 30, minimo. Si sente dalle ruote.",
+     "Con Jhon sono stato in Eritrea. Ho visto cose incredibili. E anche del calcestruzzo, sì.",
+     "D’inverno snowboard, d’estate arrampicata. In mezzo? Calcestruzzo.",
+     "Ciò, ma te la guidi come una carriola piena di cemento. Con affetto eh.",
+     "Ora faccio gli occhi del matto. …Li hai visti? Li hai visti.",
+     "Il cemento armato è poesia. Il calcestruzzo precompresso è la Divina Commedia.",
+     "Dai che ci andiamo a mangiare una piadina dopo, burdèl. Una piadina e un calcestruzzo. Cioè, una birra."
+    ],
+    "bump": [
+     "Oh! Pataca! …Il muro, dico. Era un muro in mattoni, sennò era peggio.",
+     "Tranquillo, quel muro era fatto male. Il calcestruzzo non perdona.",
+     "Bona lè, una botta così la reggeva solo un setto in cemento armato."
+    ],
+    "fast": [
+     "Ciò, rallenta! Arrampico e vado in snowboard, ma questa è un’altra cosa."
+    ],
+    "arrive": [
+     "Eccolo. Guarda che pila. Guarda che impalcato. Calcestruzzo.",
+     "Grazie, burdèl! Ora mi siedo qui e lo guardo per un’oretta."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Bona lè, ci arrivo a piedi. Sui marciapiedi in calcestruzzo, ovviamente."
+    ]
+   },
+   "challenge": {
+    "type": "nobump",
+    "text": "Ha un campione di calcestruzzo fresco: niente urti",
+    "ok": "Campione perfetto. Calcestruzzo.",
+    "ko": "Il campione si è crepato. Bona lè, si rifà."
+   }
+  },
+  {
+   "id": "mati",
+   "name": "Matilde",
+   "nick": "Mati",
+   "gender": "f",
+   "lv": 22,
+   "quote": "Lol.",
+   "home": {
+    "x": -978,
+    "z": -1544,
+    "addr": "Via del Limite 25"
+   },
+   "dest": {
+    "name": "al Sax Pub: c’è una sfida a freccette",
+    "x": -765,
+    "z": -368
+   },
+   "look": {
+    "height": 1.7,
+    "skin": "#f1cdb7",
+    "hair": {
+     "style": "long",
+     "color": "#4a2820"
+    },
+    "earrings": "#c9ccd0",
+    "top": {
+     "color": "#141416",
+     "sleeves": "short"
+    },
+    "pants": {
+     "color": "#33363d",
+     "long": true
+    },
+    "shoes": "#1e1e1e"
+   },
+   "lines": {
+    "idle": [
+     "Lol.",
+     "Ho ragione io. Anche se non hai ancora detto niente.",
+     "Abbracci? No grazie. Lol."
+    ],
+    "board": [
+     "Al pub, ho una sfida a freccette. E vinco io, ovviamente."
+    ],
+    "ride": [
+     "Giurisprudenza: ho studiato il diritto di avere ragione. E ce l’ho.",
+     "Le mie coinquiline sono perfette per Albi. Lui dice di no. Lui sbaglia.",
+     "Albi, la tua vita sentimentale è un caso giudiziario. E io sono il giudice. Colpevole.",
+     "Ho visto con chi esce Albi ultimamente. Non commento. …Ok, commento: lol.",
+     "Manuel è di Bologna. Ci sentiamo, ci vediamo, va tutto bene. Non serve parlarne. Lol.",
+     "Anaffettiva? Io? Ti voglio bene. Ecco, l’ho detto, ora non chiedermelo più per un anno.",
+     "Metti un po’ di rock. No, non quello. Quello sì.",
+     "Al mare vado coi calzini. I piedi sono orrendi, i miei compresi. Soprattutto i tuoi.",
+     "Freccette: centro al primo colpo. Se sbaglio, era il bersaglio storto.",
+     "L’ultima parola è mia. …Mia. …Ho detto mia.",
+     "Io e Beda andiamo a messa. Lei prega per tutti, io prego che abbiate torto."
+    ],
+    "bump": [
+     "Lol. No, sul serio: ahia.",
+     "Comunque avevo ragione io: a destra c’era un muro."
+    ],
+    "fast": [
+     "Rallenta! Avrei ragione anche da morta, ma preferisco da viva."
+    ],
+    "arrive": [
+     "Grazie. Avevo ragione io sulla strada, comunque.",
+     "Perfetto. Niente abbracci di saluto, grazie. Lol."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Va bene, ma ho ragione io."
+    ]
+   },
+   "near": [
+    {
+     "x": 237,
+     "z": -392,
+     "r": 30,
+     "line": "Qui abita Albi. Gli lascio il numero di una coinquilina nella cassetta della posta."
+    }
+   ],
+   "challenge": {
+    "type": "speed",
+    "n": 50,
+    "text": "Non superare i 50 km/h: lei ha sempre ragione",
+    "ok": "Velocità corretta. Ovviamente avevo ragione io.",
+    "ko": "Hai superato i 50. Avevo ragione io, come sempre. Lol."
+   }
+  },
+  {
+   "id": "gulma",
+   "name": "Mattia",
+   "nick": "Gulma",
+   "lv": 26,
+   "from": "Bagnara di Romagna",
+   "quote": "Oh king.",
+   "home": {
+    "x": 241,
+    "z": -458,
+    "addr": "stessa posizione di Ali"
+   },
+   "dest": {
+    "name": "al Doc: Ali lo aspetta per una Coca",
+    "x": -892,
+    "z": -418
+   },
+   "look": {
+    "height": 1.75,
+    "skin": "#efc8ae",
+    "hair": {
+     "style": "curly",
+     "color": "#2c1f18"
+    },
+    "beard": "stubble",
+    "beardColor": "#2c1f18",
+    "glasses": true,
+    "top": {
+     "color": "#14182a",
+     "sleeves": "long"
+    },
+    "patch": "#1e4fa8",
+    "badge": "B",
+    "neckScarf": "#c9bfae",
+    "pants": {
+     "color": "#7a6a58",
+     "long": true,
+     "wide": true
+    },
+    "shoes": "#2a2a2a"
+   },
+   "lines": {
+    "idle": [
+     "Oh king.",
+     "Sono il più grande del gruppo. Vuol dire che ho ragione. Ah no, quella è Mati.",
+     "Ali dov’è? Ah, sta bevendo una Coca. Classico."
+    ],
+    "board": [
+     "Oh king, portami al Doc: Ali è già lì con la sua Coca."
+    ],
+    "ride": [
+     "Ingegneria aerospaziale. Sì, so calcolare la traiettoria di un razzo. No, non so perché la Panda tira a destra.",
+     "Non mi vanto, però questa curva l’avrei impostata con un raggio diverso.",
+     "Forza Milan. Nel gruppo siamo pochi, ma buoni.",
+     "Fantacalcio: ho un algoritmo. Perdo lo stesso, ma con metodo.",
+     "Wild Bagnara: squadra amatoriale, cuore da professionisti. Domenica vieni a vedere?",
+     "Hai visto la spilla? Bagnara di Romagna. Piccola, ma ha la Rocca e la Wild. Cos’altro serve?",
+     "Con Ali ci capiamo: lei beve Coca, io la guardo bere Coca. È amore.",
+     "Sono il più grande del gruppo: quando dico «ai miei tempi» intendo tre anni fa.",
+     "Oh king, metti la freccia. Anche se non c’è nessuno, è il principio."
+    ],
+    "bump": [
+     "Oh king! Questa in galleria del vento non passava.",
+     "Ahia. Coefficiente d’attrito: troppo."
+    ],
+    "fast": [
+     "Rallenta: siamo sotto Mach 1, ma il muro non lo sa."
+    ],
+    "arrive": [
+     "Grazie king. Ali sarà già alla seconda Coca.",
+     "Oh king, atterraggio perfetto. Quasi."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Va bene king: rientro a piedi, traiettoria ottimale."
+    ]
+   },
+   "challenge": {
+    "type": "time",
+    "text": "Ali lo aspetta al Doc",
+    "ok": "Oh king, in tempo! Ali è ancora alla prima Coca.",
+    "ko": "Oh king… Ali è già alla terza Coca."
+   }
+  },
+  {
+   "id": "gue",
+   "name": "Andrea",
+   "nick": "Gue",
+   "lv": 24,
+   "from": "Bagnara di Romagna",
+   "quote": "Forza Maggica.",
+   "home": {
+    "x": -1921,
+    "z": -348,
+    "addr": "stesso indirizzo di Chiara"
+   },
+   "dest": {
+    "name": "al campo: c’è la partita",
+    "x": -747,
+    "z": -156
+   },
+   "look": {
+    "height": 1.8,
+    "skin": "#eec7ad",
+    "hair": {
+     "style": "curly",
+     "color": "#2a1d16"
+    },
+    "beard": "stubble",
+    "cap": "#2f5a46",
+    "earrings": "#c9ccd0",
+    "top": {
+     "color": "#2b2f33",
+     "sleeves": "long"
+    },
+    "badge": "B",
+    "pants": {
+     "color": "#1c1c1e",
+     "long": false
+    },
+    "shoes": "#151515",
+    "socks": "#f4f4f2"
+   },
+   "lines": {
+    "idle": [
+     "Forza Maggica.",
+     "Daje. Si gioca?",
+     "Chiara? È dentro. Sta guardando un video dei Måneskin. Di nuovo."
+    ],
+    "board": [
+     "Portami al campo, c’è la partita. E stasera Roma in TV: Forza Maggica."
+    ],
+    "ride": [
+     "Forza Maggica. Con due g, sì. Così è più Maggica.",
+     "Avevo una band. Eravamo bravi. Troppo bravi per Lugo.",
+     "Se mi dai una chitarra, in dieci minuti ti suono tutto il repertorio. Anche quello che non conosci.",
+     "Chiara mi mette i Måneskin in macchina. La amo, ma ho un limite. Anzi, due.",
+     "Ho 24 anni: con Gulma siamo i senatori del gruppo. Bagnara al potere.",
+     "Hai visto la spilla? Bagnara di Romagna. Io e Gulma siamo gli ambasciatori.",
+     "Scienze motorie: sì, so fare le flessioni giuste. No, non te le faccio vedere qui in macchina.",
+     "In campo gioco ovunque: difesa, centrocampo, attacco. Dipende da chi manca.",
+     "Chiara dice che il sincronizzato è uno sport. Io le voglio bene, quindi annuisco. Poi rido in macchina.",
+     "La mossa del cigno di Chiara l’ho vista dal vivo. Ancora non mi sono ripreso."
+    ],
+    "bump": [
+     "Daje, che botta! Fallo da rigore, ma per il muro.",
+     "Ahia! Le mani mi servono per la chitarra, attento."
+    ],
+    "fast": [
+     "Rallenta: neanche la Roma in contropiede va così."
+    ],
+    "arrive": [
+     "Grazie! Forza Maggica, sempre.",
+     "Perfetto. Ora gioco, poi chitarra, poi Chiara."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Daje, ci arrivo di corsa: è riscaldamento."
+    ]
+   },
+   "challenge": {
+    "type": "time",
+    "text": "Il calcio d’inizio è tra poco",
+    "ok": "Daje! In campo per il fischio d’inizio.",
+    "ko": "Partita già iniziata. Forza Maggica lo stesso."
+   }
+  },
+  {
+   "id": "bert",
+   "name": "Matteo",
+   "nick": "Bert",
+   "lv": 23,
+   "quote": "Questa era proteica.",
+   "home": {
+    "x": -947,
+    "z": -442,
+    "addr": "Biblioteca Trisi"
+   },
+   "dest": {
+    "name": "da Sammi: c’è da chiudere la questione Messi–Ronaldo",
+    "x": -605,
+    "z": -1120
+   },
+   "look": {
+    "height": 1.8,
+    "build": "athletic",
+    "skin": "#e3b394",
+    "hair": {
+     "style": "short",
+     "color": "#2a1d18"
+    },
+    "beard": "stubble",
+    "sunglasses": true,
+    "top": {
+     "color": "#f4f4f2",
+     "sleeves": "short",
+     "stripes": "#141414"
+    },
+    "pants": {
+     "color": "#a3a7ab",
+     "long": true
+    },
+    "shoes": "#f2f2ee"
+   },
+   "lines": {
+    "idle": [
+     "Questa era proteica.",
+     "Fino alla fine. Forza Juve.",
+     "Studio in biblioteca solo per il wifi. E perché qui nessuno mi vede saltare il leg day."
+    ],
+    "board": [
+     "Portami da Sammi: oggi gli spiego una volta per tutte perché Ronaldo è più forte di Messi."
+    ],
+    "ride": [
+     "Ronaldo è più forte di Messi. Non è un’opinione, è biologia. E io in biologia sono laureato.",
+     "Sammi dice Messi. Sammi beve spritz a colazione. Valuta tu.",
+     "Homegym in garage: panca, bilanciere e un poster di Cbum. È il mio altare.",
+     "Cbum dice di non saltare mai un pasto. Io non salto neanche gli spuntini degli spuntini.",
+     "Fantacalcio: tutti juventini in rosa. Non vinco, ma soffro con coerenza.",
+     "Domenica Ferrari: ogni anno è l’anno buono. Quest’anno pure.",
+     "Marc Márquez? Non nominarlo in macchina mia. Cioè, tua. Comunque non nominarlo.",
+     "Con Fafi non si parla di politica: lei ha i suoi idoli, io ho Vannacci. Pareggio, come la Juve.",
+     "Tutto quello che mangio lo divido in due categorie: proteico, e non mi interessa.",
+     "Ho comprato il libro di Vannacci. Letto? No. Però l’ho messo vicino alle proteine, fa curriculum."
+    ],
+    "bump": [
+     "Questa era proteica.",
+     "Ahia! Per fortuna ho le spalle allenate.",
+     "Se era Márquez a guidare, lo capivo."
+    ],
+    "fast": [
+     "Rallenta, non sei una Ferrari. E anche lei comunque non vince."
+    ],
+    "arrive": [
+     "Perfetto. Sammi, siediti: oggi parliamo di Ronaldo.",
+     "Grazie! Ora discussione, poi allenamento. Proteico."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Va bene, ci arrivo correndo: cardio gratis."
+    ]
+   },
+   "near": [
+    {
+     "x": -605,
+     "z": -1120,
+     "r": 40,
+     "line": "Casa di Sammi. Sento già l’odore di spritz e di argomentazioni sbagliate."
+    }
+   ],
+   "challenge": {
+    "type": "nobump",
+    "text": "Ha lo shaker proteico aperto: niente urti",
+    "ok": "Shaker intatto. Questa era proteica.",
+    "ko": "Mi è esploso lo shaker sulla maglia della Juve. Imperdonabile."
+   }
+  },
+  {
+   "id": "sole",
+   "name": "Mariasole",
+   "nick": "Sole",
+   "gender": "f",
+   "lv": 22,
+   "quote": "Sono un po’ stanchina.",
+   "home": {
+    "x": -883,
+    "z": -405,
+    "addr": "Doc Book Cafe"
+   },
+   "dest": {
+    "name": "al Teatro Rossini: c’è uno spettacolo d’avanguardia",
+    "x": -931,
+    "z": -472
+   },
+   "look": {
+    "height": 1.65,
+    "skin": "#d9ac87",
+    "hair": {
+     "style": "long",
+     "color": "#0f0d0d",
+     "high": true
+    },
+    "top": {
+     "color": "#121214",
+     "sleeves": "short"
+    },
+    "pants": {
+     "color": "#141416",
+     "long": true
+    },
+    "shoes": "#0e0e0e",
+    "build": "slim",
+    "glasses": true,
+    "bag": "#6e1b2c"
+   },
+   "lines": {
+    "idle": [
+     "Sono un po’ stanchina.",
+     "Mi chiamo Sole, mi vesto di nero. Si chiama ironia.",
+     "Ho preso un caffè. Nero. Come tutto il resto."
+    ],
+    "board": [
+     "Portami al Teatro Rossini, c’è uno spettacolo d’avanguardia. Nessuno lo capirà. Perfetto."
+    ],
+    "ride": [
+     "Studio al DAMS. Sì, è una cosa seria. No, non so ancora cosa farò. Nessuno lo sa.",
+     "Mi dite che sono emo. Io dico che ho una palette di colori coerente.",
+     "La mia borsa bordeaux è l’unico colore che mi concedo. È già tanto.",
+     "Scelte amorose discutibili? Diciamo che sono una regista: mi piacciono i personaggi complessi.",
+     "Questa città sarebbe bellissima in bianco e nero. Anche tu, sinceramente.",
+     "Il mio ultimo ex era un errore di casting. Il penultimo pure.",
+     "Sono un po’ stanchina. Non per qualcosa in particolare, in generale.",
+     "Se questo viaggio fosse un film, sarebbe muto, lento e finirebbe male. Lo adorerei."
+    ],
+    "bump": [
+     "Ahia. Ok, questa scena la teniamo: è molto drammatica.",
+     "Pensavo di essere già morta dentro. Non ero pronta a morire anche fuori."
+    ],
+    "fast": [
+     "Rallenta. Il nichilismo va bene, ma con calma."
+    ],
+    "arrive": [
+     "Grazie. Se lo spettacolo è brutto, mi piacerà di sicuro.",
+     "Perfetto. Ora un po’ d’arte, poi a casa: sono un po’ stanchina."
+    ],
+    "dropEarly": [
+     "Mi lasci qui? Va bene, cammino nel buio. È il mio habitat."
+    ]
+   },
+   "challenge": {
+    "type": "speed",
+    "n": 40,
+    "text": "È stanchina: non superare i 40 km/h",
+    "ok": "Grazie per la guida lenta. Sono un po’ meno stanchina.",
+    "ko": "Troppo veloce. Ora sono ancora più stanchina."
+   }
+  }
+ ],
+ "story": [
+  "ali",
+  "gulma"
+ ],
+ "dialogues": [
+  {
+   "who": [
+    "sammi",
+    "bert"
+   ],
+   "lines": [
+    [
+     "sammi",
+     "Messi è il più forte di sempre."
+    ],
+    [
+     "bert",
+     "Ronaldo. Fine della discussione."
+    ],
+    [
+     "sammi",
+     "Ronaldo ha bisogno della palestra, Messi ha il talento."
+    ],
+    [
+     "bert",
+     "Questa era proteica. E comunque Ronaldo."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "sammi",
+    "bert"
+   ],
+   "join": true,
+   "lines": [
+    [
+     "sammi",
+     "Oh no, sale Bert. Lodo, accelera."
+    ],
+    [
+     "bert",
+     "Ciao Sammi. Ronaldo."
+    ],
+    [
+     "sammi",
+     "Messi."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "beda",
+    "mati"
+   ],
+   "lines": [
+    [
+     "mati",
+     "Beda, domenica messa insieme?"
+    ],
+    [
+     "beda",
+     "Certo! Ma in chiesa niente parolacce, eh."
+    ],
+    [
+     "mati",
+     "Lol. Ci provo."
+    ],
+    [
+     "beda",
+     "Prego per te."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "chiara",
+    "mario"
+   ],
+   "lines": [
+    [
+     "chiara",
+     "Il sincronizzato è uno sport olimpico."
+    ],
+    [
+     "mario",
+     "Madonna Chiara."
+    ],
+    [
+     "chiara",
+     "Prova tu a sorridere a testa in giù."
+    ],
+    [
+     "mario",
+     "Madonna Chiara."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "chiara",
+    "mario"
+   ],
+   "join": true,
+   "lines": [
+    [
+     "mario",
+     "Oh no. Chiara."
+    ],
+    [
+     "chiara",
+     "Ciao Mauro! Per me un’acqua naturale."
+    ],
+    [
+     "mario",
+     "…Madonna Chiara."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "chiara",
+    "gue"
+   ],
+   "lines": [
+    [
+     "chiara",
+     "Amore, mettiamo i Måneskin?"
+    ],
+    [
+     "gue",
+     "Amore, ti amo. Ma no."
+    ],
+    [
+     "chiara",
+     "Solo una."
+    ],
+    [
+     "gue",
+     "Forza Maggica."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "ali",
+    "gulma"
+   ],
+   "lines": [
+    [
+     "gulma",
+     "Oh king, Ali, hai una Coca anche per me?"
+    ],
+    [
+     "ali",
+     "你有可口可乐吗?"
+    ],
+    [
+     "gulma",
+     "Non ho capito, ma la risposta è sì."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "ali",
+    "gulma"
+   ],
+   "join": true,
+   "lines": [
+    [
+     "ali",
+     "Gulma! Pensavo foste usciti senza di me."
+    ],
+    [
+     "gulma",
+     "Oh king, siamo in macchina insieme."
+    ],
+    [
+     "ali",
+     "Appunto. Controllavo."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "davide",
+    "sammi"
+   ],
+   "lines": [
+    [
+     "davide",
+     "Forza Toro."
+    ],
+    [
+     "sammi",
+     "Forza Toro. Si soffre insieme."
+    ],
+    [
+     "davide",
+     "Almeno noi due abbiamo ragione."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "fafi",
+    "bert"
+   ],
+   "lines": [
+    [
+     "fafi",
+     "La Panda è un bene comune, compagni."
+    ],
+    [
+     "bert",
+     "La Panda è di Lodo. Proprietà privata."
+    ],
+    [
+     "fafi",
+     "Ciao pisella."
+    ],
+    [
+     "bert",
+     "Pareggio, come la Juve."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "fafi",
+    "sammi"
+   ],
+   "lines": [
+    [
+     "fafi",
+     "Socializziamo lo spritz."
+    ],
+    [
+     "sammi",
+     "Lo spritz si paga. Lo paga Lodo."
+    ],
+    [
+     "fafi",
+     "Il capitalismo è finito."
+    ],
+    [
+     "sammi",
+     "Sprizzettino?"
+    ],
+    [
+     "fafi",
+     "…Sì."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "albi",
+    "mati"
+   ],
+   "lines": [
+    [
+     "mati",
+     "Albi, la mia coinquilina è perfetta per te."
+    ],
+    [
+     "albi",
+     "Non è il mio tipo."
+    ],
+    [
+     "mati",
+     "Sì invece. Ho ragione io."
+    ],
+    [
+     "albi",
+     "Me lo segno: data, ora, minuto."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "albi",
+    "mati"
+   ],
+   "join": true,
+   "lines": [
+    [
+     "mati",
+     "Albi, ho visto con chi uscivi."
+    ],
+    [
+     "albi",
+     "Ciao anche a te, Mati."
+    ],
+    [
+     "mati",
+     "Colpevole. Lol."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "albi",
+    "sammi"
+   ],
+   "lines": [
+    [
+     "albi",
+     "Partitina a beach?"
+    ],
+    [
+     "sammi",
+     "Ci sono 38 gradi."
+    ],
+    [
+     "albi",
+     "Appunto. Perfetto."
+    ],
+    [
+     "sammi",
+     "Io mi abbronzo, tu giochi."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "vergno",
+    "gulma"
+   ],
+   "lines": [
+    [
+     "vergno",
+     "Gulma, sai cosa serve per un buon ponte?"
+    ],
+    [
+     "gulma",
+     "Oh king, aerodinamica?"
+    ],
+    [
+     "vergno",
+     "Calcestruzzo."
+    ],
+    [
+     "gulma",
+     "Dovevo immaginarlo."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "cavalla",
+    "chiara"
+   ],
+   "lines": [
+    [
+     "cavalla",
+     "Sincronizzato o pallavolo?"
+    ],
+    [
+     "chiara",
+     "Sincronizzato. È uno sport!"
+    ],
+    [
+     "cavalla",
+     "Se non fate nel weekend, vengo a vederti."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "sole",
+    "meri"
+   ],
+   "lines": [
+    [
+     "meri",
+     "Sole, cosa si fa al DAMS?"
+    ],
+    [
+     "sole",
+     "Cosa si fa con lettere?"
+    ],
+    [
+     "meri",
+     "Touché. Parliamo d’altro."
+    ],
+    [
+     "sole",
+     "Sono un po’ stanchina."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "albi",
+    "sammi",
+    "bert"
+   ],
+   "lines": [
+    [
+     "albi",
+     "Fantacalcio: ho fatto 84 punti."
+    ],
+    [
+     "sammi",
+     "Io ho scommesso contro di te."
+    ],
+    [
+     "bert",
+     "Io ho messo tutti juventini."
+    ],
+    [
+     "albi",
+     "Me lo segno."
+    ]
+   ]
+  },
+  {
+   "who": [
+    "mario",
+    "gulma",
+    "davide"
+   ],
+   "lines": [
+    [
+     "mario",
+     "Forza Inter."
+    ],
+    [
+     "gulma",
+     "Forza Milan, king."
+    ],
+    [
+     "davide",
+     "Forza Toro."
+    ],
+    [
+     "mario",
+     "Ecco perché non vinciamo mai il fantacalcio."
+    ]
+   ]
+  }
+ ]
+}
