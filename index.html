@@ -194,11 +194,11 @@ body.optOpen #hudL{z-index:12}
   <input id="free" type="checkbox" checked hidden><!-- si parte sempre in giro libero: la modalità si cambia da Opzioni -->
   <label style="display:block;font-size:14px;font-weight:700;margin:0 0 10px">Pacchetto amici (.json, resta solo su questo dispositivo)
     <input id="pack" type="file" accept=".json,application/json" style="display:block;margin-top:6px;font:14px Rubik,sans-serif;min-height:44px"></label>
-  <details style="margin:-4px 0 10px;font-size:14px"><summary style="cursor:pointer;font-weight:700;min-height:32px">…oppure incolla il link che ti ho mandato (o il testo del pacchetto)</summary>
+  <details hidden style="margin:-4px 0 10px;font-size:14px"><summary style="cursor:pointer;font-weight:700;min-height:32px">…oppure incolla il link che ti ho mandato (o il testo del pacchetto)</summary>
     <textarea id="packText" rows="4" placeholder='https://…#p=…  oppure  {"friends": [ … ]}' style="width:100%;font:13px ui-monospace,monospace;border-radius:10px;border:2px solid #d9c9ad;padding:8px;margin-top:6px"></textarea>
     <button class="btn" id="packPaste" type="button" style="margin-top:6px">Usa quello incollato</button></details>
   <p id="packInfo" style="margin:-4px 0 10px;font-size:13px;opacity:.8"></p>
-  <button class="btn" id="shareBtn" type="button" style="margin:0 0 10px">Condividi link con amici e token</button>
+  <button class="btn" id="shareBtn" type="button" hidden style="margin:0 0 10px">Condividi link con amici e token</button>
   <label id="spawnRow" style="display:none;font-size:14px;font-weight:700;margin:0 0 12px">Parti vicino a
     <select id="spawn" style="display:block;width:100%;min-height:44px;font:16px Rubik,sans-serif;border-radius:10px;border:2px solid #d9c9ad;padding:0 8px;margin-top:6px"><option value="">San Potito (partenza normale)</option></select></label>
   <button class="btn" id="go" disabled>Carico Lugo…</button>
@@ -1518,7 +1518,7 @@ function installUI(){ const show = !standalone && (installEvt || isIOS); for (co
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; installUI(); });
 addEventListener('appinstalled', () => { installEvt = null; installUI(); toast('App installata: la trovi tra le app del telefono', 3); });
 const doInstall = async () => { if (installEvt){ installEvt.prompt(); await installEvt.userChoice.catch(() => {}); installEvt = null; installUI(); }
-  else if (isIOS){ const m = 'Su iPhone: tocca Condividi (il quadrato con la freccia in Safari) → “Aggiungi alla schermata Home”. Poi apri l’app e incolla il link che ti ho mandato.'; if (started) toast(m, 7); else $('#packInfo').textContent = m; } };
+  else if (isIOS){ const m = 'Su iPhone: tocca Condividi (il quadrato con la freccia in Safari) → “Aggiungi alla schermata Home”. Poi apri l’app e scegli il file amici.json.'; if (started) toast(m, 7); else $('#packInfo').textContent = m; } };
 $('#installBtn').onclick = doInstall; $('#installBtn2').onclick = doInstall; installUI();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(e => console.warn('service worker', e));
 
