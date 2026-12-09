@@ -99,7 +99,9 @@ function connect(){
   else if (peer.disconnected) peer.reconnect(); else if (peer.open) dial(); }
 function dial(){ const prev = S.conn; S.conn = null; try { prev?.close(); } catch(_){}
   const c = peer.connect(id, { reliable: false, serialization: 'json' }); S.conn = c; clearTimeout(openT);
-  openT = setTimeout(() => { if (!c.open) retry('PC trovato ma la connessione diretta non parte (rete?)'); }, 9000); // a volte la connessione resta appesa: si riprova
+  const ice = () => c.peerConnection ? c.peerConnection.iceConnectionState : '?';
+  setTimeout(() => c.peerConnection?.addEventListener('iceconnectionstatechange', () => { if (!c.open) $('#st').textContent = 'Collegamento diretto: ' + ({ new: 'avvio', checking: 'cerco la strada…', connected: 'quasi fatto', completed: 'quasi fatto', failed: 'fallito', disconnected: 'interrotto', closed: 'chiuso' }[ice()] || ice()); if (ice() === 'failed') retry('connessione diretta fallita: la rete blocca PC↔telefono'); }), 0);
+  openT = setTimeout(() => { if (!c.open) retry(`PC trovato ma la connessione diretta non parte (stato: ${ice()})`); }, 15000); // a volte la connessione resta appesa: si riprova
   c.on('open', () => { clearTimeout(openT); tries = 0; $('#st').textContent = 'Collegato! Gira il telefono per sterzare.'; if (navigator.vibrate) navigator.vibrate(60); });
   c.on('data', onPC);
   c.on('close', () => { if (S.conn === c) retry('collegamento perso'); });

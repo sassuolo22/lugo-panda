@@ -1206,7 +1206,7 @@ const loadJS = src => new Promise((ok, ko) => { if ([...document.scripts].some(x
 /* volante: il PC tiene sempre lo stesso codice (salvato), cosi se ricarichi la pagina il telefono si ricollega da solo */
 const wheelBoxOpen = () => $('#wheelBox').classList.contains('show');
 function wheelSay(t){ PHONE.st = t; if (wheelBoxOpen()) $('#wheelSt').textContent = t; }
-function wheelId(fresh){ let id = ''; try { id = fresh ? '' : localStorage.getItem('wheelId') || ''; } catch(_){} if (!id){ id = 'lugopanda-' + Math.random().toString(36).slice(2, 8); try { localStorage.setItem('wheelId', id); } catch(_){} } return id; }
+function wheelId(fresh){ let id = ''; try { id = fresh ? '' : sessionStorage.getItem('wheelId') || ''; } catch(_){} if (!id){ id = 'lugopanda-' + Math.random().toString(36).slice(2, 8); try { sessionStorage.setItem('wheelId', id); } catch(_){} } return id; } // per scheda: resta uguale se ricarichi, diverso se apri il gioco in due finestre
 async function wheelLibs(){ await loadJS('https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'); await loadJS('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'); }
 function wheelShow(){ const peer = PHONE.peer; if (!wheelBoxOpen() || !peer?.id || !window.qrcode) return; const url = new URL('volante.html?id=' + encodeURIComponent(peer.id), location.href).href;
   if ($('#wheelUrl').textContent !== url){ const q = qrcode(0, 'M'); q.addData(url); q.make(); $('#wheelQr').innerHTML = q.createImgTag(6, 8, 'QR del volante'); $('#wheelUrl').textContent = url; }
@@ -1215,7 +1215,9 @@ function startPeer(id, attempt = 0){ const peer = PHONE.peer = new Peer(id); PHO
   peer.on('open', () => { PHONE.st = ''; wheelShow(); });
   peer.on('disconnected', () => { wheelSay('Server perso, mi ricollego…'); setTimeout(() => { if (!peer.destroyed && peer.disconnected) peer.reconnect(); }, 1000); });
   peer.on('connection', c => { wheelSay('Il telefono ha bussato: apro la connessione diretta…');
-    const stuck = setTimeout(() => { if (!c.open) wheelSay('Il telefono è arrivato ma la connessione diretta non parte: prova a mettere PC e telefono sullo stesso Wi-Fi, o il telefono sui dati.'); }, 8000);
+    const ice = () => c.peerConnection ? c.peerConnection.iceConnectionState : '?';
+    const stuck = setTimeout(() => { if (!c.open) wheelSay(`Il telefono è arrivato ma la connessione diretta non parte (stato: ${ice()}). Prova il telefono sui dati, o il PC sull'hotspot del telefono.`); }, 12000);
+    setTimeout(() => c.peerConnection?.addEventListener('iceconnectionstatechange', () => { console.info('volante ICE (PC):', ice()); if (!c.open && ice() === 'failed') wheelSay('Connessione diretta fallita: la rete blocca il collegamento tra PC e telefono. Prova il telefono sui dati, o il PC sull’hotspot del telefono.'); }), 0);
     c.on('open', () => { clearTimeout(stuck); try { if (PHONE.conn && PHONE.conn !== c) PHONE.conn.close(); } catch(_){} PHONE.conn = c; PHONE.on = true; PHONE.sent = ''; PHONE.t = performance.now(); try { localStorage.setItem('wheelUsed', '1'); } catch(_){}
       wheelSay('Telefono collegato! Chiudi e guida.'); toast('Volante collegato', 2); setTimeout(() => $('#wheelBox').classList.remove('show'), 1200); });
     c.on('data', d => { if (d.click){ const el = document.getElementById(d.click); if (el && el.offsetParent !== null) el.click(); return; } if (d.e){ dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE' })); return; } PHONE.s = +d.s || 0; PHONE.p = +d.p || 0; PHONE.g = d.g ? 1 : 0; PHONE.b = d.b ? 1 : 0; PHONE.t = performance.now(); });
