@@ -68,6 +68,7 @@ body.optOpen #hudL{z-index:12}
 #kb b.on{background:var(--terra);color:#fff;box-shadow:none;transform:translateY(2px)}
 .kspace{grid-column:1/-1;height:28px;font-size:12px!important;font-weight:700!important}
 @media (hover:hover) and (pointer:fine){.pad{display:none!important}#kb{display:grid}}
+@media (display-mode: fullscreen), (display-mode: standalone){.pad{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 8px)}#dash{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 8px)}@media (max-width:600px) and (orientation:portrait){#dash{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 116px)}}} /* nell'app i tasti stanno lontani dal bordo dove Android ruba i tocchi per i gesti */
 body.free .gauges{display:none}
 body.free #dash{grid-template-columns:auto;width:auto;min-width:170px;text-align:center}
 #gasBtn{background:rgba(47,143,122,.88);color:#fff}
