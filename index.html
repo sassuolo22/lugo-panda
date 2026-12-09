@@ -260,7 +260,7 @@ const camera = new THREE.PerspectiveCamera(62, 1, 0.5, 1400);
 const hemi = new THREE.HemisphereLight('#e4f0ff', '#8d7b5a', 1.5); scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff1d6', 2.1); sun.position.set(-0.6, 1, 0.35); scene.add(sun);
 /* ---------- notte ---------- */
-const NIGHT = { k: 0, on: false, facade: null, spots: [], lamps: null, sky: col('#0c1528'), day: SKY.clone(), u: { value: 0 }, dir: { value: new THREE.Vector2(0, 1) }, pool: { value: new THREE.Vector4() } };
+const NIGHT = { k: 0, on: false, facade: null, spots: [], lamps: null, sky: col('#0c1528'), day: SKY.clone(), u: { value: 0 }, dir: { value: new THREE.Vector2(0, 1) }, pool: { value: new THREE.Vector4(0, 0, 0, 0) } };
 NIGHT.mode = 'day'; try { const v = localStorage.getItem('night'); NIGHT.mode = v === '1' ? 'night' : ['day', 'night', 'real'].includes(v) ? v : 'day'; } catch(_){}
 function sunAlt(date = new Date()){ // altezza del sole su Lugo (gradi), formule astronomiche semplificate
   const r = Math.PI / 180, d = date.getTime() / 864e5 + 2440587.5 - 2451545, L = 280.46 + 0.9856474 * d, gA = (357.528 + 0.9856003 * d) * r;
