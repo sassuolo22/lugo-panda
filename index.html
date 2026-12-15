@@ -1490,7 +1490,7 @@ function cyberSky(){ const c = document.createElement('canvas'); c.width = 2; c.
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 function neonSign(text, color){ const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = '800 64px Rubik, sans-serif'; const w = Math.min(1024, Math.ceil(g.measureText(text).width) + 60); c.width = w; c.height = 110;
   g.font = '800 64px Rubik, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(8,2,20,.55)'; g.fillRect(0, 0, w, 110);
-  g.strokeStyle = color; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, 98); g.shadowColor = color; g.shadowBlur = 18; g.fillStyle = '#fff'; g.fillText(text, w / 2, 58); g.fillStyle = color; g.globalAlpha = 0.6; g.fillText(text, w / 2, 58);
+  g.strokeStyle = color; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, 98); g.shadowColor = color; g.shadowBlur = 22; g.fillStyle = color; g.fillText(text, w / 2, 58); g.shadowBlur = 0; g.fillStyle = '#fff'; g.globalAlpha = 0.35; g.fillText(text, w / 2, 58);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); sp.scale.set(w / 110 * 2.6, 2.6, 1); return sp; }
 function cyberBuild(){ if (CY.built || !D) return; CY.built = true; const g = CY.extra = new THREE.Group(); g.visible = false; scene.add(g); const sg = CY.signs = new THREE.Group(); scene.add(sg); CY.signList = [];
   world.traverse(o => { if (o.isMesh && o.material && !CY.mats.some(m => m.m === o.material)) CY.mats.push({ m: o.material, c: o.material.color.clone(), e: o.material.emissive?.clone() }); });
@@ -1509,6 +1509,14 @@ function cyberBuild(){ if (CY.built || !D) return; CY.built = true; const g = CY
   g.add(new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ vertexColors: true })));
   // insegne al neon su bar, monumenti e quartieri
   let n = 0; for (const p of D.pois){ if (!['bar', 'storia', 'place', 'metano'].includes(p.k) || !p.n) continue; const sp = neonSign(p.k === 'metano' ? 'METANO' : p.n.toUpperCase().slice(0, 22), NEON[n++ % NEON.length]); sp.userData.dy = p.k === 'place' ? 26 : 11; sp.position.set(p.x, groundH(p.x, p.z) + sp.userData.dy, p.z); sg.add(sp); CY.signList.push(sp); }
+  // lampioni al neon lungo le strade (sprite luminosi): posizioni da OSM, quota dalla mesh vera
+  const lc = document.createElement('canvas'); lc.width = lc.height = 128; const lg = lc.getContext('2d'), lr = lg.createRadialGradient(64, 64, 2, 64, 64, 64);
+  lr.addColorStop(0, 'rgba(255,255,255,1)'); lr.addColorStop(0.12, 'rgba(255,255,255,.9)'); lr.addColorStop(0.35, 'rgba(255,255,255,.25)'); lr.addColorStop(1, 'rgba(255,255,255,0)'); lg.fillStyle = lr; lg.fillRect(0, 0, 128, 128);
+  const ltex = new THREE.CanvasTexture(lc); CY.lampPos = []; for (const r of D.roads){ if (!['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'trunk'].includes(r.t)) continue; let acc = 0, side = 1;
+    for (let i = 0; i < r.p.length - 1; i++){ const [x0, z0] = r.p[i], [x1, z1] = r.p[i + 1], L = Math.hypot(x1 - x0, z1 - z0); if (!L) continue; const nx = -(z1 - z0) / L, nz = (x1 - x0) / L, off = (r.w || 6) / 2 + 1.2;
+      for (let d = 34 - acc; d < L; d += 34){ const x = x0 + (x1 - x0) * d / L, z = z0 + (z1 - z0) * d / L; CY.lampPos.push({ x: x + nx * off * side, z: z + nz * off * side, c: NEON[CY.lampPos.length % 3], y: null }); side = -side; } acc = (acc + L) % 34; } }
+  CY.lamps = []; const lgp = CY.lampG = new THREE.Group(); scene.add(lgp);
+  for (let i = 0; i < 70; i++){ const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: ltex, color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.scale.setScalar(4.5); m.visible = false; lgp.add(m); CY.lamps.push(m); }
   // luce sotto la Panda
   const gc = document.createElement('canvas'); gc.width = gc.height = 128; const gg = gc.getContext('2d'), rad = gg.createRadialGradient(64, 64, 4, 64, 64, 64); rad.addColorStop(0, 'rgba(34,230,255,1)'); rad.addColorStop(0.5, 'rgba(34,230,255,.35)'); rad.addColorStop(1, 'rgba(34,230,255,0)'); gg.fillStyle = rad; gg.fillRect(0, 0, 128, 128);
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 6.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -1521,10 +1529,15 @@ async function cyberPost(){ if (CY.comp || CY.loading) return; CY.loading = true
     addEventListener('resize', () => { const v = renderer.getSize(new THREE.Vector2()); comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(v.x, v.y); });
   } catch(e){ console.warn('bloom non disponibile', e); } CY.loading = false; }
 function setCyber(on){ CY.on = on; try { localStorage.setItem('cyber', on ? '1' : ''); } catch(_){} $('#cyBtn').textContent = 'Stile: ' + (on ? 'cyberpunk' : 'normale');
-  if (on){ cyberBuild(); cyberPost(); } CYU.value = on ? 1 : 0; if (CY.extra) CY.extra.visible = on && !(G.on && G.ready); if (CY.signs) CY.signs.visible = on; if (CY.glow) CY.glow.visible = on;
+  if (on){ cyberBuild(); cyberPost(); } CYU.value = on ? 1 : 0; if (CY.lampG) CY.lampG.visible = on; if (CY.extra) CY.extra.visible = on && !(G.on && G.ready); if (CY.signs) CY.signs.visible = on; if (CY.glow) CY.glow.visible = on;
   for (const q of CY.mats){ q.m.color.copy(q.c); if (on) q.m.color.multiply(col(q.m === NIGHT.facade ? '#4b4f86' : '#2b2c52')); }
 }
-function cyberStep(dt){ if (!CY.on) return; CY.t += dt; const goo = G.on && G.ready; if (CY.extra) CY.extra.visible = !goo;
+function cyberLamps(goo){ if (!CY.lamps || (CY.lT = (CY.lT || 0) - 1) > 0) return; CY.lT = 20; // ogni ~20 fotogrammi: i 70 lampioni piu vicini alla Panda
+  const near = CY.lampPos.map(p => [Math.hypot(p.x - car.x, p.z - car.z), p]).filter(q => q[0] < 320).sort((a, b) => a[0] - b[0]).slice(0, CY.lamps.length); let rays = 0;
+  CY.lamps.forEach((m, i) => { const q = near[i]; if (!q){ m.visible = false; return; } const p = q[1];
+    if (p.y === null){ if (goo){ if (rays++ > 8){ m.visible = false; return; } p.y = gLow(p.x, p.z); if (p.y == null){ p.y = null; m.visible = false; return; } } else p.y = groundH(p.x, p.z); }
+    m.position.set(p.x, p.y + 6.5, p.z); m.material.color.set(p.c); m.visible = true; }); }
+function cyberStep(dt){ if (!CY.on) return; CY.t += dt; const goo = G.on && G.ready; if (CY.extra) CY.extra.visible = !goo; cyberLamps(goo);
   if (goo && CY.signList && (CY.sT = (CY.sT || 0) - dt) <= 0){ CY.sT = 0.25; // in Google le insegne si appoggiano sulla mesh vera, poche alla volta
     for (let k = 0; k < 4; k++){ const sp = CY.signList[CY.sI = ((CY.sI || 0) + 1) % CY.signList.length]; const p = sp.position; if (Math.hypot(p.x - car.x, p.z - car.z) > 500) continue; const y = gLow(p.x, p.z); if (y != null) p.y = y + sp.userData.dy; } }
   scene.background = CY.sky || (CY.sky = cyberSky()); scene.fog.color.set('#2a0c3f'); scene.fog.near = Math.min(scene.fog.near, 60); scene.fog.far = Math.min(scene.fog.far, PLANE.on ? 1600 : 620);
@@ -1682,28 +1695,19 @@ try { if (localStorage.getItem('treeCut') === '0') TREE.on.value = 0; } catch(_)
 // stile cyberpunk sulla città di Google: colori scuri a due toni, finestre e fasce al neon sulle facciate, griglia luminosa a terra, fari della Panda
 const CYU = { value: 0 };
 const CYBER_GLSL = `
-if (uCyber > 0.0){
+if (uCyber > 0.0){ // solo atmosfera: niente finestre inventate, la mesh di Google resta com'è ma virata di notte al neon
   vec3 nrm = normalize(cross(dFdx(vWG), dFdy(vWG))); float ny = abs(nrm.y);
   vec3 c0 = diffuseColor.rgb; float lum = dot(c0, vec3(0.3, 0.59, 0.11)); float h = vWG.y - uCar.y; float dist = distance(vWG.xz, uCar.xz);
-  float leaf = step(c0.r * 1.06, c0.g) * step(c0.b, c0.g); // vegetazione: niente neon, solo scuro
-  vec3 base = mix(vec3(0.004, 0.002, 0.014), vec3(0.05, 0.018, 0.10), smoothstep(0.02, 0.6, lum));
-  base = mix(base, vec3(0.002, 0.012, 0.014), leaf);
-  // finestre: proiezione sugli assi (stabile anche se la mesh è storta), solo su pareti quasi verticali e sopra il piano terra
-  float wall = (1.0 - smoothstep(0.18, 0.32, ny)) * (1.0 - leaf) * step(2.8, h) * step(h, 45.0);
-  float u = abs(nrm.x) > abs(nrm.z) ? vWG.z : vWG.x;
-  vec2 cell = vec2(4.6, 3.6); vec2 f = fract(vec2(u, h) / cell); vec2 id = floor(vec2(u, h) / cell);
-  float rnd = fract(sin(dot(id + floor(vWG.xz / 60.0) * 7.0, vec2(12.9898, 78.233))) * 43758.5453);
-  vec2 aa = fwidth(vec2(u, h) / cell) * 1.5 + 0.02;
-  float inWin = smoothstep(0.25 - aa.x, 0.25 + aa.x, f.x) * (1.0 - smoothstep(0.7 - aa.x, 0.7 + aa.x, f.x)) * smoothstep(0.3 - aa.y, 0.3 + aa.y, f.y) * (1.0 - smoothstep(0.78 - aa.y, 0.78 + aa.y, f.y));
-  float far = 1.0 - smoothstep(0.35, 0.8, max(aa.x, aa.y)); // dove le finestre diventerebbero puntini, sfumano
-  float lit = wall * inWin * step(0.62, rnd) * far * (1.0 - smoothstep(220.0, 450.0, dist) * 0.7);
-  vec3 neon = rnd < 0.8 ? vec3(1.0, 0.12, 0.75) : rnd < 0.92 ? vec3(0.08, 0.75, 1.0) : vec3(0.55, 0.2, 1.0);
-  // griglia a terra: solo su superfici piane all'altezza della strada, sottile
-  float flat_ = smoothstep(0.93, 0.98, ny) * step(h, 1.2) * (1.0 - leaf) * (1.0 - smoothstep(60.0, 180.0, dist));
-  vec2 g = abs(fract(vWG.xz / 18.0) - 0.5) * 18.0; vec2 gw = fwidth(vWG.xz) * 1.2 + 0.06;
-  float grid = flat_ * max(smoothstep(9.0 - gw.x - 0.08, 9.0, g.x), smoothstep(9.0 - gw.y - 0.08, 9.0, g.y));
-  vec2 dv = vWG.xz - uCar.xz; float cone = smoothstep(0.84, 0.97, dot(dv / max(dist, 0.001), uDir)) * (1.0 - smoothstep(6.0, 55.0, dist)) * step(h, 6.0);
-  vec3 cy = base * (1.0 + cone * 6.0) + neon * lit * 0.8 + vec3(0.35, 0.08, 0.9) * grid * 0.15;
+  float leaf = step(c0.r * 1.06, c0.g) * step(c0.b, c0.g);
+  vec3 cy = mix(vec3(0.004, 0.003, 0.014), vec3(0.06, 0.025, 0.12), pow(clamp(lum, 0.0, 1.0), 0.85));
+  cy = mix(cy, vec3(0.003, 0.016, 0.02) + c0 * 0.04, leaf * 0.75);
+  float ground = smoothstep(0.9, 0.97, ny) * step(h, 1.5) * (1.0 - leaf);
+  float n = 0.5 + 0.5 * sin(vWG.x * 0.37 + sin(vWG.z * 0.23) * 2.0) * sin(vWG.z * 0.31 + sin(vWG.x * 0.19) * 2.0);
+  cy += ground * mix(vec3(0.03, 0.008, 0.055), vec3(0.012, 0.03, 0.05), n) * (0.5 + 0.5 * n); // asfalto bagnato a chiazze
+  float wall = 1.0 - smoothstep(0.25, 0.45, ny);
+  cy += wall * (1.0 - smoothstep(0.0, 6.0, h)) * step(-0.5, h) * vec3(0.05, 0.008, 0.045) * (1.0 - smoothstep(80.0, 250.0, dist)); // muri bassi illuminati dai neon della strada
+  vec2 dv = vWG.xz - uCar.xz; float cone = smoothstep(0.84, 0.97, dot(dv / max(dist, 0.001), uDir)) * (1.0 - smoothstep(6.0, 60.0, dist)) * step(h, 6.0);
+  cy += cone * vec3(0.22, 0.34, 0.48) * (0.15 + 0.4 * ground);
   diffuseColor.rgb = mix(diffuseColor.rgb, cy, uCyber);
 }`;
 function treeCut(mat){ // scarta i pixel verdi sopra 2,5 m dalla Panda entro 70 m: chiome via, facciate e strade restano
