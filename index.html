@@ -214,7 +214,7 @@ body.free #dash{grid-template-columns:auto;width:auto;min-width:170px;text-align
 <div id="opt" class="card" role="dialog" aria-label="Opzioni" hidden><div class="optHead"><b>Opzioni</b><button class="btn" id="optClose" aria-label="Chiudi opzioni">✕</button></div>
   <p class="optSec">Partita</p><div class="optGrid"><button class="btn" id="modeBtn">Modalità: storia</button><button class="btn" id="mapBtn">🗺 Mappa</button><button class="btn" id="tutBtn">Tutorial</button><button class="btn" id="newBtn">Nuova partita</button><button class="btn" id="installBtn" hidden>📲 Installa app</button></div>
   <p class="optSec">Guida</p><div class="optGrid"><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="flyBtn">✈️ Vola su Lugo</button></div>
-  <p class="optSec">Mondo</p><div class="optGrid"><button class="btn" id="nightBtn">Notte</button><button class="btn" id="wxBtn">Meteo: sereno</button><button class="btn" id="trafBtn">Traffico: sì</button><button class="btn" id="evBtn">Eventi: sì</button></div>
+  <p class="optSec">Mondo</p><div class="optGrid"><button class="btn" id="nightBtn">Notte</button><button class="btn" id="wxBtn">Meteo: sereno</button><button class="btn" id="trafBtn">Traffico: sì</button><button class="btn" id="evBtn">Eventi: sì</button><button class="btn" id="cyBtn" style="grid-column:1/-1">Stile: normale</button></div>
   <p class="optInfo" id="optFines"></p>
   <p class="optKeys">Tasti: <kbd>C</kbd> camera · <kbd>R</kbd> rimettimi in strada · <kbd>N</kbd> luce · <kbd>O</kbd> opzioni · <kbd>M</kbd> mappa · <kbd>F</kbd> vola/atterra · <kbd>Shift+Q</kbd> dettaglio Google · <kbd>Shift+T</kbd> alberi</p></div></div>
 <div id="mapWrap" class="card" title="Tocca per ingrandire"><canvas id="mini" width="340" height="340"></canvas></div>
@@ -1283,7 +1283,7 @@ for (const id of ['wheelBtn', 'flyBtn', 'mapBtn', 'tutBtn', 'installBtn']) $('#'
 addEventListener('keydown', e => { if (!started || ENC.on) return; if (e.code === 'KeyO'){ setOpt($('#opt').hidden); e.preventDefault(); } else if (e.code === 'Escape' && !$('#opt').hidden){ setOpt(false); e.preventDefault(); } });
 $('#wheelBtn').onclick = openWheel; $('#nightBtn').onclick = () => { nextLight(); NIGHT.tT = 0; }; $('#wxBtn').onclick = () => nextWx();
 /* manda al telefono i pulsanti cliccabili visibili sullo schermo, cosi si toccano dal volante */
-const MIRROR = ['tutNext', 'tutSkip', 'fmClose', 'fmMe', 'fmClear', 'optBtn', 'optClose', 'modeBtn', 'mapBtn', 'tutBtn', 'camBtn', 'resetBtn', 'nightBtn', 'wxBtn', 'trafBtn', 'evBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'landBtn', 'flyBtn'];
+const MIRROR = ['tutNext', 'tutSkip', 'fmClose', 'fmMe', 'fmClear', 'optBtn', 'optClose', 'modeBtn', 'mapBtn', 'tutBtn', 'camBtn', 'resetBtn', 'nightBtn', 'wxBtn', 'trafBtn', 'evBtn', 'cyBtn', 'endBtn', 'encRide', 'encTalk', 'encRun', 'pickBtn', 'dropBtn', 'landBtn', 'flyBtn'];
 setInterval(() => { const c = PHONE.conn; if (!PHONE.on || !c?.open) return;
   const btns = MIRROR.map(id => document.getElementById(id)).filter(el => el && el.offsetParent !== null && getComputedStyle(el).display !== 'none')
     .map(el => ({ id: el.id, t: el.textContent.replace(/\s*\(E\)\s*$/, '').trim(), big: el.id.startsWith('enc') }));
@@ -1474,13 +1474,64 @@ function render(dt, time){
     if (tmin < 1){ const f = Math.max(0.18, tmin - 0.06); camPos.x = ax + (camPos.x - ax) * f; camPos.z = az + (camPos.z - az) * f; camPos.y = Math.max(camPos.y, car.y + 2.6 + (1 - f) * 2.5); } }
   TREE.car.value.set(car.x, car.y, car.z); camera.position.copy(camPos); look.set(car.x + fx * 4, 1.2 + car.y, car.z + fz * 4); camera.lookAt(look); }
   const t = curTarget();
-  friendsRender(dt, time); nightStep(dt); wxStep(dt); trafficStep(dt, time); if (started && !ENC.on && !PLANE.on && !FM.on) eventsStep(dt, time); if (WP && FREE && !WP.f && Math.hypot(WP.x - car.x, WP.z - car.z) < 18){ WP = null; toast('Sei arrivato alla tappa', 1.8); } if (WP?.f && aboard(WP.f)) WP = null; if (PLANE.on){ scene.fog.far *= 3.2; scene.fog.near *= 3.5; }
+  friendsRender(dt, time); nightStep(dt); wxStep(dt); trafficStep(dt, time); if (started && !ENC.on && !PLANE.on && !FM.on) eventsStep(dt, time); if (WP && FREE && !WP.f && Math.hypot(WP.x - car.x, WP.z - car.z) < 18){ WP = null; toast('Sei arrivato alla tappa', 1.8); } if (WP?.f && aboard(WP.f)) WP = null; if (PLANE.on){ scene.fog.far *= 3.2; scene.fog.near *= 3.5; } cyberStep(dt);
   if (t && G.on && G.ready && (ringT -= dt) <= 0){ ringT = 0.5; G.ray.set(new THREE.Vector3(t.x, 3000, t.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000; const h = G.ray.intersectObject(G.tiles.group, true)[0]; if (h) ring.position.y = h.point.y + 0.4; }
   ring.visible = !!t; if (t){ ring.position.x = t.x; ring.position.z = t.z; } arrow.visible = !!t && !PLANE.on; if (t){ arrow.position.set(car.x, car.y + 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, car.y + 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
   for (const s of labels) s.visible = Math.hypot(s.position.x - car.x, s.position.z - car.z) < 320;
   if (G.tiles){ camera.updateMatrixWorld(); G.tiles.update(); if (G.purge) tilesPurge(dt); }
-  renderer.render(scene, camera);
+  if (CY.on && CY.comp) CY.comp.render(); else renderer.render(scene, camera);
 }
+
+/* ================= STILE CYBERPUNK (solo modalità OSM) ================= */
+const CY = { on: false, built: false, mats: [], extra: null, comp: null, bloom: null, t: 0 };
+const NEON = ['#ff2bd6', '#22e6ff', '#b14bff', '#ff8a1f', '#39ff9a', '#ff3355'];
+function cyberSky(){ const c = document.createElement('canvas'); c.width = 2; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#05030f'); gr.addColorStop(0.55, '#1a0833'); gr.addColorStop(0.8, '#5a1257'); gr.addColorStop(1, '#ff3d7f'); g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function neonSign(text, color){ const c = document.createElement('canvas'), g = c.getContext('2d'); g.font = '800 64px Rubik, sans-serif'; const w = Math.min(1024, Math.ceil(g.measureText(text).width) + 60); c.width = w; c.height = 110;
+  g.font = '800 64px Rubik, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(8,2,20,.55)'; g.fillRect(0, 0, w, 110);
+  g.strokeStyle = color; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, 98); g.shadowColor = color; g.shadowBlur = 18; g.fillStyle = '#fff'; g.fillText(text, w / 2, 58); g.fillStyle = color; g.globalAlpha = 0.6; g.fillText(text, w / 2, 58);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); sp.scale.set(w / 110 * 2.6, 2.6, 1); return sp; }
+function cyberBuild(){ if (CY.built || !D) return; CY.built = true; const g = CY.extra = new THREE.Group(); g.visible = false; scene.add(g); const sg = CY.signs = new THREE.Group(); scene.add(sg); CY.signList = [];
+  world.traverse(o => { if (o.isMesh && o.material && !CY.mats.some(m => m.m === o.material)) CY.mats.push({ m: o.material, c: o.material.color.clone(), e: o.material.emissive?.clone() }); });
+  // contorni al neon degli edifici
+  const wm = NIGHT.facade && world.children.find(o => o.material === NIGHT.facade);
+  if (wm){ const eg = new THREE.EdgesGeometry(wm.geometry, 35); const pos = eg.attributes.position, col = new Float32Array(pos.count * 3), A = new THREE.Color('#22e6ff'), B = new THREE.Color('#ff2bd6');
+    for (let i = 0; i < pos.count; i += 2){ const y = Math.max(pos.getY(i), pos.getY(i + 1)), k = Math.min(1, y / 22), c = A.clone().lerp(B, k); for (const j of [i, i + 1]) col.set([c.r, c.g, c.b], j * 3); }
+    eg.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85 }))); }
+  // bordi delle strade al neon
+  const pts = [], cols = [], cMain = new THREE.Color('#ff2bd6'), cRes = new THREE.Color('#5b3dff');
+  for (const r of D.roads){ if (!r.p || r.p.length < 2) continue; const main = ['primary', 'secondary', 'tertiary', 'trunk'].includes(r.t), c = main ? cMain : cRes, hw = (r.w || 6) / 2;
+    if (!main && r.t !== 'residential' && r.t !== 'unclassified') continue;
+    for (let i = 0; i < r.p.length - 1; i++){ const [x0, z0] = r.p[i], [x1, z1] = r.p[i + 1], L = Math.hypot(x1 - x0, z1 - z0) || 1, nx = -(z1 - z0) / L * hw, nz = (x1 - x0) / L * hw;
+      for (const sd of [1, -1]){ pts.push(x0 + nx * sd, groundH(x0, z0) + 0.09, z0 + nz * sd, x1 + nx * sd, groundH(x1, z1) + 0.09, z1 + nz * sd); cols.push(c.r, c.g, c.b, c.r, c.g, c.b); } } }
+  const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); rg.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  g.add(new THREE.LineSegments(rg, new THREE.LineBasicMaterial({ vertexColors: true })));
+  // insegne al neon su bar, monumenti e quartieri
+  let n = 0; for (const p of D.pois){ if (!['bar', 'storia', 'place', 'metano'].includes(p.k) || !p.n) continue; const sp = neonSign(p.k === 'metano' ? 'METANO' : p.n.toUpperCase().slice(0, 22), NEON[n++ % NEON.length]); sp.userData.dy = p.k === 'place' ? 26 : 11; sp.position.set(p.x, groundH(p.x, p.z) + sp.userData.dy, p.z); sg.add(sp); CY.signList.push(sp); }
+  // luce sotto la Panda
+  const gc = document.createElement('canvas'); gc.width = gc.height = 128; const gg = gc.getContext('2d'), rad = gg.createRadialGradient(64, 64, 4, 64, 64, 64); rad.addColorStop(0, 'rgba(34,230,255,1)'); rad.addColorStop(0.5, 'rgba(34,230,255,.35)'); rad.addColorStop(1, 'rgba(34,230,255,0)'); gg.fillStyle = rad; gg.fillRect(0, 0, 128, 128);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 6.5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glow.position.y = 0.06; glow.visible = false; panda.g.add(glow); CY.glow = glow; }
+async function cyberPost(){ if (CY.comp || CY.loading) return; CY.loading = true;
+  try { const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass', 'OutputPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
+    const comp = new EffectComposer(renderer); comp.addPass(new RenderPass(scene, camera)); const sz = renderer.getSize(new THREE.Vector2()), low = matchMedia('(pointer:coarse)').matches;
+    CY.bloom = new UnrealBloomPass(new THREE.Vector2(sz.x / (low ? 3 : 2), sz.y / (low ? 3 : 2)), 0.75, 0.5, 0.55); comp.addPass(CY.bloom); comp.addPass(new OutputPass());
+    comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(sz.x, sz.y); CY.comp = comp;
+    addEventListener('resize', () => { const v = renderer.getSize(new THREE.Vector2()); comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(v.x, v.y); });
+  } catch(e){ console.warn('bloom non disponibile', e); } CY.loading = false; }
+function setCyber(on){ CY.on = on; try { localStorage.setItem('cyber', on ? '1' : ''); } catch(_){} $('#cyBtn').textContent = 'Stile: ' + (on ? 'cyberpunk' : 'normale');
+  if (on){ cyberBuild(); cyberPost(); } CYU.value = on ? 1 : 0; if (CY.extra) CY.extra.visible = on && !(G.on && G.ready); if (CY.signs) CY.signs.visible = on; if (CY.glow) CY.glow.visible = on;
+  for (const q of CY.mats){ q.m.color.copy(q.c); if (on) q.m.color.multiply(col(q.m === NIGHT.facade ? '#4b4f86' : '#2b2c52')); }
+}
+function cyberStep(dt){ if (!CY.on) return; CY.t += dt; const goo = G.on && G.ready; if (CY.extra) CY.extra.visible = !goo;
+  if (goo && CY.signList && (CY.sT = (CY.sT || 0) - dt) <= 0){ CY.sT = 0.25; // in Google le insegne si appoggiano sulla mesh vera, poche alla volta
+    for (let k = 0; k < 4; k++){ const sp = CY.signList[CY.sI = ((CY.sI || 0) + 1) % CY.signList.length]; const p = sp.position; if (Math.hypot(p.x - car.x, p.z - car.z) > 500) continue; const y = gLow(p.x, p.z); if (y != null) p.y = y + sp.userData.dy; } }
+  scene.background = CY.sky || (CY.sky = cyberSky()); scene.fog.color.set('#2a0c3f'); scene.fog.near = Math.min(scene.fog.near, 60); scene.fog.far = Math.min(scene.fog.far, PLANE.on ? 1600 : 620);
+  hemi.color.set('#6a5cff'); hemi.groundColor.set('#ff2bd6'); hemi.intensity = 0.55; sun.color.set('#ff5fd1'); sun.intensity = 0.35;
+  if (NIGHT.facade){ NIGHT.facade.emissive.set('#ff4fd8').multiplyScalar(0.9 + Math.sin(CY.t * 2.1) * 0.05); }
+  if (CY.glow) CY.glow.material.opacity = 0.4 + Math.sin(CY.t * 4) * 0.1; }
+$('#cyBtn').onclick = () => setCyber(!CY.on);
 
 /* ================= MAPPA GRANDE stile GTA ================= */
 const FM = { on: false, cx: 0, cz: 0, s: 0.5, ptr: new Map(), moved: 0, pinch: 0 }, fmc = $('#fmapC'), fg = fmc.getContext('2d');
@@ -1628,11 +1679,30 @@ function gWall(x, z, y, h, dir){ const d = new THREE.Vector3(Math.sin(h) * dir, 
   return n === 2; }
 const TREE = { car: { value: new THREE.Vector3() }, on: { value: 0 } };
 try { if (localStorage.getItem('treeCut') === '0') TREE.on.value = 0; } catch(_){}
+// stile cyberpunk sulla città di Google: colori scuri a due toni, finestre e fasce al neon sulle facciate, griglia luminosa a terra, fari della Panda
+const CYU = { value: 0 };
+const CYBER_GLSL = `
+if (uCyber > 0.0){
+  vec3 nrm = normalize(cross(dFdx(vWG), dFdy(vWG))); float wall = 1.0 - smoothstep(0.55, 0.8, abs(nrm.y));
+  float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float h = vWG.y - uCar.y; float dist = distance(vWG.xz, uCar.xz);
+  vec3 base = mix(vec3(0.004, 0.002, 0.014), vec3(0.05, 0.018, 0.10), smoothstep(0.02, 0.6, lum));
+  vec2 tg = normalize(vec2(-nrm.z, nrm.x) + 1e-5); float u = dot(vWG.xz, tg);
+  vec2 wc = vec2(floor(u / 3.4), floor(h / 3.3)); float rnd = fract(sin(dot(wc, vec2(12.9898, 78.233)) + floor(vWG.x / 40.0) * 3.1) * 43758.5453);
+  float inWin = step(0.22, fract(u / 3.4)) * step(fract(u / 3.4), 0.72) * step(0.25, fract(h / 3.3)) * step(fract(h / 3.3), 0.8);
+  float lit = wall * step(2.6, h) * inWin * step(0.45, rnd) * (1.0 - smoothstep(180.0, 420.0, dist) * 0.6);
+  vec3 neon = rnd < 0.62 ? vec3(1.0, 0.12, 0.75) : rnd < 0.82 ? vec3(0.08, 0.75, 1.0) : vec3(0.55, 0.2, 1.0);
+  float band = wall * step(3.0, h) * (1.0 - smoothstep(0.0, 0.05, abs(fract(h / 9.9) - 0.5))) * step(0.5, fract(sin(floor(u / 25.0)) * 9871.3));
+  float gl = (1.0 - wall) * step(h, 1.8) * (1.0 - smoothstep(100.0, 280.0, dist));
+  float grid = gl * max(smoothstep(0.0, 0.3, abs(fract(vWG.x / 16.0) - 0.5) * 16.0 - 7.7), smoothstep(0.0, 0.3, abs(fract(vWG.z / 16.0) - 0.5) * 16.0 - 7.7));
+  vec2 dv = vWG.xz - uCar.xz; float cone = smoothstep(0.84, 0.97, dot(dv / max(dist, 0.001), uDir)) * (1.0 - smoothstep(6.0, 55.0, dist)) * step(h, 6.0);
+  vec3 cy = base * (1.0 + cone * 6.0) + neon * (lit * 0.85 + band * 1.2) + vec3(0.35, 0.08, 0.9) * grid * 0.35;
+  diffuseColor.rgb = mix(diffuseColor.rgb, cy, uCyber);
+}`;
 function treeCut(mat){ // scarta i pixel verdi sopra 2,5 m dalla Panda entro 70 m: chiome via, facciate e strade restano
-  mat.onBeforeCompile = sh => { sh.uniforms.uCar = TREE.car; sh.uniforms.uTree = TREE.on; sh.uniforms.uNight = NIGHT.u; sh.uniforms.uDir = NIGHT.dir; sh.uniforms.uDim = WX.dim; sh.uniforms.uPool = NIGHT.pool;
+  mat.onBeforeCompile = sh => { sh.uniforms.uCar = TREE.car; sh.uniforms.uTree = TREE.on; sh.uniforms.uNight = NIGHT.u; sh.uniforms.uDir = NIGHT.dir; sh.uniforms.uDim = WX.dim; sh.uniforms.uPool = NIGHT.pool; sh.uniforms.uCyber = CYU;
     sh.vertexShader = 'varying vec3 vWG;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvWG = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = 'varying vec3 vWG;\nuniform vec3 uCar;\nuniform float uTree;\nuniform float uNight;\nuniform vec2 uDir;\nuniform float uDim;\nuniform vec4 uPool;\n' + sh.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\ndiffuseColor.rgb *= 1.0 - uDim;\nif (uNight > 0.0){ vec2 dv = vWG.xz - uCar.xz; float dd = length(dv); float cone = smoothstep(0.84, 0.97, dot(dv / max(dd, 0.001), uDir)) * (1.0 - smoothstep(6.0, 60.0, dd)) * step(vWG.y - uCar.y, 6.0) * (1.0 - min(uPool.w * 9.0, 1.0)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float win = step(0.62, lum) * step(3.0, vWG.y - uCar.y) * 0.5; float pool = uPool.w > 0.0 ? uPool.w * (1.0 - smoothstep(uPool.z * 0.35, max(uPool.z, 1.0), distance(vWG.xz, uPool.xy))) : 0.0; diffuseColor.rgb *= mix(1.0, 0.16 + cone * 1.15 + win + pool * 1.1, uNight); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.88, 1.15), uNight * (1.0 - cone)); }\nif (uTree > 0.5 && vWG.y - uCar.y > 2.5 && distance(vWG.xz, uCar.xz) < 70.0){ vec3 c = diffuseColor.rgb; if (c.g > c.r * 1.08 && c.g > c.b * 1.02) discard; }'); };
+    sh.fragmentShader = 'varying vec3 vWG;\nuniform vec3 uCar;\nuniform float uTree;\nuniform float uNight;\nuniform vec2 uDir;\nuniform float uDim;\nuniform vec4 uPool;\nuniform float uCyber;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+      '#include <map_fragment>\ndiffuseColor.rgb *= 1.0 - uDim;\nif (uNight > 0.0){ vec2 dv = vWG.xz - uCar.xz; float dd = length(dv); float cone = smoothstep(0.84, 0.97, dot(dv / max(dd, 0.001), uDir)) * (1.0 - smoothstep(6.0, 60.0, dd)) * step(vWG.y - uCar.y, 6.0) * (1.0 - min(uPool.w * 9.0, 1.0)); float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); float win = step(0.62, lum) * step(3.0, vWG.y - uCar.y) * 0.5; float pool = uPool.w > 0.0 ? uPool.w * (1.0 - smoothstep(uPool.z * 0.35, max(uPool.z, 1.0), distance(vWG.xz, uPool.xy))) : 0.0; diffuseColor.rgb *= mix(1.0, 0.16 + cone * 1.15 + win + pool * 1.1, uNight); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.8, 0.88, 1.15), uNight * (1.0 - cone)); }\nif (uTree > 0.5 && vWG.y - uCar.y > 2.5 && distance(vWG.xz, uCar.xz) < 70.0){ vec3 c = diffuseColor.rgb; if (c.g > c.r * 1.08 && c.g > c.b * 1.02) discard; }' + CYBER_GLSL); };
   mat.customProgramCacheKey = () => 'treecut'; return mat; }
 addEventListener('keydown', e => { if (e.shiftKey && e.code === 'KeyT'){ TREE.on.value = 1 - TREE.on.value; try { localStorage.setItem('treeCut', String(TREE.on.value)); } catch(_){} toast(TREE.on.value ? 'Alberi vicini nascosti' : 'Alberi visibili', 1.5); } });
 function gH(x, z, y, step = 0.9){ // quota del terreno della mesh sotto (x,z), cercando poco sopra la Panda
@@ -1707,7 +1777,7 @@ function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.di
     const launch = S => { FREE = $('#free').checked; try { localStorage.setItem('freeMode', FREE ? '1' : ''); } catch(_){}
       if (S) restoreGame(S);
       else if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; if ($('#spawn').value) spawnNear($('#spawn').value); } else if (FRIENDS.length) storyStart(LASTPACK);
-      modeLabel(); let tdone = false; try { tdone = !!localStorage.getItem('tutDone'); } catch(_){} if (!tdone) setTimeout(tutStart, 1800);
+      modeLabel(); try { if (localStorage.getItem('cyber')) setCyber(true); } catch(_){} let tdone = false; try { tdone = !!localStorage.getItem('tutDone'); } catch(_){} if (!tdone) setTimeout(tutStart, 1800);
       const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true; setNight(NIGHT.mode); setWx(WX.mode);
       if (tk){ try { localStorage.setItem('cesiumToken', tk); } catch(_){} toast('Carico la città Google 3D…', 3); startGoogle(tk).catch(e => { toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); }); }
       else toast(S ? 'Bentornato!' : FREE ? 'Brum brum! Giro libero per Lugo' : 'Brum brum. Metano in riserva!', 2.2); saveGame(); };
