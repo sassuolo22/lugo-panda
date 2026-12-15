@@ -222,7 +222,7 @@ body.free #dash{grid-template-columns:auto;width:auto;min-width:170px;text-align
 <div id="tools"><button class="btn ico" id="camBtn" data-ico="📷" aria-label="Camera">Camera</button><button class="btn ico" id="resetBtn" data-ico="↺" aria-label="Rimettimi in strada">Rimettimi in strada</button><button class="btn ico" id="optBtn" data-ico="☰" aria-expanded="false" aria-controls="opt">☰ Opzioni</button><button class="btn" id="dropBtn" style="display:none">Fai scendere</button><button class="btn" id="landBtn" style="display:none;background:#2f8f7a;color:#fff">🛬 Atterra</button></div>
 <div id="opt" class="card" role="dialog" aria-label="Opzioni" hidden><div class="optHead"><b>Opzioni</b><button class="btn" id="optClose" aria-label="Chiudi opzioni">✕</button></div>
   <p class="optSec">Partita</p><div class="optGrid"><button class="btn" id="modeBtn">Modalità: storia</button><button class="btn" id="mapBtn">🗺 Mappa</button><button class="btn" id="tutBtn">Tutorial</button><button class="btn" id="newBtn">Nuova partita</button><button class="btn" id="installBtn" hidden>📲 Installa app</button></div>
-  <p class="optSec">Guida</p><div class="optGrid"><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="flyBtn">✈️ Vola su Lugo</button></div>
+  <p class="optSec">Guida</p><div class="optGrid"><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="flyBtn">✈️ Vola su Lugo</button><button class="btn" id="neonBtn" style="grid-column:1/-1">🏍️ Livello extra: Città Neon</button></div>
   <p class="optSec">Mondo</p><div class="optGrid"><button class="btn" id="nightBtn">Notte</button><button class="btn" id="wxBtn">Meteo: sereno</button><button class="btn" id="trafBtn">Traffico: sì</button><button class="btn" id="evBtn">Eventi: sì</button><button class="btn" id="cyBtn" style="grid-column:1/-1">Città: Google 3D</button></div>
   <p class="optInfo" id="optFines"></p>
   <p class="optKeys">Tasti: <kbd>C</kbd> camera · <kbd>R</kbd> rimettimi in strada · <kbd>N</kbd> luce · <kbd>O</kbd> opzioni · <kbd>M</kbd> mappa · <kbd>F</kbd> vola/atterra · <kbd>Shift+Q</kbd> dettaglio Google · <kbd>Shift+T</kbd> alberi</p></div></div>
@@ -1176,6 +1176,7 @@ function planeCam(dt){ const P = PLANE; if (P.dead > 0){ NIGHT.pool.value.w = 0;
   const fx = Math.sin(P.h), fz = Math.cos(P.h), dist = camMode === 2 ? 0 : camMode === 1 ? 26 : 16, up = camMode === 2 ? 120 : camMode === 1 ? 9 : 4.5;
   PCAM.set(P.x - fx * dist, P.y + up, P.z - fz * dist + (camMode === 2 ? 40 : 0)); if (!camPos.lengthSq() || camPos.distanceTo(PCAM) > 200) camPos.copy(PCAM); camPos.lerp(PCAM, 1 - Math.exp(-dt * 4));
   TREE.car.value.set(P.x, -999, P.z); camera.position.copy(camPos); look.set(P.x + fx * 10, P.y + 1, P.z + fz * 10); camera.lookAt(look); }
+$('#neonBtn').onclick = () => { saveGame(); location.href = 'neon.html'; };
 $('#flyBtn').onclick = () => PLANE.on ? land() : takeOff(); $('#landBtn').onclick = land;
 addEventListener('keydown', e => { if (e.code === 'KeyF' && started && !ENC.on){ PLANE.on ? land() : takeOff(); } });
 
