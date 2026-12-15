@@ -1603,19 +1603,29 @@ function neoBuild(){ if (NEO.built || !D) return; NEO.built = true;
   const dash = [], lamps = [], edge = [];
   for (const r of D.roads){ if (!DRIVE.has(r.t) || !r.p) continue; let acc = 0;
     for (let i = 0; i < r.p.length - 1; i++){ const [x0, z0] = r.p[i], [x1, z1] = r.p[i + 1], Ls = Math.hypot(x1 - x0, z1 - z0); if (!Ls) continue; const ux = (x1 - x0) / Ls, uz = (z1 - z0) / Ls, hf = r.b ? roadH : groundH;
-      if (r.w >= 5) for (const sd of [1, -1]){ const ox = -uz * (r.w / 2 - 0.35) * sd, oz = ux * (r.w / 2 - 0.35) * sd; edge.push(x0 + ox, hf(x0 + ox, z0 + oz) + 0.36, z0 + oz, x1 + ox, hf(x1 + ox, z1 + oz) + 0.36, z1 + oz); }
-      if (r.w >= 6) for (let d = (6 - acc % 6); d < Ls; d += 6){ const x = x0 + ux * d, z = z0 + uz * d, y = hf(x, z) + 0.41; dash.push(x, y, z, x + ux * 2.6, hf(x + ux * 2.6, z + uz * 2.6) + 0.41, z + uz * 2.6); }
       for (let d = (40 - acc % 40); d < Ls; d += 40){ const x = x0 + ux * d, z = z0 + uz * d, o = r.w / 2 + 0.8, sd = lamps.length % 2 ? 1 : -1; lamps.push([x - uz * o * sd, z + ux * o * sd]); }
       acc += Ls; } }
-  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(dash, 3)); world.add(new THREE.LineSegments(dg, new THREE.LineBasicMaterial({ color: '#d8d2c4' })));
   // carreggiata leggibile: asfalto bagnato blu-grigio, bordi bianchi spessi, marciapiedi più chiari
   const offL = (L, o) => L.map((q, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [q[0] - dz / l * o, q[1] + dx / l * o]; });
-  const RB2 = new Builder();
-  for (const r of D.roads){ if (!DRIVE.has(r.t) || r.t === 'track' || !r.p || r.p.length < 2) continue; const hf = r.b ? roadH : groundH, w = r.w || 5;
+  const RB2 = new Builder(), DR = D.roads.filter(r => DRIVE.has(r.t) && r.t !== 'track' && r.p && r.p.length > 1);
+  // incroci: i punti condivisi da più strade; bordi, marciapiedi e tratteggi si interrompono lì intorno cosi non si sovrappongono
+  const jk = (x, z) => Math.round(x) + ',' + Math.round(z), cnt = new Map(); DR.forEach(r => new Set(r.p.map(q => jk(q[0], q[1]))).forEach(k => cnt.set(k, (cnt.get(k) || 0) + 1)));
+  const J = []; DR.forEach(r => r.p.forEach((q, i) => { const k = jk(q[0], q[1]); if ((cnt.get(k) > 1 || (i > 0 && i < r.p.length - 1 && false)) && !J.some(j => j.k === k)) J.push({ k, x: q[0], z: q[1], w: 0 }); }));
+  const jh = new Map(); J.forEach(j => { const c = Math.floor(j.x / 30) + ',' + Math.floor(j.z / 30); if (!jh.has(c)) jh.set(c, []); jh.get(c).push(j); });
+  DR.forEach(r => r.p.forEach(q => { const k = jk(q[0], q[1]); const j = (jh.get(Math.floor(q[0] / 30) + ',' + Math.floor(q[1] / 30)) || []).find(j => j.k === k); if (j) j.w = Math.max(j.w, r.w || 5); }));
+  const nearJ = (x, z) => { const cx = Math.floor(x / 30), cz = Math.floor(z / 30); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const j of jh.get((cx + a) + ',' + (cz + b)) || []) if (Math.hypot(j.x - x, j.z - z) < j.w / 2 + 3.2) return true; return false; };
+  const clip = L => { const runs = []; let cur = []; for (let i = 0; i < L.length - 1; i++){ const [ax, az] = L[i], [bx, bz] = L[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.5));
+      for (let k = 0; k <= n; k++){ if (k === 0 && i > 0) continue; const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; if (nearJ(x, z)){ if (cur.length > 1) runs.push(cur); cur = []; } else cur.push([x, z]); } } if (cur.length > 1) runs.push(cur); return runs; };
+  NEO.clip = clip;
+  for (const r of DR){ const hf = r.b ? roadH : groundH, w = r.w || 5;
     RB2.ribbon(r.p, w, 0.37, col('#1d2030'), hf);
-    if (w >= 5) for (const sd of [1, -1]){ RB2.ribbon(offL(r.p, sd * (w / 2 - 0.3)), 0.2, 0.39, col('#bdbacb'), hf); if (!r.b && w >= 6) RB2.ribbon(offL(r.p, sd * (w / 2 + 0.9)), 1.7, 0.42, col('#33354a'), hf); } }
+    if (w >= 5) for (const run of clip(r.p)) for (const sd of [1, -1]){ RB2.ribbon(offL(run, sd * (w / 2 - 0.3)), 0.2, 0.39, col('#bdbacb'), hf); if (!r.b && w >= 6) RB2.ribbon(offL(run, sd * (w / 2 + 0.9)), 1.7, 0.42, col('#33354a'), hf); } }
+  // tratteggio centrale ogni 6 m, solo fuori dagli incroci
+  for (const r of DR){ if ((r.w || 5) < 6) continue; const hf = r.b ? roadH : groundH; for (const run of clip(r.p)){ let acc = 0;
+    for (let i = 0; i < run.length - 1; i++){ const [x0, z0] = run[i], [x1, z1] = run[i + 1], Ls = Math.hypot(x1 - x0, z1 - z0); if (!Ls) continue; const ux = (x1 - x0) / Ls, uz = (z1 - z0) / Ls;
+      for (let d = (6 - acc % 6) % 6; d + 2.6 < Ls; d += 6){ const x = x0 + ux * d, z = z0 + uz * d; dash.push(x, hf(x, z) + 0.41, z, x + ux * 2.6, hf(x + ux * 2.6, z + uz * 2.6) + 0.41, z + uz * 2.6); } acc += Ls; } } }
+  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(dash, 3)); world.add(new THREE.LineSegments(dg, new THREE.LineBasicMaterial({ color: '#d8d2c4' })));
   const rm = RB2.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); world.add(rm);
-  const eg2 = new THREE.BufferGeometry(); eg2.setAttribute('position', new THREE.Float32BufferAttribute(edge, 3)); world.add(new THREE.LineSegments(eg2, new THREE.LineBasicMaterial({ color: '#9fa6c8' })));
   const lc = document.createElement('canvas'); lc.width = lc.height = 64; const lg = lc.getContext('2d'), lr = lg.createRadialGradient(32, 32, 1, 32, 32, 32); lr.addColorStop(0, 'rgba(255,255,255,1)'); lr.addColorStop(0.2, 'rgba(255,220,170,.8)'); lr.addColorStop(1, 'rgba(255,160,60,0)'); lg.fillStyle = lr; lg.fillRect(0, 0, 64, 64);
   const lampTex = new THREE.CanvasTexture(lc), poleG = new THREE.BoxGeometry(0.12, 6, 0.12).translate(0, 3, 0), poleM = new THREE.MeshBasicMaterial({ color: '#0b0a10' });
   const poles = new THREE.InstancedMesh(poleG, poleM, lamps.length), dm = new THREE.Object3D(), halos = new THREE.Group();
