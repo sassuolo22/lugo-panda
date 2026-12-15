@@ -127,6 +127,13 @@ body.free #dash{grid-template-columns:auto;width:auto;min-width:170px;text-align
 @keyframes tutP{50%{outline-offset:7px}}
 @media (prefers-reduced-motion:reduce){.tutHi{animation:none}}
 @media (max-height:520px){#tut{bottom:auto;top:50%;transform:translate(-50%,-50%)}}
+#speedfx{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 58%,rgba(255,255,255,0) 0deg 3.1deg,rgba(255,236,220,.55) 3.2deg 3.35deg);-webkit-mask:radial-gradient(ellipse at 50% 58%,transparent 38%,#000 85%);mask:radial-gradient(ellipse at 50% 58%,transparent 38%,#000 85%)}
+#neoTitle{position:fixed;inset:0;display:none;place-content:center;text-align:center;pointer-events:none;z-index:16}
+#neoTitle.show{display:grid;animation:neoT 3.2s ease-out both}
+#neoTitle b{font:900 clamp(48px,13vw,150px)/.9 Impact,'Arial Black',Rubik,sans-serif;letter-spacing:.02em;color:#e8231a;-webkit-text-stroke:2px #fff2e0;transform:skewX(-8deg);text-shadow:0 0 30px rgba(232,35,26,.8)}
+#neoTitle span{font:800 clamp(18px,4vw,36px) Rubik,sans-serif;letter-spacing:1.2em;color:#fff2e0;margin-top:10px;padding-left:1.2em}
+@keyframes neoT{0%{opacity:0;transform:scale(1.6)}8%{opacity:1;transform:scale(1)}12%{transform:translateX(-10px)}14%{transform:translateX(8px)}16%,75%{transform:none;opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#neoTitle.show{animation:none}}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:15;transition:opacity .5s}
 #talk{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);max-width:min(560px,86vw);background:var(--paper);color:var(--ink);border-radius:16px;padding:10px 16px;font-size:16px;line-height:1.35;box-shadow:0 4px 0 var(--shade);opacity:0;transition:opacity .25s;pointer-events:none;z-index:5}
 #talk.show{opacity:1}#talk b{color:#c4502f}
@@ -206,6 +213,8 @@ body.free #dash{grid-template-columns:auto;width:auto;min-width:170px;text-align
   <div class="fmLeg card" id="fmLeg"></div>
 </div>
 <div id="tut" class="card" role="dialog" aria-live="polite" hidden><p id="tutText"></p><div class="tutRow"><span id="tutN"></span><button class="btn" id="tutSkip" type="button">Salta</button><button class="btn" id="tutNext" type="button">Avanti</button></div></div>
+<div id="speedfx" aria-hidden="true"></div>
+<div id="neoTitle" aria-hidden="true"><b>NEO-LUGO</b><span>2017</span></div>
 <div id="flash"></div>
 <div id="boom" aria-live="assertive"><span>NOOO come l’11/09</span></div>
 <div id="talk" aria-live="polite"></div><button class="btn" id="pickBtn"></button>
@@ -214,7 +223,7 @@ body.free #dash{grid-template-columns:auto;width:auto;min-width:170px;text-align
 <div id="opt" class="card" role="dialog" aria-label="Opzioni" hidden><div class="optHead"><b>Opzioni</b><button class="btn" id="optClose" aria-label="Chiudi opzioni">✕</button></div>
   <p class="optSec">Partita</p><div class="optGrid"><button class="btn" id="modeBtn">Modalità: storia</button><button class="btn" id="mapBtn">🗺 Mappa</button><button class="btn" id="tutBtn">Tutorial</button><button class="btn" id="newBtn">Nuova partita</button><button class="btn" id="installBtn" hidden>📲 Installa app</button></div>
   <p class="optSec">Guida</p><div class="optGrid"><button class="btn" id="wheelBtn">Volante telefono</button><button class="btn" id="flyBtn">✈️ Vola su Lugo</button></div>
-  <p class="optSec">Mondo</p><div class="optGrid"><button class="btn" id="nightBtn">Notte</button><button class="btn" id="wxBtn">Meteo: sereno</button><button class="btn" id="trafBtn">Traffico: sì</button><button class="btn" id="evBtn">Eventi: sì</button><button class="btn" id="cyBtn" style="grid-column:1/-1">Stile: normale</button></div>
+  <p class="optSec">Mondo</p><div class="optGrid"><button class="btn" id="nightBtn">Notte</button><button class="btn" id="wxBtn">Meteo: sereno</button><button class="btn" id="trafBtn">Traffico: sì</button><button class="btn" id="evBtn">Eventi: sì</button><button class="btn" id="cyBtn" style="grid-column:1/-1">Città: Google 3D</button></div>
   <p class="optInfo" id="optFines"></p>
   <p class="optKeys">Tasti: <kbd>C</kbd> camera · <kbd>R</kbd> rimettimi in strada · <kbd>N</kbd> luce · <kbd>O</kbd> opzioni · <kbd>M</kbd> mappa · <kbd>F</kbd> vola/atterra · <kbd>Shift+Q</kbd> dettaglio Google · <kbd>Shift+T</kbd> alberi</p></div></div>
 <div id="mapWrap" class="card" title="Tocca per ingrandire"><canvas id="mini" width="340" height="340"></canvas></div>
@@ -1456,7 +1465,7 @@ function step(dt){
 
 const camPos = new THREE.Vector3(), look = new THREE.Vector3(); let ringT = 0;
 function render(dt, time){
-  panda.g.visible = !PLANE.on; PLANE.g.visible = PLANE.on && !(PLANE.dead > 0); panda.g.position.set(car.x, car.y, car.z); panda.g.rotation.order = 'YXZ'; panda.g.rotation.y = car.h; panda.g.rotation.x += (-car.pitch - panda.g.rotation.x) * Math.min(1, dt * 10);
+  panda.g.visible = !PLANE.on; PLANE.g.visible = PLANE.on && !(PLANE.dead > 0); panda.g.position.set(car.x, car.y, car.z); panda.g.rotation.order = 'YXZ'; panda.g.rotation.y = car.h + (NEO.slide || 0); panda.g.rotation.x += (-car.pitch - panda.g.rotation.x) * Math.min(1, dt * 10);
   for (const w of panda.wheels){ w.w.rotation.x += car.v * dt / 0.33; if (w.front) w.piv.rotation.y = car.steer; }
   if (PLANE.on) planeCam(dt); else {
   const fx = Math.sin(car.h), fz = Math.cos(car.h);
@@ -1474,12 +1483,12 @@ function render(dt, time){
     if (tmin < 1){ const f = Math.max(0.18, tmin - 0.06); camPos.x = ax + (camPos.x - ax) * f; camPos.z = az + (camPos.z - az) * f; camPos.y = Math.max(camPos.y, car.y + 2.6 + (1 - f) * 2.5); } }
   TREE.car.value.set(car.x, car.y, car.z); camera.position.copy(camPos); look.set(car.x + fx * 4, 1.2 + car.y, car.z + fz * 4); camera.lookAt(look); }
   const t = curTarget();
-  friendsRender(dt, time); nightStep(dt); wxStep(dt); trafficStep(dt, time); if (started && !ENC.on && !PLANE.on && !FM.on) eventsStep(dt, time); if (WP && FREE && !WP.f && Math.hypot(WP.x - car.x, WP.z - car.z) < 18){ WP = null; toast('Sei arrivato alla tappa', 1.8); } if (WP?.f && aboard(WP.f)) WP = null; if (PLANE.on){ scene.fog.far *= 3.2; scene.fog.near *= 3.5; } cyberStep(dt);
+  friendsRender(dt, time); nightStep(dt); wxStep(dt); trafficStep(dt, time); if (started && !ENC.on && !PLANE.on && !FM.on) eventsStep(dt, time); if (WP && FREE && !WP.f && Math.hypot(WP.x - car.x, WP.z - car.z) < 18){ WP = null; toast('Sei arrivato alla tappa', 1.8); } if (WP?.f && aboard(WP.f)) WP = null; if (PLANE.on){ scene.fog.far *= 3.2; scene.fog.near *= 3.5; } cyberStep(dt); neoStep(dt);
   if (t && G.on && G.ready && (ringT -= dt) <= 0){ ringT = 0.5; G.ray.set(new THREE.Vector3(t.x, 3000, t.z), new THREE.Vector3(0, -1, 0)); G.ray.far = 6000; const h = G.ray.intersectObject(G.tiles.group, true)[0]; if (h) ring.position.y = h.point.y + 0.4; }
   ring.visible = !!t; if (t){ ring.position.x = t.x; ring.position.z = t.z; } arrow.visible = !!t && !PLANE.on; if (t){ arrow.position.set(car.x, car.y + 3.4 + Math.sin(time * 3) * 0.15, car.z); arrow.lookAt(t.x, car.y + 3.4, t.z); ring.scale.setScalar(1 + Math.sin(time * 4) * 0.04); }
   for (const s of labels) s.visible = Math.hypot(s.position.x - car.x, s.position.z - car.z) < 320;
   if (G.tiles){ camera.updateMatrixWorld(); G.tiles.update(); if (G.purge) tilesPurge(dt); }
-  if (CY.on && CY.comp) CY.comp.render(); else renderer.render(scene, camera);
+  if ((CY.on || NEO.on) && CY.comp) CY.comp.render(); else renderer.render(scene, camera);
 }
 
 /* ================= STILE CYBERPUNK (solo modalità OSM) ================= */
@@ -1524,7 +1533,7 @@ function cyberBuild(){ if (CY.built || !D) return; CY.built = true; const g = CY
 async function cyberPost(){ if (CY.comp || CY.loading) return; CY.loading = true;
   try { const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass', 'OutputPass'].map(n => import('three/addons/postprocessing/' + n + '.js')));
     const comp = new EffectComposer(renderer); comp.addPass(new RenderPass(scene, camera)); const sz = renderer.getSize(new THREE.Vector2()), low = matchMedia('(pointer:coarse)').matches;
-    CY.bloom = new UnrealBloomPass(new THREE.Vector2(sz.x / (low ? 3 : 2), sz.y / (low ? 3 : 2)), 0.75, 0.5, 0.55); comp.addPass(CY.bloom); comp.addPass(new OutputPass());
+    CY.bloom = new UnrealBloomPass(new THREE.Vector2(sz.x / (low ? 3 : 2), sz.y / (low ? 3 : 2)), NEO.on ? 0.6 : 0.75, NEO.on ? 0.35 : 0.5, NEO.on ? 0.5 : 0.55); comp.addPass(CY.bloom); comp.addPass(new OutputPass());
     comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(sz.x, sz.y); CY.comp = comp;
     addEventListener('resize', () => { const v = renderer.getSize(new THREE.Vector2()); comp.setPixelRatio(renderer.getPixelRatio()); comp.setSize(v.x, v.y); });
   } catch(e){ console.warn('bloom non disponibile', e); } CY.loading = false; }
@@ -1544,7 +1553,106 @@ function cyberStep(dt){ if (!CY.on) return; CY.t += dt; const goo = G.on && G.re
   hemi.color.set('#6a5cff'); hemi.groundColor.set('#ff2bd6'); hemi.intensity = 0.55; sun.color.set('#ff5fd1'); sun.intensity = 0.35;
   if (NIGHT.facade){ NIGHT.facade.emissive.set('#ff4fd8').multiplyScalar(0.9 + Math.sin(CY.t * 2.1) * 0.05); }
   if (CY.glow) CY.glow.material.opacity = 0.4 + Math.sin(CY.t * 4) * 0.1; }
-$('#cyBtn').onclick = () => setCyber(!CY.on);
+$('#cyBtn').onclick = () => setNeo(!NEO.on);
+
+/* ================= NEO-LUGO: la Lugo di OpenStreetMap ridisegnata in stile anime anni '80 ================= */
+const NEO = { on: false, built: false, t: 0, slide: 0, trail: null, beams: [] };
+try { NEO.on = localStorage.getItem('neo') === '1'; } catch(_){}
+function setNeo(on){ try { localStorage.setItem('neo', on ? '1' : ''); sessionStorage.setItem('neoAuto', '1'); } catch(_){} saveGame(); toast(on ? 'Si va a Neo-Lugo…' : 'Torno alla Lugo di Google…', 1.5); setTimeout(() => location.reload(), 600); }
+function neoLabel(){ $('#cyBtn').textContent = 'Città: ' + (NEO.on ? 'Neo-Lugo (anime)' : 'Google 3D'); }
+neoLabel();
+const neoHash = 'float hsh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }';
+function neoFacadeMat(){ // finestre vere (una per campata e per piano), ombreggiatura piatta da cartone animato
+  return new THREE.ShaderMaterial({ fog: true, side: THREE.DoubleSide,
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uT: { value: 0 } }]),
+    vertexShader: `attribute vec3 color; varying vec3 vC; varying vec2 vUv2; varying vec3 vW; #include <fog_pars_vertex>
+      void main(){ vC = color; vUv2 = uv; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * mvPosition; #include <fog_vertex>
+}`.replace(/#include/g, '\n#include').replace(/ void main/, '\nvoid main'),
+    fragmentShader: `uniform float uT; varying vec3 vC; varying vec2 vUv2; varying vec3 vW; ${neoHash} #include <common> #include <fog_pars_fragment>
+      void main(){ vec2 c = floor(vUv2), f = fract(vUv2); float b = hsh(floor(vW.xz / 14.0)); float r = hsh(c + b * 37.0);
+        vec3 wall = vC * vC * 0.035 + vec3(0.006, 0.008, 0.022); wall *= 0.85 + 0.15 * step(0.08, f.y);
+        float win = step(0.22, f.x) * step(f.x, 0.78) * step(0.28, f.y) * step(f.y, 0.82);
+        vec3 lit = r < 0.55 ? vec3(1.0, 0.62, 0.25) : r < 0.7 ? vec3(0.35, 0.9, 1.0) : r < 0.78 ? vec3(1.0, 0.25, 0.45) : vec3(0.95, 0.95, 0.85);
+        float on = step(0.42, hsh(c * 1.7 + b * 11.0)); if (hsh(c + 3.1) > 0.97) on *= step(0.5, fract(uT * (0.3 + hsh(c) * 0.6)));
+        vec3 col = mix(wall, vec3(0.02, 0.025, 0.05), win);
+        col = mix(col, lit * (0.55 + 0.2 * step(0.5, fract(f.y * 6.0))), win * on);
+        if (c.y < 0.5 && hsh(vec2(c.x, b)) > 0.55){ float shop = step(0.12, f.y) * step(f.y, 0.85) * step(0.06, f.x) * step(f.x, 0.94); vec3 sc = hsh(vec2(c.x + 9.0, b)) > 0.5 ? vec3(1.0, 0.12, 0.2) : vec3(0.15, 0.85, 1.0); col = mix(col, sc * 0.7, shop); }
+        gl_FragColor = vec4(col, 1.0); #include <fog_fragment>
+}`.replace(/#include/g, '\n#include').replace(/ void main/, '\nvoid main') }); }
+function neoSky(){ const c = document.createElement('canvas'); c.width = 2; c.height = 512; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 512);
+  gr.addColorStop(0, '#050309'); gr.addColorStop(0.45, '#14060c'); gr.addColorStop(0.72, '#4a0d12'); gr.addColorStop(0.88, '#b3261a'); gr.addColorStop(1, '#ff6a2a'); g.fillStyle = gr; g.fillRect(0, 0, 2, 512);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function neoVSign(text, color){ // insegna verticale da grande città: lettere una sotto l'altra
+  const L = [...text.toUpperCase().replace(/[^A-Z0-9ÀÈÉÌÒÙ' ]/g, '').trim()].slice(0, 9); const c = document.createElement('canvas'); c.width = 96; c.height = 20 + L.length * 78; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(6,4,10,.85)'; g.fillRect(0, 0, c.width, c.height); g.strokeStyle = color; g.lineWidth = 6; g.strokeRect(5, 5, c.width - 10, c.height - 10);
+  g.font = '900 64px Rubik, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = color; g.shadowBlur = 16; g.fillStyle = color; L.forEach((ch, i) => g.fillText(ch, 48, 52 + i * 78));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); sp.scale.set(1.5, 1.5 * c.height / 96, 1); return sp; }
+function neoBuild(){ if (NEO.built || !D) return; NEO.built = true;
+  // 1) la città OSM esistente cambia materiali: facciate con finestre al neon, muri e tetti scuri, terreno e strade notturni
+  const ink = new THREE.LineBasicMaterial({ color: '#07060c' }), meshes = []; world.traverse(o => { if (o.isMesh || o.isInstancedMesh) meshes.push(o); });
+  for (const o of meshes){ const m = o.material; if (!m) continue;
+    if (m === NIGHT.facade){ o.material = NEO.facade = neoFacadeMat(); }
+    else if (o.isInstancedMesh){ m.color.set(o.geometry.type.includes('Icosahedron') ? '#0a1a16' : '#120c0a'); if (o.instanceColor){ for (let i = 0; i < o.count; i++) o.setColorAt(i, col('#2a3a30')); o.instanceColor.needsUpdate = true; } }
+    else if (m.vertexColors){ m.color.set(m === flatMat ? '#1c1c2a' : '#141220'); }
+    else if (m.color) m.color.multiply(col('#3a3448')); }
+  // 2) contorni a inchiostro degli edifici (lo stile da cartone animato)
+  for (const o of meshes){ if (!o.isMesh || o.isInstancedMesh || o.material === flatMat || !o.geometry.attributes.position || o.geometry.attributes.position.count > 2e6) continue;
+    const bb = new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position); if (bb.max.y < 2) continue;
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 30), ink); e.position.copy(o.position); world.add(e); }
+  // 3) strisce bianche tratteggiate e lampioni al sodio lungo le strade
+  const dash = [], lamps = [];
+  for (const r of D.roads){ if (!DRIVE.has(r.t) || !r.p) continue; let acc = 0;
+    for (let i = 0; i < r.p.length - 1; i++){ const [x0, z0] = r.p[i], [x1, z1] = r.p[i + 1], Ls = Math.hypot(x1 - x0, z1 - z0); if (!Ls) continue; const ux = (x1 - x0) / Ls, uz = (z1 - z0) / Ls, hf = r.b ? roadH : groundH;
+      if (r.w >= 6) for (let d = (6 - acc % 6); d < Ls; d += 6){ const x = x0 + ux * d, z = z0 + uz * d, y = hf(x, z) + 0.36; dash.push(x, y, z, x + ux * 2.6, hf(x + ux * 2.6, z + uz * 2.6) + 0.36, z + uz * 2.6); }
+      for (let d = (40 - acc % 40); d < Ls; d += 40){ const x = x0 + ux * d, z = z0 + uz * d, o = r.w / 2 + 0.8, sd = lamps.length % 2 ? 1 : -1; lamps.push([x - uz * o * sd, z + ux * o * sd]); }
+      acc += Ls; } }
+  const dg = new THREE.BufferGeometry(); dg.setAttribute('position', new THREE.Float32BufferAttribute(dash, 3)); world.add(new THREE.LineSegments(dg, new THREE.LineBasicMaterial({ color: '#d8d2c4' })));
+  const lc = document.createElement('canvas'); lc.width = lc.height = 64; const lg = lc.getContext('2d'), lr = lg.createRadialGradient(32, 32, 1, 32, 32, 32); lr.addColorStop(0, 'rgba(255,255,255,1)'); lr.addColorStop(0.2, 'rgba(255,220,170,.8)'); lr.addColorStop(1, 'rgba(255,160,60,0)'); lg.fillStyle = lr; lg.fillRect(0, 0, 64, 64);
+  const lampTex = new THREE.CanvasTexture(lc), poleG = new THREE.BoxGeometry(0.12, 6, 0.12).translate(0, 3, 0), poleM = new THREE.MeshBasicMaterial({ color: '#0b0a10' });
+  const poles = new THREE.InstancedMesh(poleG, poleM, lamps.length), dm = new THREE.Object3D(), halos = new THREE.Group();
+  lamps.forEach(([x, z], i) => { const y = groundH(x, z); dm.position.set(x, y, z); dm.updateMatrix(); poles.setMatrixAt(i, dm.matrix);
+    if (i % 2 === 0){ const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampTex, color: '#ffb35a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); h.position.set(x, y + 6.1, z); h.scale.setScalar(3.2); halos.add(h); } });
+  world.add(poles, halos);
+  // 4) insegne: verticali sui bar, orizzontali sui monumenti, rosse e azzurre
+  const COLS = ['#ff2a2a', '#25e8ff', '#ffb02e', '#ff3d9a']; let n = 0;
+  for (const p of D.pois){ if (!p.n) continue; const y = groundH(p.x, p.z);
+    if (p.k === 'bar' || p.k === 'metano'){ const sp = neoVSign(p.k === 'metano' ? 'METANO' : p.n.split(' ').sort((a, b) => b.length - a.length)[0], COLS[n++ % COLS.length]); sp.position.set(p.x, y + 4 + sp.scale.y / 2, p.z); world.add(sp); }
+    else if (p.k === 'storia' || p.k === 'place'){ const sp = neonSign(p.n.toUpperCase().slice(0, 24), p.k === 'place' ? '#ff2a2a' : COLS[n++ % COLS.length]); sp.position.set(p.x, y + (p.k === 'place' ? 30 : 14), p.z); world.add(sp); } }
+  // 5) fari di ricerca che spazzano il cielo, luna rossa
+  const beamM = new THREE.MeshBasicMaterial({ color: '#ffe0c0', transparent: true, opacity: 0.05, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  for (const [x, z] of [[-836, -429], [-450, -300], [-1150, -200], [-700, -800]]){ const b = new THREE.Mesh(new THREE.ConeGeometry(14, 420, 20, 1, true).translate(0, -210, 0).rotateX(Math.PI), beamM); b.position.set(x, 0, z); scene.add(b); NEO.beams.push(b); }
+  const moon = new THREE.Mesh(new THREE.CircleGeometry(90, 48), new THREE.MeshBasicMaterial({ color: '#ff3a24', fog: false })); moon.position.set(-2400, 260, 1800); moon.lookAt(0, 0, 0); scene.add(moon);
+  // 6) scia dei fanali posteriori (la scena della moto)
+  const TN = 46, tg = new THREE.BufferGeometry(), tp = new Float32Array(TN * 2 * 2 * 3), ta = new Float32Array(TN * 2 * 2);
+  tg.setAttribute('position', new THREE.BufferAttribute(tp, 3)); tg.setAttribute('a', new THREE.BufferAttribute(ta, 1)); const idx = [];
+  for (let s2 = 0; s2 < 2; s2++) for (let i = 0; i < TN - 1; i++){ const o = s2 * TN * 2 + i * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } tg.setIndex(idx);
+  const tm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: 'attribute float a; varying float vA; void main(){ vA = a; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying float vA; void main(){ gl_FragColor = vec4(vec3(1.0, 0.12, 0.08) * vA * 1.6, vA); }' });
+  const tr = new THREE.Mesh(tg, tm); tr.frustumCulled = false; scene.add(tr); NEO.trail = { mesh: tr, pts: [[], []], TN };
+  // 7) scintille della sgommata
+  const SP = 60, sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SP * 3), 3));
+  NEO.sparks = { pts: new THREE.Points(sg, new THREE.PointsMaterial({ color: '#ffd27a', size: 0.25, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), v: Array.from({ length: SP }, () => ({ p: new THREE.Vector3(0, -99, 0), v: new THREE.Vector3(), t: 0 })), i: 0 };
+  scene.add(NEO.sparks.pts); }
+function neoStart(){ neoLabel(); neoBuild(); cyberPost(); const t = $('#neoTitle'); t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); }
+const NV = new THREE.Vector3();
+function neoStep(dt){ if (!NEO.on || !NEO.built) return; NEO.t += dt; const T = NEO.t;
+  scene.background = NEO.sky || (NEO.sky = neoSky()); scene.fog.color.set('#1a070c'); scene.fog.near = 70; scene.fog.far = PLANE.on ? 1800 : 760;
+  hemi.color.set('#5b6cff'); hemi.groundColor.set('#ff4a2a'); hemi.intensity = 0.5; sun.color.set('#ff6a3a'); sun.intensity = 0.35;
+  if (NEO.facade) NEO.facade.uniforms.uT.value = T;
+  NEO.beams.forEach((b, i) => { b.rotation.set(0.35 + Math.sin(T * 0.21 + i * 1.7) * 0.25, T * 0.12 + i * 1.6, 0); });
+  // sgommata stile anime: frenata forte in curva sopra i 45 km/h, la Panda si mette di traverso
+  const steer = keys.left - keys.right - (PHONE.on ? PHONE.s : 0), kmh = Math.abs(car.v) * 3.6, sliding = keys.brake && kmh > 45 && Math.abs(steer) > 0.3;
+  NEO.slide += ((sliding ? Math.sign(steer) * 0.55 : 0) - NEO.slide) * Math.min(1, dt * (sliding ? 5 : 3));
+  // scie dei fanali
+  const tr = NEO.trail; if (tr && !PLANE.on){ const on = kmh > 12; for (let s2 = 0; s2 < 2; s2++){ NV.set(s2 ? 0.69 : -0.69, 1.06, -1.8).applyEuler(panda.g.rotation).add(panda.g.position); const q = tr.pts[s2]; q.unshift({ x: NV.x, y: NV.y, z: NV.z, t: T, on }); if (q.length > tr.TN) q.pop(); }
+    const P = tr.mesh.geometry.attributes.position, A = tr.mesh.geometry.attributes.a, w = 0.11;
+    for (let s2 = 0; s2 < 2; s2++){ const q = tr.pts[s2]; for (let i = 0; i < tr.TN; i++){ const a = q[Math.min(i, q.length - 1)], o = (s2 * tr.TN + i) * 2, age = T - a.t, al = a.on ? Math.max(0, 1 - age / 0.7) * (1 - i / tr.TN) : 0;
+      P.setXYZ(o, a.x, a.y + w, a.z); P.setXYZ(o + 1, a.x, a.y - w, a.z); A.setX(o, al); A.setX(o + 1, al); } }
+    P.needsUpdate = A.needsUpdate = true; tr.mesh.visible = true; } else if (tr) tr.mesh.visible = false;
+  const S = NEO.sparks; if (S){ if (Math.abs(NEO.slide) > 0.25 && kmh > 25) for (let k = 0; k < 3; k++){ const sp = S.v[S.i = (S.i + 1) % S.v.length]; sp.p.set((Math.random() - 0.5) * 1.4, 0.15, -1.2 + Math.random() * 2).applyEuler(panda.g.rotation).add(panda.g.position); sp.v.set((Math.random() - 0.5) * 6, 2 + Math.random() * 3, (Math.random() - 0.5) * 6); sp.t = 0.5; }
+    const P = S.pts.geometry.attributes.position; S.v.forEach((sp, i) => { if (sp.t > 0){ sp.t -= dt; sp.v.y -= 14 * dt; sp.p.addScaledVector(sp.v, dt); } else sp.p.y = -99; P.setXYZ(i, sp.p.x, sp.p.y, sp.p.z); }); P.needsUpdate = true; }
+  $('#speedfx').style.opacity = Math.max(0, Math.min(0.55, (kmh - 55) / 60)).toFixed(2); }
 
 /* ================= MAPPA GRANDE stile GTA ================= */
 const FM = { on: false, cx: 0, cz: 0, s: 0.5, ptr: new Map(), moved: 0, pinch: 0 }, fmc = $('#fmapC'), fg = fmc.getContext('2d');
@@ -1789,11 +1897,12 @@ function stopGoogle(){ if (G.root) scene.remove(G.root); if (G.tiles) G.tiles.di
     const launch = S => { FREE = $('#free').checked; try { localStorage.setItem('freeMode', FREE ? '1' : ''); } catch(_){}
       if (S) restoreGame(S);
       else if (FREE){ $('#mission').style.display = 'none'; ring.visible = arrow.visible = false; if ($('#spawn').value) spawnNear($('#spawn').value); } else if (FRIENDS.length) storyStart(LASTPACK);
-      modeLabel(); try { if (localStorage.getItem('cyber')) setCyber(true); } catch(_){} let tdone = false; try { tdone = !!localStorage.getItem('tutDone'); } catch(_){} if (!tdone) setTimeout(tutStart, 1800);
+      modeLabel(); if (NEO.on) neoStart(); let tdone = false; try { tdone = !!localStorage.getItem('tutDone'); } catch(_){} if (!tdone) setTimeout(tutStart, 1800);
       const tk = $('#tok').value.trim(); $('#start').style.display = 'none'; started = true; setNight(NIGHT.mode); setWx(WX.mode);
-      if (tk){ try { localStorage.setItem('cesiumToken', tk); } catch(_){} toast('Carico la città Google 3D…', 3); startGoogle(tk).catch(e => { toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); }); }
+      if (tk && !NEO.on){ try { localStorage.setItem('cesiumToken', tk); } catch(_){} toast('Carico la città Google 3D…', 3); startGoogle(tk).catch(e => { toast('Google 3D non disponibile: uso la mappa OSM', 3.5); stopGoogle(); }); }
       else toast(S ? 'Bentornato!' : FREE ? 'Brum brum! Giro libero per Lugo' : 'Brum brum. Metano in riserva!', 2.2); saveGame(); };
     $('#go').onclick = () => launch(null); $('#contBtn').onclick = () => launch(SAVED);
+    try { if (sessionStorage.getItem('neoAuto')){ sessionStorage.removeItem('neoAuto'); setTimeout(() => launch(loadSave()), 300); } } catch(_){} // cambio città: si riparte da dove eri
     try { if (localStorage.getItem('wheelUsed')) setTimeout(ensurePeer, 1500); } catch(_){} // il telefono di prima si ricollega da solo
     window.__game = { car, keys, D, roadH, riverD, G, world, THREE };
   } catch (e){ errOut('Non riesco a caricare: ' + e.message); }
